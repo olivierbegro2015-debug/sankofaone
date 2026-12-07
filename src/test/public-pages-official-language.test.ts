@@ -21,7 +21,7 @@ describe('public pages in the official language', () => {
     for (const [lang, raw] of Object.entries(DICTS)) for (const fr of PARTNER_TYPES) expect((raw as { exact: Record<string, string> }).exact[fr], `${lang}: ${fr}`).toBeTruthy();
   });
   it('lets the page translator use curated rows missing from the machine dictionary', () => {
-    const fr = 'Sankofa One ne prépare pas de dossier pour ce statut : il t’oriente vers e-Entreprenant (pde.ci), qui te délivre ta carte d’entreprenant.';
+    const fr = 'SANKOFA ONE ne prépare pas de dossier pour ce statut : il t’oriente vers e-Entreprenant (pde.ci), qui te délivre ta carte d’entreprenant.';
     const empty = compileDict({ exact: {}, patterns: [] });
     expect(translateWith(empty, fr, 'pt')).toBe(curatedText('pt', fr));
     expect(translateWith(empty, fr, 'pt')).not.toBe(fr);

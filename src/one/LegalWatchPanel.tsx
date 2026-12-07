@@ -9,7 +9,7 @@ import './auxiliary.css';
 type Item = { id: string; country: string; url: string; host: string; title: string; summary: Record<string, string>; action: Record<string, string>; category: string; publishedOn: string | null; sentAt: string };
 const CATEGORY: Record<string, string> = { fiscal: 'Fiscal', juridique: 'Juridique', social: 'Social', douane: 'Douane', autre: 'Autre' };
 
-/** Client view of the automatic legal & tax watch: only what Sankofa One IA sent for this company. */
+/** Client view of the automatic legal & tax watch: only what SANKOFA ONE IA sent for this company. */
 export function LegalWatchPanel({ business }: { business: Business }) {
   const [items, setItems] = useState<Item[] | null>(null);
   useEffect(() => { let on = true; request<Item[]>(`/v2/businesses/${business.id}/legal-watch`).then(r => on && setItems(r)).catch(() => on && setItems([])); return () => { on = false; }; }, [business.id]);

@@ -25,11 +25,11 @@ export function inCountry(code: string, name: string, lang: string): string {
 }
 
 const COPY: Record<string, { title: string; desc: (where: string) => string }> = {
-  fr: { title: 'Crée ton entreprise', desc: w => `Crée ton entreprise ${w} : simulateur gratuit, préparation du dossier et suivi des démarches avec Sankofa One.` },
-  en: { title: 'Start a business', desc: w => `Start your business ${w}: free simulator, file preparation and step-by-step follow-up with Sankofa One.` },
-  pt: { title: 'Criar uma empresa', desc: w => `Cria a tua empresa ${w}: simulador gratuito, preparação do processo e acompanhamento dos passos com a Sankofa One.` },
-  es: { title: 'Crear una empresa', desc: w => `Crea tu empresa ${w}: simulador gratuito, preparación del expediente y seguimiento de los trámites con Sankofa One.` },
-  ar: { title: 'إنشاء شركة', desc: w => `أنشئ شركتك ${w}: محاكي مجاني، وإعداد الملف، ومتابعة الإجراءات مع Sankofa One.` },
+  fr: { title: 'Crée ton entreprise', desc: w => `Crée ton entreprise ${w} : simulateur gratuit, préparation du dossier et suivi des démarches avec SANKOFA ONE.` },
+  en: { title: 'Start a business', desc: w => `Start your business ${w}: free simulator, file preparation and step-by-step follow-up with SANKOFA ONE.` },
+  pt: { title: 'Criar uma empresa', desc: w => `Cria a tua empresa ${w}: simulador gratuito, preparação do processo e acompanhamento dos passos com a SANKOFA ONE.` },
+  es: { title: 'Crear una empresa', desc: w => `Crea tu empresa ${w}: simulador gratuito, preparación del expediente y seguimiento de los trámites con SANKOFA ONE.` },
+  ar: { title: 'إنشاء شركة', desc: w => `أنشئ شركتك ${w}: محاكي مجاني، وإعداد الملف، ومتابعة الإجراءات مع SANKOFA ONE.` },
 };
 
 /** First line of the page headline, e.g. « Crée ton entreprise en Côte d’Ivoire ». */
@@ -42,14 +42,14 @@ export function countryHeadline(code: string, name: string, lang: string): strin
 export function countryPageMeta(code: string, frenchName: string): { lang: string; title: string; description: string } {
   if (code.toUpperCase() === 'CI') return {
     lang: 'fr',
-    title: 'Crée ton entreprise en Côte d’Ivoire | Sankofa One',
+    title: 'Crée ton entreprise en Côte d’Ivoire | SANKOFA ONE',
     description: 'Crée ton entreprise en Côte d’Ivoire : simulateur gratuit, préparation du dossier, statuts et suivi des démarches auprès du CEPICI avec Legalis Africa.',
   };
   const lang = officialLang(code);
   const copy = COPY[lang] ?? COPY['fr'];
-  if (!copy) return { lang, title: `Sankofa One ${frenchName}`, description: `Sankofa One par Legalis Africa — ${frenchName}.` };
+  if (!copy) return { lang, title: `SANKOFA ONE ${frenchName}`, description: `SANKOFA ONE par Legalis Africa — ${frenchName}.` };
   let name = frenchName;
   if (lang !== 'fr') { try { name = new Intl.DisplayNames([lang], { type: 'region' }).of(code) ?? frenchName; } catch { /* keep French name */ } }
   const where = inCountry(code, name, lang);
-  return { lang, title: `${copy.title} ${where} | Sankofa One`, description: copy.desc(where) };
+  return { lang, title: `${copy.title} ${where} | SANKOFA ONE`, description: copy.desc(where) };
 }

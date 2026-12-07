@@ -15,7 +15,7 @@ import { sessionOf } from './sessionClaims';
 
 type Fail = { ok: false; message: string };
 const fail = (message: string): Fail => ({ ok: false, message });
-const RP_NAME = 'Sankofa One';
+const RP_NAME = 'SANKOFA ONE';
 
 
 function rpOf(d: Deps) { return relyingParty(d.getRequestHeader('origin')); }
@@ -73,7 +73,7 @@ export const passkeyRegisterOptions = createServerFn({ method: 'POST' })
     if ((count ?? 0) >= PASSKEY_REGISTER_MAX_PER_USER) return fail('Trop d’essais. Réessaie dans quelques minutes.');
     const meta = (user.user?.user_metadata ?? {}) as { name?: string };
     const email = user.user?.email ?? '';
-    const name = (meta.name || email.split('@')[0] || 'Sankofa One').slice(0, 64);
+    const name = (meta.name || email.split('@')[0] || 'SANKOFA ONE').slice(0, 64);
     const options = await d.wa.generateRegistrationOptions({
       rpName: RP_NAME, rpID: rp.rpID, userName: (email || name).slice(0, 64), userDisplayName: name,
       userID: new TextEncoder().encode(userId), attestationType: 'none', timeout: PASSKEY_CHALLENGE_TTL_MS,
@@ -162,7 +162,7 @@ export const passkeyLoginOptions = createServerFn({ method: 'POST' })
     return { ok: true as const, challengeId: ch.id, options };
   });
 
-const LOGIN_FAILED = 'Empreinte non reconnue sur Sankofa One. Ajoute-la d’abord dans « Mon compte », ou connecte-toi autrement.';
+const LOGIN_FAILED = 'Empreinte non reconnue sur SANKOFA ONE. Ajoute-la d’abord dans « Mon compte », ou connecte-toi autrement.';
 
 /** Public: check the phone's signature and hand back a one-time sign-in token + second-step grant. */
 export const passkeyLoginVerify = createServerFn({ method: 'POST' })

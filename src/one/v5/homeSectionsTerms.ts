@@ -38,7 +38,7 @@ addTranslations({
   'Un document n’est dit officiel qu’avec la preuve de l’autorité, contrôlée par l’équipe.': ['A document is only called official with the authority’s proof, checked by the team.', 'Um documento só é dito oficial com a prova da autoridade, controlada pela equipa.', 'Un documento solo se llama oficial con la prueba de la autoridad, revisada por el equipo.', 'لا يُعدّ المستند رسميًا إلا بإثبات من الجهة المختصة يتحقق منه الفريق.'],
   'Confiance': ['Why trust us', 'Porquê confiar em nós', 'Por qué confiar en nosotros', 'لماذا تثق بنا'],
   'Société inscrite au RCCM': ['Company registered with the RCCM', 'Sociedade inscrita no RCCM', 'Sociedad inscrita en el RCCM', 'شركة مسجلة في السجل التجاري RCCM'],
-  'Éditeur de Sankofa One': ['Publisher of Sankofa One', 'Editora da Sankofa One', 'Editora de Sankofa One', 'ناشر Sankofa One'],
+  'Éditeur de SANKOFA ONE': ['Publisher of SANKOFA ONE', 'Editora da SANKOFA ONE', 'Editora de SANKOFA ONE', 'ناشر SANKOFA ONE'],
   'Tes données protégées': ['Your data protected', 'Os teus dados protegidos', 'Tus datos protegidos', 'بياناتك محمية'],
   'Politique de confidentialité publiée, accès contrôlés.': ['Published privacy policy, controlled access.', 'Política de privacidade publicada, acessos controlados.', 'Política de privacidad publicada, accesos controlados.', 'سياسة خصوصية منشورة ووصول مراقَب.'],
   'Dans les': ['In all', 'Nos', 'En los', 'في'],

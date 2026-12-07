@@ -5,7 +5,7 @@ import { PAYABLE } from '../payments';
 export const FEE_TYPES = ['SERVICE', 'DOCUMENTS', 'OFFICIAL'] as const;
 export type FeeType = (typeof FEE_TYPES)[number];
 export const FEE_LABELS: Record<FeeType, string> = {
-  SERVICE: 'Honoraires Sankofa One', DOCUMENTS: 'Coûts des documents', OFFICIAL: 'Frais officiels de l’administration',
+  SERVICE: 'Honoraires SANKOFA ONE', DOCUMENTS: 'Coûts des documents', OFFICIAL: 'Frais officiels de l’administration',
 };
 export const PAY_MODES = ['ENTREPRENEUR', 'AGENCY', 'MIXED', 'FREE'] as const;
 export type PayMode = (typeof PAY_MODES)[number];
@@ -36,7 +36,7 @@ export function tariffError(t: { mode: unknown; lines: unknown }): string {
     if (t.mode === 'AGENCY' && l.agency !== l.amount) return 'Quand l’agence paie, elle prend tout le montant de chaque frais.';
     if (t.mode === 'FREE' && l.agency) return 'En gratuité, l’agence ne paie rien : choisis le financement mixte si elle paie une part.';
   }
-  if (!seen.has('SERVICE')) return 'La grille doit contenir les honoraires Sankofa One.';
+  if (!seen.has('SERVICE')) return 'La grille doit contenir les honoraires SANKOFA ONE.';
   if (t.mode === 'MIXED' && !(agency > 0 && entrepreneur > 0)) return 'En financement mixte, l’agence et l’entrepreneur paient chacun une part.';
   if (t.mode === 'FREE' && !waived) return 'En gratuité, indique au moins un frais exonéré.';
   return '';

@@ -7,7 +7,7 @@ const valid = (code: string | null | undefined): string | null => {
   return /^[A-Z]{2}$/.test(c) ? c : null;
 };
 
-/** Pure rule: chosen > detected > last visited > CI. `allowed` limits every source to Sankofa One countries. */
+/** Pure rule: chosen > detected > last visited > CI. `allowed` limits every source to SANKOFA ONE countries. */
 export function arrivalCountry(src: { chosen?: string | null; detected?: string | null; last?: string | null }, allowed: (code: string) => boolean): string {
   for (const v of [src.chosen, src.detected, src.last]) { const c = valid(v); if (c && allowed(c)) return c; }
   return 'CI';

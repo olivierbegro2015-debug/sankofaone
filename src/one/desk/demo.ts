@@ -107,7 +107,7 @@ export function demoDesk(role: InstitutionRole, now = Date.now()) {
     const recordStatus = RECORD_STATUS[s.status] ?? null;
     const paid = order(s.status) >= order('TRANSMIS');
     const aidCovered = s.campaign ? aidCoverage(DEMO_AID, tariffTotals(defaultTariff()).entrepreneur) : 0;
-    const charges: Charge[] = opened ? (s.campaign ? applyAid(chargesFor(defaultTariff()), aidCovered) : chargesFor(defaultTariff())).map((c, k) => ({ id: `demo-ch-${s.n}-${k}`, type: c.type, label: 'Honoraires Sankofa One', payer: c.payer, amount: c.amount, status: paid ? 'PAID' : c.status, receiptReference: paid ? `REC-TEST-${s.n}` : null, settlementReference: null, paidAt: paid ? milestones['PRET_A_DEPOT'] ?? iso(statusAt) : null, tariffVersion: null })) : [];
+    const charges: Charge[] = opened ? (s.campaign ? applyAid(chargesFor(defaultTariff()), aidCovered) : chargesFor(defaultTariff())).map((c, k) => ({ id: `demo-ch-${s.n}-${k}`, type: c.type, label: 'Honoraires SANKOFA ONE', payer: c.payer, amount: c.amount, status: paid ? 'PAID' : c.status, receiptReference: paid ? `REC-TEST-${s.n}` : null, settlementReference: null, paidAt: paid ? milestones['PRET_A_DEPOT'] ?? iso(statusAt) : null, tariffVersion: null })) : [];
     const due = charges.filter(c => c.payer === 'ENTREPRENEUR' && c.status === 'DUE').reduce((a, c) => a + c.amount, 0);
     const followupStartedAt = s.status === 'ACCOMPAGNEMENT_ACTIF' ? iso(statusAt) : null;
     const followup = followupPlan(followupStartedAt, followupStartedAt ? { D7: iso(statusAt + 7 * DAY) } : {}, now);

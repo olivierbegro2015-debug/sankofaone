@@ -45,7 +45,7 @@ export function sheetParagraphs(key: 'FICHE_PP' | 'FICHE_PM' | 'DSH_OHADA', v: F
   return [
     p('FICHE DE RENSEIGNEMENTS POUR L’IMMATRICULATION', { bold: true, size: 30, center: true }),
     p(pm ? '(PERSONNES MORALES)' : '(PERSONNES PHYSIQUES)', { bold: true, center: true }),
-    p(`${n?.name ?? ''} — modèle Sankofa One, à reporter sur le formulaire du guichet${n ? ` (${n.authority})` : ''} s’il en exige un`, { center: true }),
+    p(`${n?.name ?? ''} — modèle SANKOFA ONE, à reporter sur le formulaire du guichet${n ? ` (${n.authority})` : ''} s’il en exige un`, { center: true }),
     p('DECLARANT RESPONSABLE POUR L’ACCOMPLISSEMENT DES FORMALITES', { bold: true, before: 240 }),
     line('Déclaration établie par', v.nomComplet), line('Agissant en qualité de', v.qualite), line('Adresse personnelle', v.adresse),
     line('Mobile', v.telephone), line('E-mail', v.email),
@@ -117,7 +117,7 @@ export async function buildFormatDocument(key: FormatKey, v: FormValues, code: s
     if (key.startsWith('STATUTS_') && !SARL_NATIONAL_BASIS[code.toUpperCase()]?.privateDeed) docx = prependParagraph(docx, p(NOTARY_DEPOSIT_NOTICE, { bold: true }));
   }
   const { docxToPdf } = await import('./docxPdf.server');
-  const pdf = await docxToPdf(docx, `${FORMAT_PREFIX} — ${FORMAT_LABEL[key]}`, 'Projet non officiel préparé par Sankofa One — à valider avant signature et dépôt');
+  const pdf = await docxToPdf(docx, `${FORMAT_PREFIX} — ${FORMAT_LABEL[key]}`, 'Projet non officiel préparé par SANKOFA ONE — à valider avant signature et dépôt');
   return { docx, pdf };
 }
 

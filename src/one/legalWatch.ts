@@ -1,5 +1,5 @@
 // Automatic legal & tax watch (54 countries + OHADA): browser-safe, deterministic rules.
-// Collection reads only official government websites; Sankofa One IA sorts and summarises; these rules decide
+// Collection reads only official government websites; SANKOFA ONE IA sorts and summarises; these rules decide
 // what may be sent, to whom, and how it is worded. No human step, but nothing leaves without passing every check.
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
 import { officialLang } from './simulator';
@@ -129,4 +129,4 @@ export function scopesForBusiness(country: string): WatchScope[] {
   return COUNTRIES.find(c => c.code === country)?.ohada ? [country, 'OHADA'] : [country];
 }
 
-export const WATCH_NOTICE = 'Information de veille préparée automatiquement par Sankofa One IA à partir d’un site officiel. Ce n’est pas un conseil juridique : lis le texte officiel avant d’agir.';
+export const WATCH_NOTICE = 'Information de veille préparée automatiquement par SANKOFA ONE IA à partir d’un site officiel. Ce n’est pas un conseil juridique : lis le texte officiel avant d’agir.';

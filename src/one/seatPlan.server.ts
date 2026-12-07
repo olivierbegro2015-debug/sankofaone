@@ -106,7 +106,7 @@ export async function drawHandPlan(input: PlanInput): Promise<Uint8Array> {
   const bin = atob(HAND_FONT_B64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const hand = await pdf.embedFont(bytes, { subset: true });
   const small = await pdf.embedFont(StandardFonts.Helvetica);
-  pdf.setTitle(`Plan de localisation — ${input.company}`); pdf.setAuthor('Sankofa One · Legalis Africa'); pdf.setCreator('Sankofa One — plan dit manuscrit');
+  pdf.setTitle(`Plan de localisation — ${input.company}`); pdf.setAuthor('SANKOFA ONE · Legalis Africa'); pdf.setCreator('SANKOFA ONE — plan dit manuscrit');
   const page = pdf.addPage([W, H]);
   const r = seeded(input.seed);
 
@@ -186,7 +186,7 @@ export async function drawHandPlan(input: PlanInput): Promise<Uint8Array> {
     write(page, hand, cur, L, top, 12.5); top += 21;
   }
 
-  const foot = 'Plan dit manuscrit, indicatif et non officiel, préparé par Sankofa One d’après la facture fournie et des données Google Maps. À vérifier sur place avant tout dépôt.';
+  const foot = 'Plan dit manuscrit, indicatif et non officiel, préparé par SANKOFA ONE d’après la facture fournie et des données Google Maps. À vérifier sur place avant tout dépôt.';
   page.drawText(safe(foot), { x: L, y: 46, size: 7.5, font: small, color: GREY, maxWidth: R - L, lineHeight: 9.5 });
   page.drawText(safe(`Repères © Google · ${mapsLink(loc)}`), { x: L, y: 26, size: 7, font: small, color: GREY });
   return pdf.save();

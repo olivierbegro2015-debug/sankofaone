@@ -1,7 +1,7 @@
 import { EXTRA_KEYS, EXTRA_KEYS_2, registryExtraError, registryExtraError2 } from './registryExtras';
 import { associatesError, contributionKind, parseAssociates } from './associates';
 import { regulatedFormError } from './regulatedActivities';
-// Shared building blocks of the Sankofa One engine: input validation, record rules, row mappers and errors.
+// Shared building blocks of the SANKOFA ONE engine: input validation, record rules, row mappers and errors.
 import { FNE_FIELDS, fneFieldError } from './eInvoice';
 import { AMENDMENT_KEYS, amendmentError } from './amendments';
 import { bookingFee } from './payments';

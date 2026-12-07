@@ -9,9 +9,9 @@ import { C5Head } from '@/one/v5/Shell';
 
 export const Route = createFileRoute('/developpeurs')({
   head: () => ({ meta: [
-    { title: 'API Sankofa One pour les applications partenaires' },
-    { name: 'description', content: 'Branche ton application (banque, comptabilité, assurance, place de marché, cabinet) sur Sankofa One : pays, tarifs, simulateur et suivi des démarches avec l’accord du client.' },
-    { property: 'og:title', content: 'API Sankofa One · documentation partenaires' },
+    { title: 'API SANKOFA ONE pour les applications partenaires' },
+    { name: 'description', content: 'Branche ton application (banque, comptabilité, assurance, place de marché, cabinet) sur SANKOFA ONE : pays, tarifs, simulateur et suivi des démarches avec l’accord du client.' },
+    { property: 'og:title', content: 'API SANKOFA ONE · documentation partenaires' },
     { property: 'og:description', content: 'Clés d’accès, accord du dirigeant, alertes signées : relie ton application aux entrepreneurs de 54 pays africains.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
@@ -29,15 +29,15 @@ const expected = 'v1=' + crypto.createHmac('sha256', secret)
 function DevelopersPage() {
   useLangRefresh();
   return <PublicShell active="partners">
-    <C5Head eyebrow={L('Développeurs')} title={L('Relie ton application à Sankofa One')} sub={<>{L('Version')} {API_VERSION} · {L('une seule API pour le web, le mobile, WhatsApp et les partenaires.')}</>} />
+    <C5Head eyebrow={L('Développeurs')} title={L('Relie ton application à SANKOFA ONE')} sub={<>{L('Version')} {API_VERSION} · {L('une seule API pour le web, le mobile, WhatsApp et les partenaires.')}</>} />
     <section className="c5-panel">
       <h2 className="c5-panel-title">{L('Comment ça marche')}</h2>
       <ol className="ent-list">
-        <li>{L('L’équipe Sankofa One vérifie ton organisation, signe une convention et te remet une clé d’accès secrète et un identifiant d’application (app_…).')}</li>
+        <li>{L('L’équipe SANKOFA ONE vérifie ton organisation, signe une convention et te remet une clé d’accès secrète et un identifiant d’application (app_…).')}</li>
         <li>{L('Les informations publiques (pays, tarifs, simulateur) sont lisibles dès que ta clé est active.')}</li>
         <li>{L('Pour lire les démarches d’une entreprise, son dirigeant saisit ton identifiant d’application dans « Mon compte › Entreprises » et choisit ce qu’il partage. Il peut retirer l’accès à tout moment.')}</li>
         <li>{L('Tu reçois des alertes signées quand une démarche change, puis tu relis le détail par l’API.')}</li>
-        <li>{L('Pour envoyer un prospect ou un dossier, tu recueilles d’abord le consentement de la personne, puis tu transmets la preuve (version du texte, date, moyen, référence). Sankofa One te renvoie un lien personnel à lui donner : rien n’entre dans Sankofa One avant qu’elle accepte elle-même, en confirmant son numéro ou son e-mail.')}</li>
+        <li>{L('Pour envoyer un prospect ou un dossier, tu recueilles d’abord le consentement de la personne, puis tu transmets la preuve (version du texte, date, moyen, référence). SANKOFA ONE te renvoie un lien personnel à lui donner : rien n’entre dans SANKOFA ONE avant qu’elle accepte elle-même, en confirmant son numéro ou son e-mail.')}</li>
       </ol>
       <p className="c5-note">{L('Données refusées par l’API : pièces d’identité, numéros de pièce, fichiers, signatures, paiements et toute décision de dépôt. Un envoi non accepté est effacé au bout de 30 jours ; 200 envois maximum par 24 heures et par application.')}</p>
       <p className="c5-note">{L('L’API ne permet ni de déposer un dossier, ni de signer, ni de payer à la place du client. Le statut SANKOFA ONE n’est pas un acte officiel : seule une preuve vérifiée par l’équipe atteste un enregistrement.')}</p>

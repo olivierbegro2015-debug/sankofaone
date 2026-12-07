@@ -10,7 +10,7 @@ const fr = (iso: string) => new Date(iso.length === 10 ? `${iso}T00:00:00Z` : is
 
 export async function passportPdf(o: Input, now = new Date()): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(clean(`Passeport entreprise - ${o.passport.business.name}`)); pdf.setProducer('Sankofa One'); pdf.setCreator('Sankofa One');
+  pdf.setTitle(clean(`Passeport entreprise - ${o.passport.business.name}`)); pdf.setProducer('SANKOFA ONE'); pdf.setCreator('SANKOFA ONE');
   const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const W = 595.28, H = 841.89, M = 56;
   let page = pdf.addPage([W, H]); let y = H - M;

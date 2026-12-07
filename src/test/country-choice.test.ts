@@ -10,7 +10,7 @@ describe('pays d’arrivée sur l’accueil', () => {
   it('le pays choisi dans le menu l’emporte sur le pays détecté', () => {
     expect(arrivalCountry({ chosen: 'ke', detected: 'SN' }, allowed)).toBe('KE');
   });
-  it('ignore un choix hors des pays Sankofa One et revient au pays détecté', () => {
+  it('ignore un choix hors des pays SANKOFA ONE et revient au pays détecté', () => {
     expect(arrivalCountry({ chosen: 'FR', detected: 'NG' }, allowed)).toBe('NG');
   });
   it('Côte d’Ivoire quand le pays est inconnu', () => {

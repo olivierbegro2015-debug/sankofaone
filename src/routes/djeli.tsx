@@ -49,7 +49,7 @@ export const Route = createFileRoute('/djeli')({
     const title = `${n}${pays}`;
     return { meta: [
       { title },
-      { name: 'description', content: `${n}, l’IA vocale de Sankofa One, te guide pour créer, gérer, sécuriser et développer ton entreprise, dans ta langue.` },
+      { name: 'description', content: `${n}, l’IA vocale de SANKOFA ONE, te guide pour créer, gérer, sécuriser et développer ton entreprise, dans ta langue.` },
       { property: 'og:title', content: title },
       { property: 'og:description', content: `Pose tes questions à ${n}, à l’écrit ou vocalement, sur toute la vie de ton entreprise.` },
       { property: 'og:type', content: 'website' },

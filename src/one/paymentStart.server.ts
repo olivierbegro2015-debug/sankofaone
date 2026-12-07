@@ -11,7 +11,7 @@ export async function startSankofaPayment(user: SupabaseClient<any>, userId: str
     const base = process.env['PUBLIC_APP_URL'];
     if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
     // Lot E : le supplément TPE → PME n'a pas de prix fixe ; son plafond est la différence entre PME et TPE.
-    const item = data.product === 'UPGRADE' ? { label: 'Sankofa One — passage TPE → PME (supplément au prorata)', amount: PAYABLE.PME.amount - PAYABLE.TPE.amount } : PAYABLE[data.product];
+    const item = data.product === 'UPGRADE' ? { label: 'SANKOFA ONE — passage TPE → PME (supplément au prorata)', amount: PAYABLE.PME.amount - PAYABLE.TPE.amount } : PAYABLE[data.product];
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     // Ownership first: nothing about another business (legal form, coverage) is revealed to a non-owner.
     const { data: owned, error: ownErr } = await supabaseAdmin.from('memberships').select('business_id').eq('user_id', userId).eq('business_id', data.businessId).eq('role', 'OWNER').maybeSingle();

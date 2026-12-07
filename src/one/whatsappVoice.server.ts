@@ -9,7 +9,7 @@ export const VOICE_MAX_BYTES = 2_000_000; // about 2 minutes of WhatsApp voice (
 export const VOICE_MODEL: 'openai/gpt-transcribe' = 'openai/gpt-transcribe';
 const ASR_LANGS = new Set(['fr', 'en', 'pt', 'es', 'ar']);
 
-export const VOICE_LINK_REPLY = 'Pour que Djeli écoute tes messages vocaux, lie ce numéro à ton compte : Sankofa One › Paramètres › WhatsApp, puis envoie LIER suivi du code. Tu peux aussi écrire ta question.';
+export const VOICE_LINK_REPLY = 'Pour que Djeli écoute tes messages vocaux, lie ce numéro à ton compte : SANKOFA ONE › Paramètres › WhatsApp, puis envoie LIER suivi du code. Tu peux aussi écrire ta question.';
 export const VOICE_FAILED_REPLY = 'Je n’ai pas pu comprendre ce message vocal. Écris ta question, ou renvoie un vocal court et clair en français, anglais, portugais, espagnol ou arabe. Écris MENU pour voir le menu.';
 export const VOICE_TOO_LONG_REPLY = 'Ce message vocal est trop long (2 minutes environ au maximum). Renvoie un vocal plus court ou écris ta question.';
 export const VOICE_RESEND_REPLY = 'Ton message vocal précédent n’a pas pu être traité jusqu’au bout. Renvoie-le ou écris ta question.';

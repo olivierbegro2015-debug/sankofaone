@@ -1,11 +1,11 @@
-// Sankofa One API — shared rules: scopes, key format, webhook address checks, event mapping, signature, service states.
+// SANKOFA ONE API — shared rules: scopes, key format, webhook address checks, event mapping, signature, service states.
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { eventForAction, parseApiKey, retryDelayMs, sanitizeScopes, signWebhook, webhookUrlError } from './apiAccess';
 import { INTEGRATIONS, integrationState } from './integrations';
 import { openApiDocument } from './apiSpec';
 
-describe('API Sankofa One — règles partagées', () => {
+describe('API SANKOFA ONE — règles partagées', () => {
   it('ne garde que les autorisations connues, et seulement celles permises', () => {
     expect(sanitizeScopes(['documents:read', 'admin:all', 'catalog:read', 'catalog:read'])).toEqual(['catalog:read', 'documents:read']);
     expect(sanitizeScopes(['documents:read', 'dossiers:read'], ['dossiers:read'])).toEqual(['dossiers:read']);

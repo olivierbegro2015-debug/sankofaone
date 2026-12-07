@@ -157,7 +157,7 @@ const FR = {
     projectH: 'Projet', contribH: 'Contributions', financeH: 'Organisation financière', coopIndep: 'Cette convention ne crée ni société, ni association de personnes, ni pouvoir de représentation. Les droits sur les résultats sont précisés par écrit.',
     powersH: 'Pouvoirs confiés', feesH: 'Frais et rémunération', revokeH: 'Compte rendu et révocation', revoke: 'Le mandataire rend compte et conserve les justificatifs. Le mandat peut être révoqué dans les conditions du droit applicable. Les actes soumis à une forme spéciale nécessitent une procuration conforme à cette forme.',
     natureH: 'Nature du contrat', financialH: 'Conditions financières', specialH: 'Conditions particulières', formalH: 'Formalités spécifiques', formal: 'Ce projet doit être adapté à la matière concernée. Il ne remplace pas un acte notarié, une autorisation administrative ou les formalités d’une opération réglementée.',
-    footer: 'Projet Sankofa One - validation juridique avant signature',
+    footer: 'Projet SANKOFA ONE - validation juridique avant signature',
 };
 const WORDS: Record<KoraLang, typeof FR> = {
   fr: FR,
@@ -193,7 +193,7 @@ const WORDS: Record<KoraLang, typeof FR> = {
     projectH: 'Project', contribH: 'Contributions', financeH: 'Financial arrangements', coopIndep: 'This agreement does not create a company, a partnership or any power of representation. Rights in the results are set out in writing.',
     powersH: 'Powers granted', feesH: 'Expenses and remuneration', revokeH: 'Reporting and revocation', revoke: 'The agent reports and keeps supporting documents. The mandate may be revoked as permitted by the applicable law. Acts requiring a special form need a power of attorney in that form.',
     natureH: 'Nature of the contract', financialH: 'Financial terms', specialH: 'Special terms', formalH: 'Specific formalities', formal: 'This draft must be adapted to the matter concerned. It does not replace a notarial deed, an administrative authorisation or the formalities of a regulated transaction.',
-    footer: 'Sankofa One draft - legal review before signature',
+    footer: 'SANKOFA ONE draft - legal review before signature',
   },
   pt: {
     parties: 'Partes', and: 'e', for: 'Por', other: 'a outra parte', employee: 'O Trabalhador', object: 'Objeto',
@@ -227,6 +227,6 @@ const WORDS: Record<KoraLang, typeof FR> = {
     projectH: 'Projeto', contribH: 'Contribuições', financeH: 'Organização financeira', coopIndep: 'Este acordo não cria sociedade, consórcio nem poder de representação. Os direitos sobre os resultados são definidos por escrito.',
     powersH: 'Poderes conferidos', feesH: 'Despesas e retribuição', revokeH: 'Prestação de contas e revogação', revoke: 'O mandatário presta contas e conserva os comprovativos. O mandato pode ser revogado nas condições da lei aplicável. Os atos sujeitos a forma especial exigem procuração nessa forma.',
     natureH: 'Natureza do contrato', financialH: 'Condições financeiras', specialH: 'Condições particulares', formalH: 'Formalidades específicas', formal: 'Este projeto deve ser adaptado à matéria em causa. Não substitui uma escritura notarial, uma autorização administrativa nem as formalidades de uma operação regulamentada.',
-    footer: 'Projeto Sankofa One - revisão jurídica antes da assinatura',
+    footer: 'Projeto SANKOFA ONE - revisão jurídica antes da assinatura',
   },
 };

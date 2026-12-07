@@ -6,8 +6,8 @@ import { COMPANY } from '@/one/legal';
 import { HONEYPOT_FIELD, waitForMinimumFillTime } from '@/one/antiSpam';
 import { requestDataDeletion } from '@/one/dataDeletion.functions';
 
-const TITLE = 'Suppression des données personnelles · Data deletion · Sankofa One';
-const DESC = 'Demander la suppression de tes données Sankofa One, WhatsApp et Djeli. / Request deletion of your Sankofa One, WhatsApp and Djeli data.';
+const TITLE = 'Suppression des données personnelles · Data deletion · SANKOFA ONE';
+const DESC = 'Demander la suppression de tes données SANKOFA ONE, WhatsApp et Djeli. / Request deletion of your SANKOFA ONE, WhatsApp and Djeli data.';
 
 export const Route = createFileRoute('/data-deletion')({
   head: () => ({ meta: [
@@ -26,7 +26,7 @@ const T = {
     h1: '1. Le plus rapide : depuis ton compte', s1: 'Connecte-toi, puis ouvre Paramètres → Mes données → Supprimer mon compte. La suppression démarre tout de suite.',
     h2: '2. WhatsApp et Djeli', s2: 'Envoie STOP au +225 07 01 96 99 65 pour ne plus recevoir de messages. Pour effacer aussi tes conversations, ton numéro lié et tes questions à Djeli, utilise le formulaire ci-dessous.',
     h3: '3. Formulaire de demande', name: 'Nom et prénom', email: 'E-mail du compte', wa: 'Numéro WhatsApp (avec indicatif)', need: 'Indique au moins un e-mail ou un numéro WhatsApp.',
-    scope: 'Données à supprimer', ch: { account: 'Compte Sankofa One', whatsapp: 'Conversations et numéro WhatsApp', djeli: 'Questions posées à Djeli', newsletter: 'Lettre d’information' },
+    scope: 'Données à supprimer', ch: { account: 'Compte SANKOFA ONE', whatsapp: 'Conversations et numéro WhatsApp', djeli: 'Questions posées à Djeli', newsletter: 'Lettre d’information' },
     details: 'Précisions (facultatif)', send: 'Envoyer ma demande', sending: 'Envoi…',
     ok: 'Demande enregistrée. Ta référence :', okNext: 'Garde-la. Nous te contacterons sur le canal indiqué pour confirmer ton identité avant toute suppression.',
     err: 'La demande n’a pas pu être enregistrée. Réessaie ou écris à',
@@ -41,7 +41,7 @@ const T = {
     h1: '1. Fastest: from your account', s1: 'Sign in, then open Settings → My data → Delete my account. Deletion starts immediately.',
     h2: '2. WhatsApp and Djeli', s2: 'Send STOP to +225 07 01 96 99 65 to stop receiving messages. To also erase your conversations, linked number and questions to Djeli, use the form below.',
     h3: '3. Request form', name: 'Full name', email: 'Account e-mail', wa: 'WhatsApp number (with country code)', need: 'Give at least an e-mail or a WhatsApp number.',
-    scope: 'Data to delete', ch: { account: 'Sankofa One account', whatsapp: 'WhatsApp conversations and number', djeli: 'Questions asked to Djeli', newsletter: 'Newsletter' },
+    scope: 'Data to delete', ch: { account: 'SANKOFA ONE account', whatsapp: 'WhatsApp conversations and number', djeli: 'Questions asked to Djeli', newsletter: 'Newsletter' },
     details: 'Details (optional)', send: 'Send my request', sending: 'Sending…',
     ok: 'Request recorded. Your reference:', okNext: 'Keep it. We will contact you on the channel given to confirm your identity before deleting anything.',
     err: 'The request could not be recorded. Try again or write to',

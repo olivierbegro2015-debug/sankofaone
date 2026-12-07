@@ -61,7 +61,7 @@ export function Payslips({ company }: { company?: string }) {
         <tr><td>{L('Formation professionnelle continue FDFP (1,2 %)')}</td><td style={{ textAlign: 'right' }}>{fmt(r.training)}</td></tr>
         <tr><td>{L('Coût total employeur')}</td><td style={{ textAlign: 'right' }}>{fmt(r.employerCost)}</td></tr>
       </tbody></table>
-      <p><small>{L('Bulletin préparé par Sankofa One à partir de tes saisies. Vérifié : barème ITS et réduction pour charges de famille (ordonnance 2023-719), taux et plafonds CNPS 2025, CMU 500 + 500 FCFA, taxes employeur 1,2 % ou 10,4 % et FDFP 0,4 % + 1,2 % (CGI art. 143 et 146), base CNPS au moins égale au SMIG (75 000 FCFA).')}</small></p>
+      <p><small>{L('Bulletin préparé par SANKOFA ONE à partir de tes saisies. Vérifié : barème ITS et réduction pour charges de famille (ordonnance 2023-719), taux et plafonds CNPS 2025, CMU 500 + 500 FCFA, taxes employeur 1,2 % ou 10,4 % et FDFP 0,4 % + 1,2 % (CGI art. 143 et 146), base CNPS au moins égale au SMIG (75 000 FCFA).')}</small></p>
       <p><small><strong>{L('À confirmer par ton comptable')}</strong> : {L('taux accident du travail de ton secteur (2 % appliqué, de 2 à 5 %) ; CMU du conjoint et des enfants ; indemnités vraiment exonérées d’ITS ; nombre de parts ; plafond des cotisations familiales et accident du travail (70 000 FCFA appliqué, certaines sources indiquent 75 000) ; exonérations de taxes employeur selon ton régime ; temps partiel, heures supplémentaires et avantages en nature ; convention collective.')}</small></p>
       <button type="button" className="c5-btn small" onClick={() => window.print()}>{L('Imprimer le bulletin')}</button>
     </article>}

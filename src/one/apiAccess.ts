@@ -1,4 +1,4 @@
-// Sankofa One public API — browser-safe rules shared by the API handler, the back-office and the client consent screen.
+// SANKOFA ONE public API — browser-safe rules shared by the API handler, the back-office and the client consent screen.
 // Third-party applications authenticate with a key issued by global admins; client data is readable only through
 // a grant given by the business owner. Nothing here authorizes an official filing.
 export const API_VERSION = '2026-11-11';
@@ -10,7 +10,7 @@ export const API_SCOPES: { id: ApiScope; label: string; needsGrant: boolean }[] 
   { id: 'dossiers:read', label: 'Lire l’entreprise et l’état de ses démarches', needsGrant: true },
   { id: 'documents:read', label: 'Lire la liste de ses documents (sans leur contenu)', needsGrant: true },
   { id: 'webhooks:manage', label: 'Recevoir des alertes signées quand une démarche change', needsGrant: false },
-  { id: 'leads:write', label: 'Envoyer des prospects à Sankofa One (la personne accepte elle-même)', needsGrant: false },
+  { id: 'leads:write', label: 'Envoyer des prospects à SANKOFA ONE (la personne accepte elle-même)', needsGrant: false },
   { id: 'dossiers:write', label: 'Envoyer des dossiers à préparer (la personne accepte elle-même ; jamais déposés automatiquement)', needsGrant: false },
 ];
 export const GRANTABLE_SCOPES = API_SCOPES.filter(s => s.needsGrant).map(s => s.id);
@@ -21,7 +21,7 @@ export const scopeLabel = (s: string) => API_SCOPES.find(x => x.id === s)?.label
 export type ApiFamily = 'ADMINISTRATION' | 'PAYMENT' | 'FINANCE' | 'PARTNER' | 'MESSAGING' | 'MOBILE';
 export const API_FAMILIES: [ApiFamily, string][] = [
   ['ADMINISTRATION', 'Administration'], ['PAYMENT', 'Paiement'], ['FINANCE', 'Comptabilité, banque, assurance'],
-  ['PARTNER', 'Partenaire, place de marché'], ['MESSAGING', 'Messagerie'], ['MOBILE', 'Application Sankofa One'],
+  ['PARTNER', 'Partenaire, place de marché'], ['MESSAGING', 'Messagerie'], ['MOBILE', 'Application SANKOFA ONE'],
 ];
 
 /** Keeps only known scopes, without duplicates, in catalogue order. */

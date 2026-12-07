@@ -1,4 +1,4 @@
-// Sankofa One public API handler (/api/public/v1/*). Every call except /health and /openapi.json needs an API key;
+// SANKOFA ONE public API handler (/api/public/v1/*). Every call except /health and /openapi.json needs an API key;
 // client data needs an active owner grant with the matching scope. Responses never include document contents,
 // identity numbers or contact details.
 import type { SupabaseClient } from '@supabase/supabase-js';

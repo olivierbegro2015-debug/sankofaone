@@ -125,7 +125,7 @@ export async function generateLibraryPack(db: SupabaseClient<any>, business: Bus
     const { content } = fillDocx(local.content, data);
     const name = `${ci ? PREPARED_ACT_PREFIX : 'Projet non officiel'} — ${templateTitle(stem)} — ${record.title}`.slice(0, 170) + '.docx';
     // Version PDF automatique à côté du Word modifiable.
-    const pdfBytes = await docxToPdf(content, name.replace(/\.docx$/, ''), ci ? 'Acte préparé par Sankofa One — Legalis Africa · à signer avant dépôt' : 'Projet non officiel préparé par Sankofa One — à valider');
+    const pdfBytes = await docxToPdf(content, name.replace(/\.docx$/, ''), ci ? 'Acte préparé par SANKOFA ONE — Legalis Africa · à signer avant dépôt' : 'Projet non officiel préparé par SANKOFA ONE — à valider');
     return Promise.all([store(name, content, DOCX), store(name.replace(/\.docx$/, '.pdf'), pdfBytes, 'application/pdf')]);
   }));
   return groups.flat();

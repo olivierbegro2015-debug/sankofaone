@@ -1,4 +1,4 @@
-// Côte d'Ivoire entreprenant pathway (decision of 12/11/2026): Sankofa One prepares NO dossier. It sends the person
+// Côte d'Ivoire entreprenant pathway (decision of 12/11/2026): SANKOFA ONE prepares NO dossier. It sends the person
 // to the official e-Entreprenant platform of Côte d'Ivoire PME and offers an AI guide that only explains.
 // Browser-safe. Platform address pde.ci given by the owner on 12/11/2026 and read the same day.
 export const E_ENTREPRENANT = {

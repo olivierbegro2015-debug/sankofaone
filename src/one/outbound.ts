@@ -9,7 +9,7 @@ export type OutboundOp = {
   id: string; label: string; method: 'GET' | 'POST';
   /** Path relative to the service base URL; `{ref}` is replaced by a validated reference. */
   path: string;
-  /** true when client data leaves Sankofa One: the staff must confirm the client's written consent. */
+  /** true when client data leaves SANKOFA ONE: the staff must confirm the client's written consent. */
   consent: boolean;
 };
 export type OutboundAdapter = { id: string; env: [url: string, key: string]; ops: OutboundOp[] };

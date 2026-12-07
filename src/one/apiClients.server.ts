@@ -1,4 +1,4 @@
-// Sankofa One API administration (global admins), owner grants and signed webhook delivery.
+// SANKOFA ONE API administration (global admins), owner grants and signed webhook delivery.
 // Called by the engine after it has checked the caller (admin role or business owner); service-role tables only.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ApiError, sha } from './engine.server';
@@ -15,7 +15,7 @@ const ALNUM = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const randomChars = (n: number, alphabet = ALNUM) => { const b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map(x => alphabet[x % alphabet.length]).join(''); };
 const randomSecret = (n = 48) => randomChars(n, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789');
 export const hashKey = (key: string) => sha(key);
-export const LEGALIS_SAME_OWNER = 'Même propriétaire : Sankofa One et Legalis Africa (Olivier BEGRO)';
+export const LEGALIS_SAME_OWNER = 'Même propriétaire : SANKOFA ONE et Legalis Africa (Olivier BEGRO)';
 export const LEGALIS_APP_NAME = 'Legalis Africa (e-DFE)';
 export const LEGALIS_SCOPES = ['catalog:read', 'dossiers:read', 'documents:read', 'webhooks:manage', 'leads:write', 'dossiers:write'] as const;
 
@@ -48,7 +48,7 @@ export async function adminApiClients(db: Db, actorId: string, method: string, i
   }
   if (method === 'POST' && id === 'legalis-setup') {
     // Guided Legalis Africa (e-DFE) link: fixed name, family and scopes; key and signing secret returned once, never stored in clear.
-    // Sankofa One and Legalis Africa share one owner: no convention between them, recorded as such.
+    // SANKOFA ONE and Legalis Africa share one owner: no convention between them, recorded as such.
     const agreement = LEGALIS_SAME_OWNER;
     const contact = String(body.contactEmail ?? '').trim();
     if (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) fail(400, 'INVALID_INPUT', 'E-mail de contact invalide.');

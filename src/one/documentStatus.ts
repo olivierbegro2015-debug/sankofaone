@@ -5,13 +5,13 @@ import type { DocumentItem, RecordItem } from './types';
 export type DocStatus = 'OFFICIAL_VERIFIED' | 'SIGNED' | 'DEPOSIT_PROOF' | 'OFFICIAL_FORM' | 'PREPARED_ACT' | 'SANKOFA_DRAFT' | 'CLIENT_UPLOAD';
 /** Name prefixes written by the generators (cepiciForms.server.ts, oscFormalization.server.ts, libraryPack.server.ts). */
 export const OFFICIAL_FORM_PREFIXES = ['Formulaire officiel CEPICI', 'Formulaire OSC'] as const;
-export const PREPARED_ACT_PREFIX = 'Acte Sankofa One';
+export const PREPARED_ACT_PREFIX = 'Acte SANKOFA ONE';
 export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
   OFFICIAL_VERIFIED: 'Preuve officielle vérifiée',
   SIGNED: 'Signé électroniquement',
   DEPOSIT_PROOF: 'Preuve de dépôt · pas encore le document officiel',
   OFFICIAL_FORM: 'Formulaire officiel rempli · à signer',
-  PREPARED_ACT: 'Acte préparé par Sankofa One · à signer',
+  PREPARED_ACT: 'Acte préparé par SANKOFA ONE · à signer',
   SANKOFA_DRAFT: 'Projet préparé par Sankofa · non officiel',
   CLIENT_UPLOAD: 'Pièce ajoutée par toi · non vérifiée',
 };

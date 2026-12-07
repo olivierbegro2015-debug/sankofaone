@@ -83,7 +83,7 @@ export function runPrecheck({ record, businessLegalForm, country, documents, act
     add({ ruleId: `PC-REG-${r.category}`, severity: 'MINOR', zone: 'MANUAL', field: 'activity', message: `Activité réglementée (${r.label}) : pièces en plus.`, fix: r.pieces.join(' ; ') });
   }
 
-  if (!countryPack(country)) add({ ruleId: 'PC-COUNTRY', severity: 'MAJOR', zone: 'MANUAL', field: 'country', message: 'Pays sans règles vérifiées dans Sankofa One.', fix: 'Un juriste vérifie le dossier avant tout envoi.' });
+  if (!countryPack(country)) add({ ruleId: 'PC-COUNTRY', severity: 'MAJOR', zone: 'MANUAL', field: 'country', message: 'Pays sans règles vérifiées dans SANKOFA ONE.', fix: 'Un juriste vérifie le dossier avant tout envoi.' });
   add({ ruleId: 'PC-NAME-INFO', severity: 'INFO', zone: 'MANUAL', field: 'companyName', message: 'La disponibilité du nom n’est pas vérifiée par Sankofa.', fix: 'Seul le guichet officiel la confirme lors du dépôt.' });
 
   return { version: PRECHECK_VERSION, state: precheckState(anomalies, record), anomalies, satisfied };

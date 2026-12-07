@@ -93,5 +93,5 @@ export function purchaseRegister(lines: PurchaseLine[], year: number) {
 export async function exportBook(entries: CashEntry[], country: string, from: string, to: string) {
   const rows = chronological(entries.filter(e => e.operationDate >= from && e.operationDate <= to));
   const chain = await integrityChain(rows);
-  return { country, from, to, version: ACTIVITY_BOOK_VERSION, source: ACTIVITY_BOOK_SOURCE, rows, totals: totals(rows), integrity: chain.head, notice: 'Livre préparé avec Sankofa One. Ce n’est ni une comptabilité SYSCOHADA ni une attestation de conformité.' };
+  return { country, from, to, version: ACTIVITY_BOOK_VERSION, source: ACTIVITY_BOOK_SOURCE, rows, totals: totals(rows), integrity: chain.head, notice: 'Livre préparé avec SANKOFA ONE. Ce n’est ni une comptabilité SYSCOHADA ni une attestation de conformité.' };
 }

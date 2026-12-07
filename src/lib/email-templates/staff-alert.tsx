@@ -25,7 +25,7 @@ const StaffAlertEmail = ({ title, body, high, url }: Props) => (
 
 export const template = {
   component: StaffAlertEmail,
-  subject: (d: Record<string, any>) => `${d['high'] ? '[Priorité] ' : ''}${String(d['title'] ?? 'Alerte back-office')} · Sankofa One`,
+  subject: (d: Record<string, any>) => `${d['high'] ? '[Priorité] ' : ''}${String(d['title'] ?? 'Alerte back-office')} · SANKOFA ONE`,
   displayName: 'Alerte back-office',
   previewData: { title: 'Dossier de création déposé : à vérifier', body: 'Boutique Awa · CI', high: true, url: 'https://www.sankofaone.com/?espace=1#admin' },
 } satisfies TemplateEntry

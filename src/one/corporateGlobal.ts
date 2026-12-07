@@ -52,9 +52,9 @@ const EN = { reg: 'Registration No.', headingDecision: 'Special resolution — c
     filing: 'Filing and authority', filingText: (r: GlobalNameRule, reg: string) => `A director or the company secretary is authorised to make the filings with the ${reg}${r.filing ? `: ${r.filing}` : '. The filing deadline is confirmed by the Sankofa team before filing'}. The new name is used only once the ${reg} has registered it.`,
     lawH: 'Legal basis', law: (law: string, r: GlobalNameRule) => `${law}, ${r.sections}. Source: ${r.url}`,
     docs: 'Documents to file', docsText: (r: GlobalNameRule) => [`Signed special resolution (or minutes recording it)`, ...(r.approval ? [`Proof of ${r.approval}`] : ['Name availability search with the registry']), 'Current certificate of incorporation', 'Updated constitution / memorandum and articles, where the name appears in it', 'Registry form and official fees: confirmed by the Sankofa team with the registry (receipt kept)'].join(' ; ') + '.',
-    status: 'Status', statusText: 'Draft prepared by Sankofa One. Not filed, not approved and not registered: only the registry issues the certificate of change of name.',
+    status: 'Status', statusText: 'Draft prepared by SANKOFA ONE. Not filed, not approved and not registered: only the registry issues the certificate of change of name.',
     notice: 'Subject', noticeText: (cur: string, next: string, d: string) => `We inform you that from ${d}, the company "${cur}" is called "${next}". Its registration number does not change. To be sent only once the registry has registered the new name.`,
-    signers: ['The chairperson of the meeting', 'A director or the company secretary'], filingSigner: 'Sankofa One team', noticeSigner: 'A director' };
+    signers: ['The chairperson of the meeting', 'A director or the company secretary'], filingSigner: 'SANKOFA ONE team', noticeSigner: 'A director' };
 const W: Record<Lang, typeof EN> = {
   en: EN,
   fr: { reg: 'Immatriculation n°', headingDecision: 'Procès-verbal des décisions des associés — changement de dénomination', headingFiling: 'Liste de dépôt — changement de dénomination', headingNotice: (n: string) => `Lettre d’information — nouvelle dénomination de ${n}`,
@@ -64,9 +64,9 @@ const W: Record<Lang, typeof EN> = {
     filing: 'Formalités et pouvoirs', filingText: (r: GlobalNameRule, reg: string) => `Tous pouvoirs sont donnés au gérant pour accomplir les formalités auprès du ${reg}${r.filing ? ` : ${r.filing}` : ''}. Le délai et les frais officiels sont confirmés par l’équipe Sankofa avant le dépôt.`,
     lawH: 'Fondement', law: (law: string, r: GlobalNameRule) => `${law}, ${r.sections}. Source : ${r.url}`,
     docs: 'Pièces à déposer', docsText: () => ['Procès-verbal signé des associés', 'Statuts mis à jour', 'Recherche de disponibilité du nom', 'Extrait actuel du registre', 'Formulaire du greffe et frais officiels : confirmés par l’équipe Sankofa (reçu conservé)'].join(' ; ') + '.',
-    status: 'Statut', statusText: 'Projet préparé par Sankofa One. Ni déposé, ni inscrit : seul le registre inscrit la nouvelle dénomination.',
+    status: 'Statut', statusText: 'Projet préparé par SANKOFA ONE. Ni déposé, ni inscrit : seul le registre inscrit la nouvelle dénomination.',
     notice: 'Objet', noticeText: (cur: string, next: string, d: string) => `Nous vous informons qu’à compter du ${d}, la société « ${cur} » s’appelle « ${next} ». Son numéro d’immatriculation ne change pas. À envoyer une fois la modification inscrite au registre.`,
-    signers: ['Les associés', 'Le gérant'], filingSigner: 'Équipe Sankofa One', noticeSigner: 'Le gérant' },
+    signers: ['Les associés', 'Le gérant'], filingSigner: 'Équipe SANKOFA ONE', noticeSigner: 'Le gérant' },
   pt: { reg: 'Matrícula n.º', headingDecision: 'Ata da deliberação dos sócios — alteração da firma', headingFiling: 'Lista para o registo — alteração da firma', headingNotice: (n: string) => `Carta de informação — nova firma de ${n}`,
     meeting: 'Assembleia', meetingText: (city: string) => `Assembleia geral realizada em ${city || '__________'} em ____________. Sócios presentes ou representados: ______________________ (titulares de ______ votos em ______). Convocatória: ____________.`,
     resolution: 'Deliberação', resolutionText: (cur: string, next: string, d: string) => `Os sócios deliberam que a sociedade, atualmente com a firma « ${cur} », passa a adotar a firma « ${next} » a partir de ${d}, alterando-se em conformidade o artigo do contrato de sociedade relativo à firma.`,
@@ -74,9 +74,9 @@ const W: Record<Lang, typeof EN> = {
     filing: 'Registo e poderes', filingText: (_r: GlobalNameRule, reg: string) => `A gerência fica autorizada a promover o registo junto da ${reg}. O prazo e os emolumentos oficiais são confirmados pela equipa Sankofa antes do registo.`,
     lawH: 'Fundamento', law: (law: string, r: GlobalNameRule) => `${law}, ${r.sections}. Fonte: ${r.url}`,
     docs: 'Documentos a apresentar', docsText: () => ['Ata assinada da deliberação', 'Contrato de sociedade atualizado', 'Certificado de admissibilidade da firma, se exigido', 'Certidão de registo atual', 'Formulário e emolumentos oficiais: confirmados pela equipa Sankofa (recibo conservado)'].join(' ; ') + '.',
-    status: 'Estado', statusText: 'Projeto preparado pela Sankofa One. Não registado: só a conservatória regista a nova firma.',
+    status: 'Estado', statusText: 'Projeto preparado pela SANKOFA ONE. Não registado: só a conservatória regista a nova firma.',
     notice: 'Assunto', noticeText: (cur: string, next: string, d: string) => `Informamos que a partir de ${d} a sociedade « ${cur} » passa a chamar-se « ${next} ». O número de matrícula não muda. A enviar após o registo da nova firma.`,
-    signers: ['Os sócios', 'A gerência'], filingSigner: 'Equipa Sankofa One', noticeSigner: 'A gerência' },
+    signers: ['Os sócios', 'A gerência'], filingSigner: 'Equipa SANKOFA ONE', noticeSigner: 'A gerência' },
 };
 
 const LOCALE: Record<Lang, string> = { en: 'en-GB', fr: 'fr-FR', pt: 'pt-PT' };
@@ -185,18 +185,18 @@ const SEAT_W: Record<SeatLang, SeatWords> = {
     power: 'Power to decide', powerText: r => `This decision is taken by ${r.organ}${r.condition ? `, ${r.condition}` : ''}. Before signing, the directors check that the constitution of the company does not reserve this decision to the members.`,
     premises: 'New premises', filing: 'Filing and authority', filingText: (r, reg) => `A director or the company secretary is authorised to make the filing with the ${reg}${r.filing ? `: ${r.filing}` : '. The form, the deadline and the official fee are confirmed by the Sankofa team before filing'}${r.publication ? `; ${r.publication}` : ''}.`,
     lawH: 'Legal basis', source: 'Source', docs: 'Documents to file', docsText: r => ['Signed resolution of the board of directors', r.filing ? `Notice of change of registered office (${r.sections})` : 'Registry form for the change of registered office (confirmed by the Sankofa team)', 'Proof of the new premises (lease, domiciliation agreement or title)', 'Current certificate of incorporation', ...(r.publication ? ['Proof of the newspaper and electronic-media publication'] : [])].join(' ; '),
-    status: 'Status', statusText: 'Draft prepared by Sankofa One. Not filed and not registered: only the registry records the new registered office.',
+    status: 'Status', statusText: 'Draft prepared by SANKOFA ONE. Not filed and not registered: only the registry records the new registered office.',
     notice: 'Subject', noticeText: (n, to, d) => `We inform you that from ${d}, the registered office of "${n}" is at ${to}. Its registration number does not change.`,
-    signers: ['The chairperson of the board', 'A director'], filingSigner: 'Sankofa One team', noticeSigner: 'A director' },
+    signers: ['The chairperson of the board', 'A director'], filingSigner: 'SANKOFA ONE team', noticeSigner: 'A director' },
   pt: { reg: 'Matrícula n.º', company: 'A sociedade', decision: 'Deliberação da gerência — deslocação da sede', filingH: 'Lista para o registo — deslocação da sede', noticeH: n => `Aviso a terceiros — nova sede de ${n}`,
     meeting: 'Reunião', meetingText: city => `Reunião da gerência realizada em ${city || '__________'} em ____________. Gerentes presentes: ______________________.`,
     resolution: 'Deliberação', resolutionText: (from, to, d) => `A gerência delibera deslocar a sede da sociedade de « ${from} » para « ${to} », com efeitos a partir de ${d}.`,
     power: 'Competência', powerText: r => `Deliberação tomada por ${r.organ}${r.condition ? `, ${r.condition}` : ''}. Antes de assinar, a gerência confirma que o contrato de sociedade não dispõe em contrário.`,
     premises: 'Novo local', filing: 'Registo e poderes', filingText: (_r, reg) => `A gerência fica autorizada a promover o registo junto da ${reg}. O formulário, o prazo e os emolumentos oficiais são confirmados pela equipa Sankofa antes do pedido.`,
     lawH: 'Fundamento', source: 'Fonte', docs: 'Documentos a apresentar', docsText: () => ['Ata assinada da deliberação da gerência', 'Contrato de sociedade atualizado, se a sede nele constar', 'Comprovativo do novo local (arrendamento, domiciliação ou título)', 'Certidão de registo comercial atual'].join(' ; '),
-    status: 'Estado', statusText: 'Projeto preparado pela Sankofa One. Não registado: só a conservatória regista a nova sede.',
+    status: 'Estado', statusText: 'Projeto preparado pela SANKOFA ONE. Não registado: só a conservatória regista a nova sede.',
     notice: 'Assunto', noticeText: (n, to, d) => `Informamos que a partir de ${d} a sede da sociedade « ${n} » passa a ser em ${to}. O número de matrícula não muda.`,
-    signers: ['Os gerentes'], filingSigner: 'Equipa Sankofa One', noticeSigner: 'A gerência' },
+    signers: ['Os gerentes'], filingSigner: 'Equipa SANKOFA ONE', noticeSigner: 'A gerência' },
 };
 
 /** Draft acts of a change of registered office outside OHADA, in the country's document language; empty when not opened. */
@@ -244,9 +244,9 @@ export function globalDirectorActs(m: ManagerAnswers, company: ActCompany): ActD
     { key: 'consent', heading: 'Consent to act as director and certificate of non-disqualification', title, refs, signers: [name], sections: [ident,
       ['Consent', `I, ${name}, consent to act as director of ${company.name} with effect from ${d}.`],
       ['Certificate', `I certify that I am not disqualified from being appointed or holding office as a director of a company under the ${g.law}.`]] },
-    { key: 'filing', heading: 'Filing checklist — change of directors', title, refs, signers: ['Sankofa One team'], sections: [ident,
+    { key: 'filing', heading: 'Filing checklist — change of directors', title, refs, signers: ['SANKOFA ONE team'], sections: [ident,
       ['Documents to file', ['Signed shareholders’ resolution', ...(m.departure === 'RESIGNATION' ? ['Letter of resignation of the outgoing director'] : []), 'Signed consent to act and certificate of non-disqualification', `Copy of the new director’s ${ID_EN[p.idType]}`, 'Registry form for the change of directors (confirmed by the Sankofa team)', 'Current certificate of incorporation'].join(' ; ')],
-      filing, law, ['Status', 'Draft prepared by Sankofa One. Not filed and not registered: only the registry records the change of directors.']] },
+      filing, law, ['Status', 'Draft prepared by SANKOFA ONE. Not filed and not registered: only the registry records the change of directors.']] },
   ];
 }
 

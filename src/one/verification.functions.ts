@@ -44,7 +44,7 @@ export const getDocumentVerification = createServerFn({ method: 'GET' })
     const { data: app, error: appErr } = await db.from('partner_applications').select('organization').eq('id', c.application_id).maybeSingle();
     if (appErr) throw new Error(READ_FAILED);
     return {
-      ok: true, kind: 'p', title: 'Convention de partenariat Sankofa One', issuer: `${app?.organization ?? ''} · Legalis Africa`.replace(/^ · /, ''),
+      ok: true, kind: 'p', title: 'Convention de partenariat SANKOFA ONE', issuer: `${app?.organization ?? ''} · Legalis Africa`.replace(/^ · /, ''),
       signedAt: c.signed_at ?? c.created_at, signed: c.kind !== 'DRAFT', signatures: c.kind === 'COUNTERSIGNED' ? 2 : c.kind === 'PARTNER_SIGNED' ? 1 : 0, fingerprint: c.checksum.slice(0, 16),
     };
   });

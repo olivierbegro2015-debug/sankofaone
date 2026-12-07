@@ -132,7 +132,7 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
   /** Documents of a formalization dossier: the three families are produced at the same time (journal order kept). */
   const produceFormalizationDocuments = async (business: Business, draft: RecordItem): Promise<{ id: string; action: string }[]> => {
     if (business.legalForm === ENTREPRENANT_FORM) {
-      if (redirectOnlyEntreprenant(business.country)) fail(409, 'ENTREPRENANT_REDIRECT_ONLY', 'Sankofa One ne génère aucun dossier d’entreprenant en Côte d’Ivoire.');
+      if (redirectOnlyEntreprenant(business.country)) fail(409, 'ENTREPRENANT_REDIRECT_ONLY', 'SANKOFA ONE ne génère aucun dossier d’entreprenant en Côte d’Ivoire.');
       const { generateEntreprenantSummary } = await import('./documents.server');
       return [{ id: await generateEntreprenantSummary(db, business, draft), action: 'ENTREPRENANT_SUMMARY_GENERATED' }];
     }
@@ -238,7 +238,7 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
     if (ok) {
       const source = flow === 'ENTREPRENANT' ? NATIONAL_CONFIGS[biz.country]?.officialUrl : NATIONAL_FORMALIZATION[biz.country]?.source;
       const spot = P.teamRecheckRequired();
-      patch = { ...patch, officialReference: ocr.reference, officialReferenceKey: key, officialDate: ocr.issueDate, officialDocumentId: documentId, officialSource: source && source.startsWith('https://') ? source : 'https://www.sankofaone.com/', officialRecordedBy: 'Contrôle automatique Sankofa One (OCR)', officialRecordedAt: now(), officialChecksum: doc.checksum, officialVerificationNote: P.proofNote(ocr, checks), officialAuto: true, proofSpotCheck: spot ? 'PENDING' : 'NONE' };
+      patch = { ...patch, officialReference: ocr.reference, officialReferenceKey: key, officialDate: ocr.issueDate, officialDocumentId: documentId, officialSource: source && source.startsWith('https://') ? source : 'https://www.sankofaone.com/', officialRecordedBy: 'Contrôle automatique SANKOFA ONE (OCR)', officialRecordedAt: now(), officialChecksum: doc.checksum, officialVerificationNote: P.proofNote(ocr, checks), officialAuto: true, proofSpotCheck: spot ? 'PENDING' : 'NONE' };
       status = 'OFFICIAL_PROOF_RECORDED';
     }
     const row = await q(db.from('records').update({ status, data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
@@ -246,7 +246,7 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
     await audit(businessId, ok ? 'FORMALIZATION_OFFICIAL_PROOF_RECORDED' : 'FORMALIZATION_PROOF_SCANNED', current.id);
     if (ok) {
       await funnelEvent(businessId, 'official_proof_verified');
-      await notifyOwners(businessId, flow === 'CLAIM' ? 'Immatriculation confirmée' : 'Preuve officielle enregistrée', flow === 'CLAIM' ? 'Ton certificat a été lu et contrôlé automatiquement. Tu peux maintenant choisir ton abonnement.' : 'Ta pièce officielle a été lue et contrôlée automatiquement. Ton entreprise est enregistrée dans Sankofa One.', { type: 'official_proof', params: [current.title], key: `${current.id}:proof` });
+      await notifyOwners(businessId, flow === 'CLAIM' ? 'Immatriculation confirmée' : 'Preuve officielle enregistrée', flow === 'CLAIM' ? 'Ton certificat a été lu et contrôlé automatiquement. Tu peux maintenant choisir ton abonnement.' : 'Ta pièce officielle a été lue et contrôlée automatiquement. Ton entreprise est enregistrée dans SANKOFA ONE.', { type: 'official_proof', params: [current.title], key: `${current.id}:proof` });
     } else if (trigger === 'CLIENT') {
       await notifyOwners(businessId, 'Pièce reçue', 'Ta pièce a été lue. Un point doit être vérifié par l’équipe ; tu seras prévenu dès que c’est fait.');
     }

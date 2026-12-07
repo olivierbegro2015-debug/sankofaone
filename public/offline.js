@@ -1,4 +1,4 @@
-// Sankofa One V5.4 — écran de secours hors connexion (aucune donnée en clair, aucun envoi).
+// SANKOFA ONE V5.4 — écran de secours hors connexion (aucune donnée en clair, aucun envoi).
 // Même format que src/one/offlineVault.ts : IndexedDB « sankofa-offline-vault », PBKDF2-SHA256 + AES-GCM 256, AAD liée au compte.
 (function () {
   'use strict';
@@ -114,6 +114,6 @@
   }
 
   document.getElementById('retry').addEventListener('click', function () { if (navigator.onLine) location.reload(); else msg('Toujours hors connexion. Réessaie dès que le réseau revient.', 'off-error'); });
-  window.addEventListener('online', function () { var p = document.getElementById('retry'); p.textContent = 'Connexion retrouvée : revenir à Sankofa One'; });
+  window.addEventListener('online', function () { var p = document.getElementById('retry'); p.textContent = 'Connexion retrouvée : revenir à SANKOFA ONE'; });
   start();
 })();

@@ -38,7 +38,7 @@ export function TrackingStrip() {
 /** Éditeur identifiable (informations légales publiées), à côté du prix PAES. */
 export function TrustProofs() {
   return <div className="home-proofs">
-    <a className="home-proof" href="/mentions-legales"><BadgeCheck size={20} /><span><strong>{COMPANY.name}</strong><small>{L('Société inscrite au RCCM')} {COMPANY.rccm} · {L('Éditeur de Sankofa One')}</small></span></a>
+    <a className="home-proof" href="/mentions-legales"><BadgeCheck size={20} /><span><strong>{COMPANY.name}</strong><small>{L('Société inscrite au RCCM')} {COMPANY.rccm} · {L('Éditeur de SANKOFA ONE')}</small></span></a>
     <a className="home-proof" href="/confidentialite"><ShieldCheck size={20} /><span><strong>{L('Tes données protégées')}</strong><small>{L('Politique de confidentialité publiée, accès contrôlés.')}</small></span></a>
   </div>;
 }

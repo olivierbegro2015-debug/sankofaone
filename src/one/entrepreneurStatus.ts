@@ -36,7 +36,7 @@ export type NationalConfig = {
   requiresPersonalPhone: boolean;
   /** Above this declared revenue (lowest national ceiling) the dossier only goes to human review; nobody is excluded on it. */
   reviewAboveRevenue: number | null;
-  /** No e-Entreprenant API is open to Sankofa One: never claim one (the platform itself is used by redirection only). */
+  /** No e-Entreprenant API is open to SANKOFA ONE: never claim one (the platform itself is used by redirection only). */
   eEntreprenantConfirmed: false;
   /** Ceilings applied automatically stay null until LEGALIS AFRICA validates which text prevails. */
   revenueThresholds: null;
@@ -68,7 +68,7 @@ export const NATIONAL_CONFIGS: Record<string, NationalConfig> = {
     ],
     uncertainties: [
       'Le décret de 2017 désigne l’« Agence Côte d’Ivoire PME », devenue la société d’État « Côte d’Ivoire PME » en 2022 : la reprise de cette mission est à confirmer auprès d’elle.',
-      'L’inscription se fait sur pde.ci, la plateforme des entreprenants de Côte d’Ivoire, qui délivre la carte d’entreprenant. Les pièces exactes demandées sont à confirmer auprès de Côte d’Ivoire PME. Aucune API n’est ouverte à Sankofa One.',
+      'L’inscription se fait sur pde.ci, la plateforme des entreprenants de Côte d’Ivoire, qui délivre la carte d’entreprenant. Les pièces exactes demandées sont à confirmer auprès de Côte d’Ivoire PME. Aucune API n’est ouverte à SANKOFA ONE.',
       'Plafond de chiffre d’affaires : le décret ivoirien (30, 20 ou 10 millions FCFA) et les seuils OHADA du système minimal de trésorerie (60, 40 ou 30 millions) diffèrent. Le seuil applicable doit être validé par un juriste.',
       'Publication du décret n° 2017-409 au Journal officiel non vérifiée : la copie consultée est celle du Ministère des PME.',
       'Carte de commerçant (décret n° 2024-381) : obligation éventuelle pour l’entreprenant à vérifier sur le texte officiel.',
@@ -119,7 +119,7 @@ export function regulatedHint(activity: string): string | null {
 const RESERVES = [
   'Cette orientation ne constitue ni une déclaration officielle ni une autorisation d’exercer.',
   'La déclaration d’activité de l’entreprenant prévue par l’Acte uniforme OHADA est sans frais (art. 62).',
-  'Le plafond de chiffre d’affaires (art. 30, système minimal de trésorerie) est vérifié par un juriste : Sankofa One n’exclut personne sur un montant non validé.',
+  'Le plafond de chiffre d’affaires (art. 30, système minimal de trésorerie) est vérifié par un juriste : SANKOFA ONE n’exclut personne sur un montant non validé.',
   'Le régime fiscal est distinct du statut juridique.',
 ];
 
@@ -132,7 +132,7 @@ export const entreprenantOffered = (country: string) => isOhada(country);
 export function qualifyEntreprenant(a: Answers): Qualification {
   const base = { ruleset: ENTREPRENANT_RULESET, regulatedHint: regulatedHint(a.activity) };
   if (!isOhada(a.country)) return { ...base, outcome: 'OTHER_PATH', title: 'Une autre forme est à prévoir',
-    reasons: ['Dans ton pays, Sankofa One t’oriente vers les formes prévues par le droit local.'],
+    reasons: ['Dans ton pays, SANKOFA ONE t’oriente vers les formes prévues par le droit local.'],
     reserves: ['Cette orientation ne constitue ni une déclaration officielle ni une autorisation d’exercer.'],
     alternatives: (nationalFormOptions(a.country) ?? []).map(o => ({ form: o.code, label: o.label })) };
   if (a.solo === 'PARTNERS') return { ...base, outcome: 'OTHER_PATH', title: 'Avec des associés, crée une société',
@@ -141,7 +141,7 @@ export function qualifyEntreprenant(a: Answers): Qualification {
     alternatives: [{ form: 'SARL', label: 'SARL (plusieurs associés)' }, { form: 'SAS', label: 'SAS' }, { form: 'SCOOPS', label: 'Coopérative simplifiée' }] };
   const alternatives: Alternative[] = [{ form: 'EI', label: 'Entreprise individuelle classique' }, { form: 'SARLU', label: 'SARL à associé unique' }];
   if (!entreprenantEnabled(a.country)) return { ...base, outcome: 'NOT_CONFIGURED', title: 'Statut prévu, démarche pas encore prête',
-    reasons: ['Le statut d’entreprenant existe dans ton pays, mais Sankofa One n’a pas encore validé la démarche nationale.'],
+    reasons: ['Le statut d’entreprenant existe dans ton pays, mais SANKOFA ONE n’a pas encore validé la démarche nationale.'],
     reserves: RESERVES.slice(0, 2), alternatives };
   const reasons: string[] = ['Tu exerces seul(e) une activité individuelle : le statut d’entreprenant pourrait convenir.'];
   let review = false;

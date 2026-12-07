@@ -22,7 +22,7 @@ type Agent = { id: string; name: string; email: string; role: 'AGENT' | 'VALIDAT
 
 const day = (iso: string | null) => iso ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' }).format(new Date(iso)) : '';
 const when = (iso: string) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
-const ACTION_FR: Record<string, string> = { TRANSMIT: 'Dossier transmis par Sankofa One', TAKE: 'Pris en charge', REQUEST_INFO: 'Complément demandé', RESUBMIT: 'Complément renvoyé', PROPOSE: 'Validation proposée', VALIDATE: 'Validé et délivré', REJECT: 'Refusé' };
+const ACTION_FR: Record<string, string> = { TRANSMIT: 'Dossier transmis par SANKOFA ONE', TAKE: 'Pris en charge', REQUEST_INFO: 'Complément demandé', RESUBMIT: 'Complément renvoyé', PROPOSE: 'Validation proposée', VALIDATE: 'Validé et délivré', REJECT: 'Refusé' };
 const FILTERS: { id: string; label: string; statuses: FilingStatus[] }[] = [
   { id: 'todo', label: 'À traiter', statuses: ['RECEIVED', 'IN_PROGRESS'] },
   { id: 'validate', label: 'À valider', statuses: ['PROPOSED'] },
@@ -178,7 +178,7 @@ function Agents() {
   return <section className="sd-panel">
     <form className="sd-box sd-add" onSubmit={add}>
       <h4><UserPlus size={16} aria-hidden /> {L('Ajouter un agent')}</h4>
-      <p className="sd-sub">{L('La personne crée d’abord son compte Sankofa One avec son adresse de travail.')}</p>
+      <p className="sd-sub">{L('La personne crée d’abord son compte SANKOFA ONE avec son adresse de travail.')}</p>
       <label className="sd-field">{L('Adresse e-mail')}<input type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></label>
       <label className="sd-field">{L('Rôle')}<select value={role} onChange={e => setRole(e.target.value as 'AGENT' | 'VALIDATOR')}><option value="AGENT">{L('Agent : traite les dossiers')}</option><option value="VALIDATOR">{L('Validateur : décide et délivre')}</option></select></label>
       <Button type="submit" disabled={busy}>{L('Ajouter')}</Button>

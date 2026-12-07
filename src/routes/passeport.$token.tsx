@@ -14,9 +14,9 @@ import { countryName } from '@/one/countries';
 export const Route = createFileRoute('/passeport/$token')({
   loader: ({ params }) => /^[0-9a-f]{64}$/.test(params.token) ? getBusinessPassport({ data: { token: params.token } }) : { ok: false as const },
   head: () => ({ meta: [
-    { title: 'Passeport entreprise — Sankofa One' },
-    { name: 'description', content: 'Passeport d’entreprise partagé par son dirigeant depuis Sankofa One, pour une durée limitée.' },
-    { property: 'og:title', content: 'Passeport entreprise — Sankofa One' },
+    { title: 'Passeport entreprise — SANKOFA ONE' },
+    { name: 'description', content: 'Passeport d’entreprise partagé par son dirigeant depuis SANKOFA ONE, pour une durée limitée.' },
+    { property: 'og:title', content: 'Passeport entreprise — SANKOFA ONE' },
     { property: 'og:description', content: 'Ce que l’entreprise a prouvé, partagé avec son accord.' },
     { property: 'og:type', content: 'website' },
     { name: 'twitter:card', content: 'summary' },
@@ -30,12 +30,12 @@ function Passport() {
   const r = Route.useLoaderData();
   const date = (x: string) => new Date(x.length === 10 ? `${x}T00:00:00Z` : x).toLocaleDateString(appLocale(), { dateStyle: 'long', timeZone: 'UTC' });
   if (!r.ok || r.state !== 'ACTIVE') return <PublicShell>
-    <C5Head eyebrow="Sankofa One" title={L('Passeport entreprise')} />
+    <C5Head eyebrow="SANKOFA ONE" title={L('Passeport entreprise')} />
     <section className="c5-panel pg-narrow"><p role="alert" className="pg-error"><ShieldAlert size={16} /> {L(!r.ok ? 'Ce lien n’est pas valide.' : r.state === 'REVOKED' ? 'L’entreprise a arrêté ce partage.' : 'Ce lien a expiré.')}</p></section>
   </PublicShell>;
   const p = r.passport;
   return <PublicShell>
-    <C5Head eyebrow={`Sankofa One · ${L('Passeport entreprise')}`} title={p.business.name} sub={`${p.business.legalForm} · ${countryName(p.business.country)}${p.business.city ? ` · ${p.business.city}` : ''}`} />
+    <C5Head eyebrow={`SANKOFA ONE · ${L('Passeport entreprise')}`} title={p.business.name} sub={`${p.business.legalForm} · ${countryName(p.business.country)}${p.business.city ? ` · ${p.business.city}` : ''}`} />
     <section className="c5-panel pg-narrow" style={{ display: 'grid', gap: 14 }}>
       <p className={p.registered ? 'pg-check ok' : 'c5-note'}>{p.registered ? <BadgeCheck size={16} /> : null} {L(p.registered ? 'Entreprise immatriculée' : 'Entreprise en cours de création')}</p>
       {p.business.activity && <p className="c5-note">{p.business.activity}</p>}

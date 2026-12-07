@@ -172,7 +172,7 @@ async function linkAccount(db: Db, contact: Contact, code: string): Promise<stri
   if (!row || row.consumed_at || Date.parse(row.expires_at) <= nowMs) {
     const attempts = contact.link_attempts + 1;
     await saveContact(db, contact.wa_id, attempts >= LINK_MAX_ATTEMPTS ? { link_attempts: 0, link_locked_until: new Date(nowMs + LINK_LOCK_MS).toISOString() } : { link_attempts: attempts });
-    return 'Ce code est invalide ou expiré. Demande un nouveau code dans Sankofa One › Paramètres › WhatsApp.';
+    return 'Ce code est invalide ou expiré. Demande un nouveau code dans SANKOFA ONE › Paramètres › WhatsApp.';
   }
   const { data: consumed, error: consumeError } = await db.from('whatsapp_link_codes').update({ consumed_at: new Date().toISOString() }).eq('id', row.id).is('consumed_at', null).select('id');
   if (consumeError) throw new Error(`whatsapp link consume failed: ${consumeError.code}`);
@@ -187,11 +187,11 @@ async function linkAccount(db: Db, contact: Contact, code: string): Promise<stri
     await db.from('whatsapp_link_codes').update({ consumed_at: null }).eq('id', row.id);
     throw e;
   }
-  return 'Ton numéro WhatsApp est maintenant lié à ton compte Sankofa One. Écris DOSSIERS pour ouvrir ton espace sécurisé.';
+  return 'Ton numéro WhatsApp est maintenant lié à ton compte SANKOFA ONE. Écris DOSSIERS pour ouvrir ton espace sécurisé.';
 }
 
 async function trackFor(db: Db, userId: string | null): Promise<string> {
-  if (!userId) return 'Pour voir tes dossiers, lie d’abord ce numéro à ton compte : ouvre Sankofa One › Paramètres › WhatsApp, puis envoie ici « LIER » suivi du code.';
+  if (!userId) return 'Pour voir tes dossiers, lie d’abord ce numéro à ton compte : ouvre SANKOFA ONE › Paramètres › WhatsApp, puis envoie ici « LIER » suivi du code.';
   const { data: members, error } = await db.from('memberships').select('business_id').eq('user_id', userId).limit(20);
   if (error) throw new Error(`whatsapp memberships read failed: ${error.code}`);
   const ids = (members ?? []).map(m => m.business_id);
@@ -342,7 +342,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
       // No admin privilege through WhatsApp: the role check answers "not admin".
       const noAdmin = { rpc: async () => ({ data: false, error: null }) };
       const res = await startSankofaPayment(noAdmin as never, contact.user_id, { product: product as 'TPE', businessId: draft.businessId, requestId: draft.id }).catch(() => ({ ok: false as const, message: 'Paiement impossible pour le moment. Rien n’a été payé.' }));
-      if (res.ok) { delete answers[WA_DRAFT_KEY]; replies.push(`Ton paiement sécurisé est prêt. Le montant est fixé par Sankofa One ; valide-le avec ton code Mobile Money sur la page du prestataire :\n${res.url}\nTu recevras la confirmation ici dès que le paiement est reçu.`); }
+      if (res.ok) { delete answers[WA_DRAFT_KEY]; replies.push(`Ton paiement sécurisé est prêt. Le montant est fixé par SANKOFA ONE ; valide-le avec ton code Mobile Money sur la page du prestataire :\n${res.url}\nTu recevras la confirmation ici dès que le paiement est reçu.`); }
       else replies.push(`${res.message}\nÉcris MENU pour revenir.`);
     }
   }

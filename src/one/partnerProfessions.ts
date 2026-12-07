@@ -73,7 +73,7 @@ export const deskAgency = (country: string): 'gude_pme' | 'cepici' | 'agence_pme
 export const NOT_CI_MESSAGE = 'En Côte d’Ivoire, le guichet numérique est réservé au GUDE-PME et au CEPICI.';
 export const NOT_CI_PROFESSIONS = ['agence_pme'];
 
-/** Partner journey shown on /partenaires — separate from the Sankofa One client journey. */
+/** Partner journey shown on /partenaires — separate from the SANKOFA ONE client journey. */
 export const PARTNER_STEPS = ['Mon compte', 'Ma profession', 'Mon cabinet', 'Envoi', 'Vérification'] as const;
 
 export type PartnerDraft = { profession: string; organization: string; country: string; registrationNumber: string; phone: string; message: string };

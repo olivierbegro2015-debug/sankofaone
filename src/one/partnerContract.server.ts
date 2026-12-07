@@ -65,7 +65,7 @@ const LABELS: Record<Lang, { ohada: string; national: string; refs: string; gene
 /** Renders the agreement PDF (articles, parties, signature blocks completed by the certificate pages). */
 export async function renderContractPdf(c: PartnerContract, generatedAt: Date): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(c.title); pdf.setAuthor('Sankofa One · Legalis Africa'); pdf.setCreator(c.version); pdf.setCreationDate(generatedAt); pdf.setModificationDate(generatedAt);
+  pdf.setTitle(c.title); pdf.setAuthor('SANKOFA ONE · Legalis Africa'); pdf.setCreator(c.version); pdf.setCreationDate(generatedAt); pdf.setModificationDate(generatedAt);
   const rtl = c.lang === 'ar';
   const fonts = await fontsFor(pdf, rtl || hasArabic(contractCanonical(c))); const { font, bold } = fonts;
   const w = writer(pdf, fonts, rtl); const t = LABELS[c.lang];

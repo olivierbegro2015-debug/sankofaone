@@ -1,5 +1,5 @@
 // Espace des agents de l'État : lecture et actions limitées à l'administration de l'agent et à son pays.
-// Sankofa One transmet ; seuls les validateurs de l'administration valident et délivrent.
+// SANKOFA ONE transmet ; seuls les validateurs de l'administration valident et délivrent.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { WaAlert } from './notify.server';
 import {
@@ -83,7 +83,7 @@ export async function stateDeskApi(ctx: DeskCtx, method: string, parts: string[]
       const email = String(body.email).trim().toLowerCase();
       const { confirmedProfileByEmail } = await import('./profileLookup.server');
       const profile = await confirmedProfileByEmail(db as never, email) as Row | null; // adresse confirmée du compte, jamais la seule ligne profil
-      if (!profile) fail(404, 'NOT_FOUND', 'Aucun compte Sankofa One avec cette adresse confirmée. La personne doit d’abord s’inscrire et confirmer son e-mail.');
+      if (!profile) fail(404, 'NOT_FOUND', 'Aucun compte SANKOFA ONE avec cette adresse confirmée. La personne doit d’abord s’inscrire et confirmer son e-mail.');
       if (profile.id === actor.id) fail(409, 'INVALID_STATE', 'Tu es déjà le responsable de cet espace.');
       const other = await q(db.from('partner_applications').select('id').eq('user_id', profile.id).maybeSingle()) as Row | null;
       if (other) fail(409, 'INVALID_STATE', 'Ce compte est déjà un compte partenaire : utilise un compte personnel pour l’agent.');
@@ -200,7 +200,7 @@ export async function stateDeskApi(ctx: DeskCtx, method: string, parts: string[]
     await event(ctx, filing.id, desk.role, action, filing.status, to, note || (action === 'VALIDATE' ? reference : null));
     await ctx.audit(filing.business_id, `STATE_FILING_${action}`, filing.id);
     const org = desk.organization;
-    if (action === 'REQUEST_INFO') await ctx.notifyOwners(filing.business_id, `${org} demande un complément`, `${note} Ajoute la pièce dans ton dossier ; l’équipe Sankofa One le renvoie ensuite.`);
+    if (action === 'REQUEST_INFO') await ctx.notifyOwners(filing.business_id, `${org} demande un complément`, `${note} Ajoute la pièce dans ton dossier ; l’équipe SANKOFA ONE le renvoie ensuite.`);
     if (action === 'VALIDATE') {
       await ctx.audit(filing.business_id, 'FORMALIZATION_OFFICIAL_PROOF_RECORDED', record.id);
       await ctx.funnelEvent(filing.business_id, 'official_proof_verified');

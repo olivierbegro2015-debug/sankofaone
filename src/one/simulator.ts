@@ -105,7 +105,7 @@ export function quote(form: string, opts: { monthlyRent?: number; leaseMonths?: 
 /** V5.1 § 7 — transparent quote: official fees, conditional fees and Sankofa fees are shown apart. */
 export const QUOTE_VERSION = 'CI-QUOTE-2026-11';
 export const QUOTE_VALIDITY_DAYS = 30;
-export const QUOTE_KIND_LABEL = { REGLEMENTAIRE: 'Frais officiels (payés à l’administration)', CONDITIONNEL: 'Frais selon ta situation', HONORAIRES: 'Honoraires Sankofa One' } as const;
+export const QUOTE_KIND_LABEL = { REGLEMENTAIRE: 'Frais officiels (payés à l’administration)', CONDITIONNEL: 'Frais selon ta situation', HONORAIRES: 'Honoraires SANKOFA ONE' } as const;
 export const QUOTE_EXCLUSIONS = ['Frais de notaire si ta forme l’exige', 'Dépôt du capital en banque', 'Options choisies : domiciliation, DFE, code import-export'];
 export { fcfa } from './money';
 

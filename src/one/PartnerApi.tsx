@@ -31,7 +31,7 @@ export function PartnerApi({ country }: { country: string }) {
   const pending = data?.requests.some(r => r.status === 'PENDING');
   return <section className="one-panel pv-box">
     <h3><Plug size={22} /> {L('API partenaire')}</h3>
-    <p>{L('Branche l’application de ton cabinet sur Sankofa One : lire l’état des démarches de tes clients (avec leur accord), recevoir des alertes signées, envoyer des prospects ou des dossiers à préparer. Aucun dépôt officiel n’est jamais déclenché par l’API.')} <a href="/developpeurs" target="_blank" rel="noreferrer">{L('Documentation')} ↗</a></p>
+    <p>{L('Branche l’application de ton cabinet sur SANKOFA ONE : lire l’état des démarches de tes clients (avec leur accord), recevoir des alertes signées, envoyer des prospects ou des dossiers à préparer. Aucun dépôt officiel n’est jamais déclenché par l’API.')} <a href="/developpeurs" target="_blank" rel="noreferrer">{L('Documentation')} ↗</a></p>
     {key && <div className="pv-note" role="status"><p><KeyRound size={16} /> {L('Nouvelle clé pour')} <strong>{key.app}</strong> — {L('copie-la maintenant : elle ne sera plus jamais affichée.')}</p><code style={{ wordBreak: 'break-all' }}>{key.key}</code> <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard?.writeText(key.key); }}><Copy size={14} />{L('Copier')}</Button> <Button size="sm" variant="ghost" onClick={() => setKey(null)}>{L('J’ai copié la clé')}</Button></div>}
     {!data ? <p>{L('Chargement…')}</p> : <>
       {data.apps.length > 0 ? <ul className="aux-business-list">{data.apps.map(a => <li key={a.publicId}>

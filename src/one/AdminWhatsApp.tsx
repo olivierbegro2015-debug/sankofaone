@@ -50,7 +50,7 @@ export function AdminWhatsApp() {
     {diag && <section className="c5-panel">
       <div className="aux-section-title"><Send size={20} /><h3>{L('Essai d’envoi')}</h3></div>
       {!diag.ownNumber ? <p className="c5-note">{L('Relie d’abord ton propre numéro dans Paramètres → WhatsApp. Aucun essai n’est envoyé à un client.')}</p> : <>
-        <p className="c5-note">{L('Ton numéro')} {diag.ownNumber.masked} · {insideServiceWindow(diag.ownNumber.lastInboundAt) ? L('fenêtre de 24 h ouverte') : L('écris d’abord « bonjour » au numéro Sankofa One')}</p>
+        <p className="c5-note">{L('Ton numéro')} {diag.ownNumber.masked} · {insideServiceWindow(diag.ownNumber.lastInboundAt) ? L('fenêtre de 24 h ouverte') : L('écris d’abord « bonjour » au numéro SANKOFA ONE')}</p>
         <Button type="button" onClick={() => void send()} disabled={!diag.connected || diag.ownNumber.optedOut || !insideServiceWindow(diag.ownNumber.lastInboundAt)}><Send size={16} />{L('M’envoyer un message test')}</Button>
         {sendMsg && <p className="c5-note" role="status">{sendMsg}</p>}
       </>}

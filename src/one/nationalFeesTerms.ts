@@ -11,7 +11,7 @@ addTranslations({
   'Frais à confirmer auprès de l’organisme : aucun barème officiel fiable n’est publié en ligne.': ['Fees to be confirmed with the authority: no reliable official tariff is published online.', 'Taxas a confirmar junto do organismo: nenhuma tabela oficial fiável é publicada online.', 'Tasas por confirmar con el organismo: no se publica en línea ninguna tarifa oficial fiable.', 'الرسوم تُؤكَّد لدى الجهة: لا توجد تعريفة رسمية موثوقة منشورة على الإنترنت.'],
   'Barème officiel, il peut changer :': ['Official tariff, it may change:', 'Tabela oficial, pode mudar:', 'Tarifa oficial, puede cambiar:', 'تعريفة رسمية، قد تتغير:'],
   'Source :': ['Source:', 'Fonte:', 'Fuente:', 'المصدر:'],
-  'Les honoraires Sankofa One s’ajoutent.': ['Sankofa One fees come on top.', 'Os honorários Sankofa One acrescem.', 'Los honorarios de Sankofa One se suman.', 'تُضاف أتعاب Sankofa One.'],
+  'Les honoraires SANKOFA ONE s’ajoutent.': ['SANKOFA ONE fees come on top.', 'Os honorários SANKOFA ONE acrescem.', 'Los honorarios de SANKOFA ONE se suman.', 'تُضاف أتعاب SANKOFA ONE.'],
   // Fee labels and notes of NATIONAL_FEES (amounts, currencies and acronyms kept as published).
   "Frais CEPICI — entreprise individuelle": ["CEPICI fees — sole proprietorship", "Taxas CEPICI — empresa individual", "Tasas CEPICI — empresa individual", "رسوم CEPICI — مؤسسة فردية"],
   "Frais CEPICI — société": ["CEPICI fees — company", "Taxas CEPICI — sociedade", "Tasas CEPICI — sociedad", "رسوم CEPICI — شركة"],

@@ -4,7 +4,7 @@ import { FLOW_SLA_DAYS, type FlowStatus } from './flow';
 
 const DAY = 86_400_000;
 export const FOLLOWUP_STEPS = [
-  { id: 'D7', days: 7, label: 'J+7 : il a bien ses documents et son compte', hint: 'Vérifier qu’il a reçu ses documents et qu’il ouvre son compte Sankofa One.' },
+  { id: 'D7', days: 7, label: 'J+7 : il a bien ses documents et son compte', hint: 'Vérifier qu’il a reçu ses documents et qu’il ouvre son compte SANKOFA ONE.' },
   { id: 'D30', days: 30, label: 'Mois 1 : premières factures et comptes', hint: 'L’aider à faire ses premières factures et à noter ses recettes et dépenses.' },
   { id: 'M3', days: 90, label: 'Mois 3 : déclarations', hint: 'Vérifier ses déclarations fiscales et sociales auprès des administrations.' },
   { id: 'M6', days: 180, label: 'Mois 6 : point sur l’activité', hint: 'Parler de l’activité, des besoins de financement, de formation ou de marchés.' },

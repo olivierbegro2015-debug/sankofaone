@@ -79,7 +79,7 @@ export function WaLogin({ country: initialCountry, onSignedIn }: { country: stri
           <button className="c5-btn" type="submit" disabled={busy || code.length !== OTP_LENGTH || left === 0}>{busy ? L('Vérification…') : L('Valider le code')}</button>
           <button className="c5-btn secondary" type="button" disabled={busy || resendIn > 0} onClick={() => void send()}>{resendIn > 0 ? `${L('Renvoyer dans')} ${resendIn} s` : L('Renvoyer un code')}</button>
         </div>
-        <p className="c5-note">{L('Sankofa One ne te demandera jamais ce code par téléphone ou par message.')}</p>
+        <p className="c5-note">{L('SANKOFA ONE ne te demandera jamais ce code par téléphone ou par message.')}</p>
       </form>}
       {step === 'profile' && <form onSubmit={e => { e.preventDefault(); void complete(); }} className="c5-form">
         <p className="c5-note ok">{L('Numéro confirmé. Dernière étape : ton nom.')}</p>

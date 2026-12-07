@@ -196,7 +196,7 @@ export async function designateReviewer(db: Db, actor: { id: string; name: strin
   if (!rights.length) bad(400, 'INVALID_INPUT', 'Choisis au moins un droit.');
   const { confirmedProfileByEmail } = await import('./profileLookup.server');
   const profile = await confirmedProfileByEmail(db as never, email) as Row | null;
-  if (!profile) bad(404, 'NO_ACCOUNT', 'Aucun compte Sankofa One avec cette adresse : la personne doit d’abord s’inscrire.');
+  if (!profile) bad(404, 'NO_ACCOUNT', 'Aucun compte SANKOFA ONE avec cette adresse : la personne doit d’abord s’inscrire.');
   if (profile.id === actor.id) bad(409, 'SELF', 'Le second relecteur doit être une autre personne que toi.');
   const { data: isAdmin, error: isAdminErr } = await db.rpc('has_role', { _user_id: profile.id, _role: 'admin' });
   // Unreadable role: stop instead of treating an admin as a client (or the reverse).

@@ -11,9 +11,9 @@ import '@/one/v5/digitalTerms';
 
 export const Route = createFileRoute('/guichet-numerique')({
   head: () => ({ meta: [
-    { title: 'Guichet numérique des agences de formalisation · Sankofa One' },
-    { name: 'description', content: 'Agences de formalisation et de développement des PME : formalise ou préformalise les entrepreneurs du secteur informel avec Sankofa One, pays par pays.' },
-    { property: 'og:title', content: 'Le guichet numérique de Sankofa One pour les agences' },
+    { title: 'Guichet numérique des agences de formalisation · SANKOFA ONE' },
+    { name: 'description', content: 'Agences de formalisation et de développement des PME : formalise ou préformalise les entrepreneurs du secteur informel avec SANKOFA ONE, pays par pays.' },
+    { property: 'og:title', content: 'Le guichet numérique de SANKOFA ONE pour les agences' },
     { property: 'og:description', content: 'Tes agents font tout pour l’entrepreneur, jusqu’à la création de son entreprise.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
@@ -57,7 +57,7 @@ function DigitalDeskPage() {
       <a className="dd-back" href={page}><ArrowLeft size={15} /> {name(country)}</a>
       <p className="c5-eyebrow"><CountryFlag code={country} className="dd-flag" /> {L('Guichet numérique')} · {name(country)}</p>
       <h1>{ci ? <>{L('Le guichet du')} <em>GUDE-PME</em> {L('et du')} <em>CEPICI</em></> : <>{L('Le guichet des')} <em>{L('agences de formalisation')}</em></>}</h1>
-      <p>{L(ci ? 'Le GUDE-PME utilise Sankofa One pour préformaliser ou formaliser les entrepreneurs et le secteur informel.' : 'Les agences de formalisation et de développement des PME utilisent Sankofa One pour préformaliser ou formaliser les entrepreneurs et le secteur informel.')}</p>
+      <p>{L(ci ? 'Le GUDE-PME utilise SANKOFA ONE pour préformaliser ou formaliser les entrepreneurs et le secteur informel.' : 'Les agences de formalisation et de développement des PME utilisent SANKOFA ONE pour préformaliser ou formaliser les entrepreneurs et le secteur informel.')}</p>
       <div className="v31-hero-actions">
         {joins.map(j => <a key={j.href} className="v31-cta" href={j.href}>{L(j.label)} <ArrowRight size={18} /></a>)}
       </div>
@@ -89,6 +89,6 @@ function DigitalDeskPage() {
       {!ci && <div className="c5-actions"><a className="c5-btn secondary" href="/partenaires?profession=administration">{L('Tu représentes l’État ? Proposer une convention')} →</a></div>}
     </section>
 
-    <p className="c5-note dd-source">{L('Sankofa One prépare et suit les dossiers. Il n’agit jamais au nom de l’agence ou de l’État, et seule l’administration délivre les documents officiels.')}</p>
+    <p className="c5-note dd-source">{L('SANKOFA ONE prépare et suit les dossiers. Il n’agit jamais au nom de l’agence ou de l’État, et seule l’administration délivre les documents officiels.')}</p>
   </PublicShell>;
 }

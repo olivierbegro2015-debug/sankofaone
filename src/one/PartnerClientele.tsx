@@ -38,14 +38,14 @@ export function PartnerClientele({ onCreateClient, onBatches }: { onCreateClient
   const pct = Math.round(REFERRAL_DISCOUNT_RATE * 100);
   return <section className="one-panel pv-box pcl">
     <h3><Users size={18} aria-hidden /> {L('Apporter des clients')}</h3>
-    <p className="pv-note">{L('Tu amènes tes clients sur Sankofa One et tu les suis de la création de leur entreprise jusqu’à sa gestion et sa croissance.')}</p>
+    <p className="pv-note">{L('Tu amènes tes clients sur SANKOFA ONE et tu les suis de la création de leur entreprise jusqu’à sa gestion et sa croissance.')}</p>
     <ul className="pcl-sum">
       <li><strong>{d.clients.length}</strong><span>{L('clients apportés')}</span></li>
       <li><strong>{fcfa(d.commissions.due)}</strong><span>{L('commissions à recevoir')}</span></li>
       <li><strong>{fcfa(d.commissions.paid)}</strong><span>{L('commissions reçues')}</span></li>
     </ul>
     <p className="pv-note"><Wallet size={14} aria-hidden /> {d.rateBp > 0
-      ? <>{L('Tu reçois')} <strong>{bpToPercent(d.rateBp)} %</strong> {L('de chaque paiement de tes clients à Sankofa One (création, abonnements). Ton client a')} {pct} % {L('de remise sur son premier paiement.')}</>
+      ? <>{L('Tu reçois')} <strong>{bpToPercent(d.rateBp)} %</strong> {L('de chaque paiement de tes clients à SANKOFA ONE (création, abonnements). Ton client a')} {pct} % {L('de remise sur son premier paiement.')}</>
       : <>{L('Ton client a')} {pct} % {L('de remise sur son premier paiement. Le taux de ta commission sera bientôt fixé par Legalis Africa.')}</>}</p>
 
     <div className="pcl-ways">
@@ -53,7 +53,7 @@ export function PartnerClientele({ onCreateClient, onBatches }: { onCreateClient
         <p className="pv-note">{L('Ton client s’inscrit lui-même avec ce lien. Il doit l’utiliser avant son premier paiement.')}</p>
         {link ? <div className="pb-links"><code>{link}</code>
           <div className="c5-actions"><button type="button" className="c5-btn secondary small" onClick={() => void navigator.clipboard?.writeText(link)}><Copy size={13} />{L('Copier')}</button>
-          <a className="c5-btn secondary small" href={wa(`${L('Crée ton entreprise avec Sankofa One, je t’accompagne :')} ${link}`)} target="_blank" rel="noreferrer"><MessageCircle size={13} />WhatsApp</a></div></div>
+          <a className="c5-btn secondary small" href={wa(`${L('Crée ton entreprise avec SANKOFA ONE, je t’accompagne :')} ${link}`)} target="_blank" rel="noreferrer"><MessageCircle size={13} />WhatsApp</a></div></div>
         : <p className="pv-note">{L('Ton lien sera prêt dans un instant.')}</p>}
       </article>
       <article><h4><Building2 size={16} aria-hidden /> {L('2. Tu inscris ton client')}</h4>
@@ -75,7 +75,7 @@ export function PartnerClientele({ onCreateClient, onBatches }: { onCreateClient
         <p className="pv-note">{L('Copie-le maintenant : pour la sécurité, il n’est plus affiché ensuite.')}</p>
         <code>{handoverLink(window.location.origin, handover.token)}</code>
         <div className="c5-actions"><button type="button" className="c5-btn secondary small" onClick={() => void navigator.clipboard?.writeText(handoverLink(window.location.origin, handover.token))}><Copy size={13} />{L('Copier')}</button>
-        <a className="c5-btn secondary small" href={wa(`${L('Ton entreprise est prête sur Sankofa One. Récupère-la ici :')} ${handoverLink(window.location.origin, handover.token)}`)} target="_blank" rel="noreferrer"><MessageCircle size={13} />WhatsApp</a></div></div>}
+        <a className="c5-btn secondary small" href={wa(`${L('Ton entreprise est prête sur SANKOFA ONE. Récupère-la ici :')} ${handoverLink(window.location.origin, handover.token)}`)} target="_blank" rel="noreferrer"><MessageCircle size={13} />WhatsApp</a></div></div>}
     </>}
 
     <h4 className="pw-sub"><Users size={16} aria-hidden /> {L('Tes clients')}</h4>

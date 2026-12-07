@@ -8,7 +8,7 @@ export const TRACE_VERSION = 'SANKOFA-TRUST-2026-11-15';
 export type TraceStage = 'CLIENT_UPLOAD' | 'GENERATED' | 'INTERNAL_REVIEWED' | 'SIGNED' | 'DEPOSITED' | 'OFFICIAL';
 export const STAGE_LABEL: Record<TraceStage, string> = {
   CLIENT_UPLOAD: 'Pièce ajoutée par l’entreprise',
-  GENERATED: 'Produit par Sankofa One',
+  GENERATED: 'Produit par SANKOFA ONE',
   INTERNAL_REVIEWED: 'Validé en interne (deux personnes)',
   SIGNED: 'Signé électroniquement',
   DEPOSITED: 'Preuve de dépôt',

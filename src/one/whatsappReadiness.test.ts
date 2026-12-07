@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { WA_SECRET_NAMES, insideServiceWindow, waChecklist, waConnected, waMeDigits, type WaFacts } from './whatsappReadiness';
 
 const all = Object.fromEntries(WA_SECRET_NAMES.map(n => [n, true])) as WaFacts['secrets'];
-const livePhone = { ok: true as const, displayNumber: '+225 07 01 96 99 65', verifiedName: 'Sankofa One', platformType: 'CLOUD_API', status: 'CONNECTED', codeVerification: 'VERIFIED', quality: 'GREEN', nameStatus: 'APPROVED' };
+const livePhone = { ok: true as const, displayNumber: '+225 07 01 96 99 65', verifiedName: 'SANKOFA ONE', platformType: 'CLOUD_API', status: 'CONNECTED', codeVerification: 'VERIFIED', quality: 'GREEN', nameStatus: 'APPROVED' };
 const facts = (over: Partial<WaFacts> = {}): WaFacts => ({ mode: 'meta', secrets: all, phone: livePhone, subscribedApps: { ok: true, count: 1 }, templates: { ok: true, list: [] }, webhookChallenge: { ok: true, code: 'OK' }, lastDeliveryAt: null, lastReplyAt: null, authTemplateName: 'sankofa_code', alertTemplateNames: ['sankofa_a_v1'], ...over });
 
 describe('WhatsApp readiness', () => {

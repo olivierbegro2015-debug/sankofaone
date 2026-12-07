@@ -9,7 +9,7 @@ export const cinetpayAmountOk = (amount: number) => Number.isSafeInteger(amount)
 
 /** CinetPay refuses some special characters in the description: keep plain letters, digits, spaces and hyphens. */
 export function cinetpayDescription(label: string): string {
-  return label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 -]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Sankofa One';
+  return label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 -]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'SANKOFA ONE';
 }
 
 export type CinetpayCheck = { code?: string; message?: string; data?: { amount?: string | number; currency?: string; status?: string } };

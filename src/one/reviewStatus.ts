@@ -1,5 +1,5 @@
 // V5.4 (REC-024, REC-027) : libellés honnêtes. Un contrôle automatique n'est jamais présenté comme une revue humaine,
-// et un document préparé par Sankofa One n'est jamais présenté comme certifié (FNE, DGI, avocat).
+// et un document préparé par SANKOFA ONE n'est jamais présenté comme certifié (FNE, DGI, avocat).
 import { STATUS_LABELS } from './types';
 
 type Item = { status: string; kind?: string; data?: Record<string, unknown> | null };

@@ -27,7 +27,7 @@ addTranslations({
   'D’où vient ce document ?': ['Where does this document come from?', 'De onde vem este documento?', '¿De dónde viene este documento?', 'من أين يأتي هذا المستند؟'],
   'Chaîne des versions': ['Version chain', 'Cadeia de versões', 'Cadena de versiones', 'سلسلة النسخ'],
   'Vérifier un fichier reçu': ['Check a received file', 'Verificar um ficheiro recebido', 'Verificar un archivo recibido', 'تحقق من ملف مستلم'],
-  'Produit par Sankofa One': ['Produced by Sankofa One', 'Produzido pela Sankofa One', 'Producido por Sankofa One', 'أنتجته Sankofa One'],
+  'Produit par SANKOFA ONE': ['Produced by SANKOFA ONE', 'Produzido pela SANKOFA ONE', 'Producido por SANKOFA ONE', 'أنتجته SANKOFA ONE'],
   'Validé en interne (deux personnes)': ['Approved internally (two people)', 'Validado internamente (duas pessoas)', 'Validado internamente (dos personas)', 'معتمد داخليًا (شخصان)'],
   'Preuve de dépôt': ['Proof of filing', 'Prova de depósito', 'Prueba de depósito', 'إثبات الإيداع'],
   'Document officiel (vérifié par l’équipe)': ['Official document (checked by the team)', 'Documento oficial (verificado pela equipa)', 'Documento oficial (verificado por el equipo)', 'مستند رسمي (تحقق منه الفريق)'],

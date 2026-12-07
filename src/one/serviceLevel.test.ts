@@ -15,12 +15,12 @@ describe('service level per country', () => {
   it('execution and accompaniment offer filing online or in person; information never promises filing', () => {
     for (const c of ['CI', 'SN', 'GH']) expect(serviceLevel(c).does).toContain('Dépôt accompagné selon les règles du pays');
     for (const c of ['SD', 'LY', 'DZ', 'BW', 'ER']) expect(serviceLevel(c).does.join(' ')).not.toMatch(/Dépôt|préparation/i);
-    const promise = 'Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.';
+    const promise = 'SANKOFA ONE prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.';
     expect(serviceLevel('CI').summary).toBe(promise);
     expect(serviceLevel('SN').summary).toBe(promise);
     expect(serviceLevel('CI').doesNot.join(' ')).not.toMatch(/Pas de dépôt/);
   });
-  it('Sankofa One handles physical or digital filing and no longer lists expert appointments', () => {
+  it('SANKOFA ONE handles physical or digital filing and no longer lists expert appointments', () => {
     expect(serviceLevel('SN').does).toContain('Dépôt accompagné selon les règles du pays');
     expect(serviceLevel('SN').does).toContain('Actes juridiques locaux générés automatiquement');
     expect(serviceLevel('SN').does.join(' ')).not.toMatch(/Rendez-vous/);

@@ -20,7 +20,7 @@ export function TutorialCountries() {
   const [page, setPage] = useState(0);
   const countries = COUNTRIES.slice(page * 6, page * 6 + 6);
   return <section className="tutorial-section tutorial-atlas" aria-label={L('54 pays, 54 identités')}>
-    <div className="tutorial-atlas-title"><div><p className="c5-eyebrow">Sankofa One · 54</p><h2>{L('54 pays, 54 identités')}</h2><p className="tutorial-meta">{L('Déploiement progressif · Services selon le pays')}</p></div>
+    <div className="tutorial-atlas-title"><div><p className="c5-eyebrow">SANKOFA ONE · 54</p><h2>{L('54 pays, 54 identités')}</h2><p className="tutorial-meta">{L('Déploiement progressif · Services selon le pays')}</p></div>
       <div className="tutorial-atlas-controls"><Button variant="outline" size="icon" disabled={page === 0} onClick={() => setPage(p => p - 1)} aria-label={L('Précédent')}><ArrowLeft /></Button><span>{page + 1} / 9</span><Button variant="outline" size="icon" disabled={page === 8} onClick={() => setPage(p => p + 1)} aria-label={L('Suivant')}><ArrowRight /></Button></div>
     </div>
     <div className="tutorial-country-grid">{countries.map(c => <article className="tutorial-country" key={c.code}>

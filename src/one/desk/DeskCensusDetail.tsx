@@ -132,7 +132,7 @@ function Orientation({ d, act, busy }: { d: Detail; act: Act; busy: boolean }) {
         <ul className="gd-list">{o.forms.map(f => <li key={f.form} className="gd-item"><label className="gd-check" style={{ width: '100%' }}><input type="radio" name="gd-form" checked={form === f.form} onChange={() => setForm(f.form)} /><span><strong>{L(f.label)}</strong><small style={{ display: 'block' }}>{L(f.why)}</small></span></label></li>)}</ul></fieldset>}
       <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}><Check size={16} />{L('Valider ce parcours')}</button></div>
     </form> : d.path && <p className="gd-ok"><Check size={16} />{L('Parcours')} : {L(PATH_LABELS[d.path])}{d.form ? ` · ${L(formName(d.form, d.country, DESK_FORM_LABELS[d.form as keyof typeof DESK_FORM_LABELS] ?? d.form))}` : ''}</p>}
-    {d.path === 'LINK_EXISTING' && <p className="gd-note">{L('L’entrepreneur crée son compte Sankofa One, puis ajoute lui-même son entreprise déjà immatriculée (« Mon entreprise existe déjà »). Legalis Africa vérifie le certificat.')}</p>}
+    {d.path === 'LINK_EXISTING' && <p className="gd-note">{L('L’entrepreneur crée son compte SANKOFA ONE, puis ajoute lui-même son entreprise déjà immatriculée (« Mon entreprise existe déjà »). Legalis Africa vérifie le certificat.')}</p>}
   </Panel>;
 }
 

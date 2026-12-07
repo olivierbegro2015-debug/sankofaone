@@ -14,7 +14,7 @@ export const PASSPORT_SECTION_LABEL: Record<PassportSection, string> = {
   activity: 'Ce que fait l’entreprise', documents: 'Mes documents (nombre seulement)', history: 'Étapes du dossier',
 };
 export const PASSPORT_DAYS = [7, 30, 90] as const;
-export const PASSPORT_NOTICE = 'Passeport préparé par Sankofa One à partir des informations de l’entreprise. Ce n’est ni une certification, ni une attestation de l’administration, ni une note de crédit.';
+export const PASSPORT_NOTICE = 'Passeport préparé par SANKOFA ONE à partir des informations de l’entreprise. Ce n’est ni une certification, ni une attestation de l’administration, ni une note de crédit.';
 
 /** Why the owner shares (finalité). FINANCING is reserved to financing requests. */
 export const PASSPORT_REASONS = ['CLIENT', 'SUPPLIER', 'PARTNER', 'LANDLORD', 'TENDER', 'OTHER'] as const;
@@ -60,7 +60,7 @@ export const PROOF_LABEL: Record<ProofLevel, string> = {
 };
 const PROOF_OF: Record<TrustLevel, ProofLevel> = { MISSING: 'MISSING', DECLARED: 'DECLARED', DOCUMENTED: 'ATTACHED', VERIFIED: 'REVIEWED', OFFICIAL: 'OFFICIAL' };
 const SOURCE_OF: Record<ProofLevel, string> = {
-  MISSING: 'Aucune information', DECLARED: 'Déclaration du dirigeant', ATTACHED: 'Pièce déposée sur Sankofa One', REVIEWED: 'Contrôle de l’équipe Legalis Africa',
+  MISSING: 'Aucune information', DECLARED: 'Déclaration du dirigeant', ATTACHED: 'Pièce déposée sur SANKOFA ONE', REVIEWED: 'Contrôle de l’équipe Legalis Africa',
   EXTERNAL: 'Source externe', OFFICIAL: 'Preuve officielle enregistrée (document de l’administration)',
 };
 /** An information older than this is flagged « à mettre à jour » (F03 contrôle de fraîcheur). Official items never expire here. */
@@ -112,7 +112,7 @@ export function buildPassport(business: PassportView['business'], records: Recor
     const p = PROOF_OF[i.level], asOf = asOfFor(i.id, p);
     const limit = FRESH_DAYS[i.id as keyof typeof FRESH_DAYS] ?? 365;
     const stale = Boolean(asOf && p !== 'OFFICIAL' && p !== 'MISSING' && now.getTime() - Date.parse(`${asOf}T00:00:00Z`) > limit * 86_400_000);
-    return { id: i.id as PassportSection, label: i.label, level: i.level, proof: p, source: i.id === 'obligations' && p !== 'MISSING' ? 'Échéances suivies dans Sankofa One' : SOURCE_OF[p], asOf, stale };
+    return { id: i.id as PassportSection, label: i.label, level: i.level, proof: p, source: i.id === 'obligations' && p !== 'MISSING' ? 'Échéances suivies dans SANKOFA ONE' : SOURCE_OF[p], asOf, stale };
   });
   const ref = chosen.has('official') && proof ? String(proof.data['officialReference'] ?? '').trim().slice(0, 80) : '';
   let docs: PassportView['documents'] = null;

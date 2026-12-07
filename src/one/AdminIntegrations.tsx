@@ -100,7 +100,7 @@ export function AdminIntegrations() {
     <AdminWaveGuide />
     <AdminLegalisLink onCreated={load} />
     <section className="c5-panel">
-      <h2 className="c5-panel-title">{L('Applications partenaires (API Sankofa One)')}</h2>
+      <h2 className="c5-panel-title">{L('Applications partenaires (API SANKOFA ONE)')}</h2>
       <p className="c5-note">{L('Adresse de l’API')} : <code>{API_BASE_PATH}</code> · <a href="/developpeurs" target="_blank" rel="noreferrer">{L('documentation')}</a>. {L('Une application ne lit les données d’une entreprise qu’après l’accord de son dirigeant dans « Mon compte › Entreprises ».')}</p>
       {key && <div className="c5-note ok" role="status"><KeyRound size={15} /> <b>{key.name}</b> · {L('identifiant à donner aux clients')} : <code>{key.publicId}</code><br />{L('Clé secrète, affichée une seule fois : transmets-la par un canal sûr.')} <code style={{ wordBreak: 'break-all' }}>{key.apiKey}</code> <Button size="sm" variant="outline" type="button" onClick={() => void navigator.clipboard?.writeText(key.apiKey)}><Copy size={14} />{L('Copier')}</Button> <Button size="sm" variant="outline" type="button" onClick={() => setKey(null)}>{L('Fermer')}</Button></div>}
       {clients === null ? <p>{L('Chargement…')}</p> : clients.length === 0 ? <p className="c5-note">{L('Aucune application pour le moment.')}</p> : <div className="c5-table-wrap"><table className="c5-table">

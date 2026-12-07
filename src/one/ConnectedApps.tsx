@@ -1,4 +1,4 @@
-// Owner side: allow or withdraw a partner application's access to this business through the Sankofa One API.
+// Owner side: allow or withdraw a partner application's access to this business through the SANKOFA ONE API.
 import '@/one/apiTerms';
 import { reportLoadError } from './loadError';
 import { useEffect, useState } from 'react';

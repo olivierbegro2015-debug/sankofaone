@@ -43,9 +43,9 @@ type Stage = SimulatorStage;
 export const Route = createFileRoute('/simulateur')({
   head: () => ({
     meta: [
-      { title: 'Simulateur juridique en 5 questions — Sankofa One' },
-      { name: 'description', content: 'EI, SARL ou SAS ? 5 questions simples, résultat en moins de 60 secondes, sans inscription, puis crée ton entreprise avec Sankofa One.' },
-      { property: 'og:title', content: 'Simulateur juridique en 5 questions — Sankofa One' },
+      { title: 'Simulateur juridique en 5 questions — SANKOFA ONE' },
+      { name: 'description', content: 'EI, SARL ou SAS ? 5 questions simples, résultat en moins de 60 secondes, sans inscription, puis crée ton entreprise avec SANKOFA ONE.' },
+      { property: 'og:title', content: 'Simulateur juridique en 5 questions — SANKOFA ONE' },
       { property: 'og:description', content: 'Choisis ta forme juridique en 5 questions et lance la création de ton entreprise.' },
       { property: 'og:type', content: 'website' },
       { name: 'twitter:card', content: 'summary' },
@@ -204,7 +204,7 @@ function Simulator() {
           {!est && nq && <>
             <h2 className="c5-panel-title sim-fees-title"><Receipt size={18} aria-hidden />{w.fees}</h2>
             <div className="sim-quote"><div className="sim-quote-group"><p className="sim-quote-kind">{L('Frais officiels publiés')}</p>{nq.lines.map(l => <div className="sim-quote-row" key={l.label}><span>{L(l.label)}{l.note ? <small> · {L(l.note)}</small> : null}</span><span className="sim-amount">{l.amount === 'Gratuit' ? L('Gratuit') : L(l.amount)}</span></div>)}</div>
-              <div className="sim-quote-group"><p className="sim-quote-kind">{L('Honoraires Sankofa One')}</p><div className="sim-quote-row"><span>{L('Préparation et dépôt du dossier')}</span><span className="sim-amount">{payableTariff(selectedCountry, nq.sankofaFcfa, lang, rates)}</span></div></div></div>
+              <div className="sim-quote-group"><p className="sim-quote-kind">{L('Honoraires SANKOFA ONE')}</p><div className="sim-quote-row"><span>{L('Préparation et dépôt du dossier')}</span><span className="sim-amount">{payableTariff(selectedCountry, nq.sankofaFcfa, lang, rates)}</span></div></div></div>
             <p className="sim-small">{L('Frais de l’organisme selon ta situation : ils ne s’additionnent pas toujours.')} {nq.url && <a href={nq.url} target="_blank" rel="noreferrer">{L('Barème officiel')}</a>}</p>
           </>}
           <div className="sim-cta"><a className="c5-btn" href={createHref}><Building2 size={16} />{L('Je crée mon entreprise')}</a><button className="c5-btn secondary" onClick={() => setAnswers({})}><RotateCcw size={15} />{w.restart}</button></div>

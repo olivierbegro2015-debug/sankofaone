@@ -115,7 +115,7 @@ export function publicNav(id: C5Nav, country?: string, navigatePublic?: (href: s
   }).catch(() => { rememberSection(id); window.location.href = loginHref(country, 'signin'); });
 }
 
-/** The Sankofa One logo always opens the page of the client's country (the country shown by the shell). */
+/** The SANKOFA ONE logo always opens the page of the client's country (the country shown by the shell). */
 export const brandHref = (country: string) => /^[A-Za-z]{2}$/.test(country) ? `/pays/${country.toLowerCase()}` : '/pays/ci';
 
 /** Signed-in navigation from a public page: the client space opens directly on the chosen section. */
@@ -205,7 +205,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     <header className="c5-top">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <button className="c5-iconbtn c5-menu-btn" aria-label={L('Ouvrir le menu')} onClick={() => setOpen(true)}><Menu size={19} /></button>
-        <Link className="c5-brand" to="/pays/$code" params={{ code: country.toLowerCase() }} onClick={() => { try { sessionStorage.setItem('sankofa.country', country.toUpperCase()); } catch { /* ignore */ } }} aria-label={L('Sankofa One, accueil')}><img src={logo} srcSet={`${logo700} 700w, ${logo} 1146w`} sizes="240px" alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></Link>
+        <Link className="c5-brand" to="/pays/$code" params={{ code: country.toLowerCase() }} onClick={() => { try { sessionStorage.setItem('sankofa.country', country.toUpperCase()); } catch { /* ignore */ } }} aria-label={L('SANKOFA ONE, accueil')}><img src={logo} srcSet={`${logo700} 700w, ${logo} 1146w`} sizes="240px" alt="SANKOFA ONE, par Legalis Africa" width={1146} height={226} /></Link>
       </div>
       <div className="c5-top-right">
         <CountryMenu country={country} />

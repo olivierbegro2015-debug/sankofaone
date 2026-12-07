@@ -28,7 +28,7 @@ export function ReferralCard() {
   if (!info) return null;
   const canRefer = info.role !== 'DESK' && Boolean(info.code);
   const link = `${window.location.origin}/?parrain=${info.code}&mode=signup`;
-  const shareText = `${L('Crée ton entreprise avec Sankofa One :')} ${link}`;
+  const shareText = `${L('Crée ton entreprise avec SANKOFA ONE :')} ${link}`;
   const submit = async () => { try { const r = await claim({ data: { code } }); setMsg(r.ok ? L('Parrainage enregistré : 10 % de remise sur ton premier paiement.') : L(r.message)); if (r.ok) void load(); } catch { setMsg(L('Enregistrement impossible. Réessaie.')); } };
   const showQr = async () => {
     try { const QRCode = (await import('qrcode')).default; setQr(await QRCode.toDataURL(link, { margin: 2, width: 480, errorCorrectionLevel: 'M' })); }

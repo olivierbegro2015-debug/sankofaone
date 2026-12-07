@@ -35,7 +35,7 @@ export function AdminPartnerCommissions() {
   const due = d.items.filter(i => i.status === 'DUE');
   return <section className="one-panel pv-box">
     <h3><Wallet size={18} aria-hidden /> Commissions des partenaires</h3>
-    <p className="pv-note">Pourcentage de chaque paiement à Sankofa One (création, abonnements) d’un client amené par un partenaire. Le client garde sa remise sur son premier paiement.</p>
+    <p className="pv-note">Pourcentage de chaque paiement à SANKOFA ONE (création, abonnements) d’un client amené par un partenaire. Le client garde sa remise sur son premier paiement.</p>
     <form onSubmit={saveRate} className="c5-actions">
       <label className="c5-field">Taux de commission (%)<input className="c5-input" inputMode="decimal" value={rate} onChange={e => setRate(e.target.value)} /></label>
       <button className="c5-btn" type="submit">Enregistrer le taux</button>

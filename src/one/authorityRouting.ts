@@ -27,7 +27,7 @@ export type RouteDef = {
 export const ABIDJAN_DISTRICT = ['abidjan', 'abobo', 'adjame', 'attecoube', 'cocody', 'koumassi', 'marcory', 'plateau', 'port-bouet', 'treichville', 'yopougon', 'anyama', 'bingerville', 'songon'] as const;
 
 /**
- * Circuits connus en Côte d'Ivoire. Seule la voie que Sankofa One utilise déjà (CEPICI Abidjan pour une création à Abidjan,
+ * Circuits connus en Côte d'Ivoire. Seule la voie que SANKOFA ONE utilise déjà (CEPICI Abidjan pour une création à Abidjan,
  * greffe du Tribunal de commerce d'Abidjan pour une modification) est validée ; le reste attend le visa de l'équipe (lot 4).
  */
 export const CI_ROUTES: readonly RouteDef[] = [

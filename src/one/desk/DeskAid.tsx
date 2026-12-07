@@ -53,7 +53,7 @@ export function AidPolicyFields({ value, onChange }: { value: AidForm; onChange:
         {value.conditions.includes('TARGET_PUBLIC') && <label className="c5-field">{L('Public visé')}<select className="c5-input" value={value.targetPublic} onChange={e => set({ targetPublic: e.target.value })}><option value="">{L('Choisir')}</option>{TARGET_PUBLICS.map(t => <option key={t} value={t}>{L(TARGET_PUBLIC_LABEL[t])}</option>)}</select></label>}
         {value.conditions.includes('TARGET_PUBLIC') && value.targetPublic && value.targetPublic !== 'WOMEN' && <label className="c5-field">{L('Âge maximum des jeunes')}<input className="c5-input" inputMode="numeric" value={value.youthMaxAge} onChange={e => set({ youthMaxAge: e.target.value })} /></label>}
       </div>
-      {value.conditions.includes('TARGET_PUBLIC') && <p className="gd-note">{L('Sankofa One n’enregistre ni le sexe ni l’âge : l’agent confirme seulement que la personne fait partie du public visé.')}</p>}
+      {value.conditions.includes('TARGET_PUBLIC') && <p className="gd-note">{L('SANKOFA ONE n’enregistre ni le sexe ni l’âge : l’agent confirme seulement que la personne fait partie du public visé.')}</p>}
       <p className="gd-note">{L('Une personne propose l’aide, une autre la valide. La part prise en charge est réglée par l’agence ; l’entrepreneur paie seulement le reste.')}</p>
     </>}
   </fieldset>;

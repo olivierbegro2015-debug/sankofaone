@@ -2,7 +2,7 @@
 // official portals and UNCTAD / World Bank sources, conservative reading). « online » = request, payment and
 // certificate all online on an official portal; « partial » = some steps online but a desk visit, a paper original
 // or an offline payment is still required, or full online completion could not be confirmed; « none » = no public
-// transactional creation portal found. Sankofa One can serve as a digital front office for « none » and « partial »
+// transactional creation portal found. SANKOFA ONE can serve as a digital front office for « none » and « partial »
 // countries, but it is never the official desk without a written act of the competent authority.
 import { NATIONAL_FORMALIZATION } from './countries';
 export const DIGITAL_DESK_CHECKED = '2026-11-15';
@@ -70,7 +70,7 @@ export const DIGITAL_DESK: Record<string, DigitalDesk> = {
 
 export const digitalDesk = (code: string): DigitalDesk | undefined => DIGITAL_DESK[code.toUpperCase()];
 export const codesByLevel = (level: DigitalLevel): string[] => Object.keys(DIGITAL_DESK).filter(k => DIGITAL_DESK[k]!.level === level).sort();
-/** Countries where Sankofa One can serve as the digital front office: no or only partial official online creation. */
+/** Countries where SANKOFA ONE can serve as the digital front office: no or only partial official online creation. */
 export const digitalGapCountries = (): string[] => Object.keys(DIGITAL_DESK).filter(k => DIGITAL_DESK[k]!.level !== 'online').sort();
 
 /** Short badge on the country page. */
@@ -79,11 +79,11 @@ export const DIGITAL_LABEL: Record<DigitalLevel, string> = {
   partial: 'En partie en ligne',
   none: 'Pas encore en ligne',
 };
-/** What Sankofa One does for the visitor in that country. */
+/** What SANKOFA ONE does for the visitor in that country. */
 export const SANKOFA_ROLE: Record<DigitalLevel, string> = {
-  online: 'Sankofa One prépare ton dossier et suit ta demande sur le portail de l’État.',
-  partial: 'Avec Sankofa One, tout se fait en ligne. On fait pour toi les étapes au guichet.',
-  none: 'Avec Sankofa One, tout se fait en ligne. On dépose ton dossier pour toi au guichet.',
+  online: 'SANKOFA ONE prépare ton dossier et suit ta demande sur le portail de l’État.',
+  partial: 'Avec SANKOFA ONE, tout se fait en ligne. On fait pour toi les étapes au guichet.',
+  none: 'Avec SANKOFA ONE, tout se fait en ligne. On dépose ton dossier pour toi au guichet.',
 };
 
 /** How advanced the country is, in plain words (shown on its /guichet-numerique presentation). */

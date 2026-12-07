@@ -54,7 +54,7 @@ export const setConsent = createServerFn({ method: 'POST' })
     return { ok: true };
   });
 
-/** Everything Sankofa One holds about the user, as JSON. Business data only for companies the user owns. */
+/** Everything SANKOFA ONE holds about the user, as JSON. Business data only for companies the user owns. */
 export const exportMyData = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<Result<{ json: string }>> => {

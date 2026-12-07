@@ -57,7 +57,7 @@ describe('écrans du guichet', () => {
       orientation: orientationFor('INFORMAL', {}, { code: 'CI', ohada: true, authority: 'CEPICI' }), instructionAt: null, complementRequestedAt: null, complementNote: null, complementResolvedAt: null, refusalAt: null, refusalNote: null,
       deliveredAt: null, followupStartedAt: null, abandonedAt: null, abandonReason: null, milestones: {}, blockers: [], country: 'CI',
       dossier: { id: 'd1', businessId: 'b1', recordId: 'r1', recordStatus: 'IN_REVIEW', signedScanAt: null, claimedAt: null, handoverExpiresAt: null, reviewNote: null, reviewType: null },
-      followup: [], charges: [{ id: 'ch1', type: 'SERVICE', label: 'Honoraires Sankofa One', payer: 'AGENCY', amount: 20_000, status: 'DUE', receiptReference: null, settlementReference: null, paidAt: null, tariffVersion: 1 }],
+      followup: [], charges: [{ id: 'ch1', type: 'SERVICE', label: 'Honoraires SANKOFA ONE', payer: 'AGENCY', amount: 20_000, status: 'DUE', receiptReference: null, settlementReference: null, paidAt: null, tariffVersion: 1 }],
       can: { holder: false, supervise: false, review: true, pay: false, actions: [] }, events: [],
     };
     request.mockImplementation((path?: string, opts?: { method?: string; body?: string }) => {

@@ -13,8 +13,8 @@ import { WhatsAppMenuPreview } from '@/one/WhatsAppMenuPreview';
 import { transactionMenu } from '@/one/whatsappTransaction';
 import { loginHref } from '@/one/loginLink';
 
-const TITLE = 'Sankofa One sur WhatsApp Business';
-const DESCRIPTION = 'Sankofa One sur WhatsApp Business : retrouve les menus Créer, Sécuriser, Gérer et Développer, les outils de gestion et les accès au site sécurisé.';
+const TITLE = 'SANKOFA ONE sur WhatsApp Business';
+const DESCRIPTION = 'SANKOFA ONE sur WhatsApp Business : retrouve les menus Créer, Sécuriser, Gérer et Développer, les outils de gestion et les accès au site sécurisé.';
 
 export const Route = createFileRoute('/whatsapp')({
   head: () => ({
@@ -45,7 +45,7 @@ function WhatsAppPreview() {
   if (live?.operational && live.number) {
     const href = `https://wa.me/${live.number}?text=${encodeURIComponent('Bonjour')}`;
     return <C5Shell active="djeli" country={country} onNav={id => publicNav(id, country)} lang={lang} setLang={setLang} footer={<div className="c5-footer-wrap"><SiteFooter /></div>}>
-      <C5Head eyebrow="WhatsApp Business" title={L('Sankofa One sur WhatsApp')} sub={L('Écris « bonjour » et réponds avec un chiffre.')} />
+      <C5Head eyebrow="WhatsApp Business" title={L('SANKOFA ONE sur WhatsApp')} sub={L('Écris « bonjour » et réponds avec un chiffre.')} />
       <div className="c5-chat" aria-label={L('Conversation WhatsApp')}>
         <div className="c5-bubble">{L('Bonjour')}</div>
         <div className="c5-bubble me whitespace-pre-wrap">{transactionMenu(lang)}</div>

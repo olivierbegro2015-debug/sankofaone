@@ -43,7 +43,7 @@ export function WhatsAppLinkCard() {
     {s?.linked && <><p className="aux-body-copy"><strong>{L('Numéro relié')} : {s.number}</strong>{s.linkedAt && <> · {new Date(s.linkedAt).toLocaleDateString(appLocale())}</>}</p><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void remove()}>{L('Délier ce numéro')}</Button></>}
     {s && !s.linked && !code && <Button type="button" disabled={busy} onClick={() => void getCode()}>{busy ? L('Chargement…') : L('Obtenir mon code')}</Button>}
     {s && !s.linked && code && <div className="aux-body-copy">
-      <p>{L('Depuis ton téléphone, envoie ce message au numéro Sankofa One :')}</p>
+      <p>{L('Depuis ton téléphone, envoie ce message au numéro SANKOFA ONE :')}</p>
       <p style={{ fontSize: '1.4rem', letterSpacing: '0.12em' }}><strong><code>{message}</code></strong></p>
       <p className="aux-small-copy">{L('Valable jusqu’à')} {new Date(code.expiresAt).toLocaleTimeString(appLocale(), { hour: '2-digit', minute: '2-digit' })}. {L('Une seule utilisation.')}</p>
       <div className="c5-actions">

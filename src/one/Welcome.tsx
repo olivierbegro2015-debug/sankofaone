@@ -387,7 +387,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       {/* 2. Bannière */}
       <HeroV31
         country={selectedCountry}
-        eyebrow={c ? `Sankofa One · ${cName}` : L('Sankofa One · Ton entreprise en Afrique')}
+        eyebrow={c ? `SANKOFA ONE · ${cName}` : L('SANKOFA ONE · Ton entreprise en Afrique')}
         title={<>{c ? countryHeadline(c.code, cName, lang) : L('Crée et gère ton entreprise')}<br /><em>{L('facilement et rapidement')}</em></>}
         tagline={L('Simple · Rapide · Depuis ton téléphone')}
       />
@@ -395,7 +395,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       {/* Under the photo: 1) what do you want to do (3 choices, each with a hint), 2) my account. Same targets as before. */}
       {isPnriCountry(selectedCountry) && <section className="home-path" aria-labelledby="home-pnri-title">
         <h2 id="home-pnri-title" className="home-block-title">{U.q}</h2>
-        <p className="home-path-lead">{L('Choisis ta situation. Sankofa One t’accompagne à ton rythme.')}</p>
+        <p className="home-path-lead">{L('Choisis ta situation. SANKOFA ONE t’accompagne à ton rythme.')}</p>
         <div className="home-path-grid" onPointerDown={e => { if (e.pointerType === 'mouse') return; const c = (e.target as HTMLElement).closest('.home-path-card'); e.currentTarget.querySelectorAll('.is-pressed').forEach(n => { if (n !== c) n.classList.remove('is-pressed'); }); c?.classList.add('is-pressed'); }} onPointerCancel={e => e.currentTarget.querySelectorAll('.is-pressed').forEach(n => n.classList.remove('is-pressed'))}>
           <div className="home-path-card informal">
             <span className="home-path-badge"><Store size={22} aria-hidden /></span>
@@ -458,14 +458,14 @@ export function Welcome({ country }: { country?: string } = {}) {
         <details className="home-more" id="offres"><summary>{L('Combien ça coûte ?')}</summary>
         <div className="c5-cards">
           {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{payableTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p><ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.offre ? <button className="c5-btn small" onClick={() => { if (p.offre) openSignupWithOffer(p.offre); }}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
-          {(['BUSINESS_PRO', 'ENTERPRISE', 'INSTITUTION'] as const).map(k => { const o = OFFERS_2027[k]; return <article key={k} className="c5-card c5-plan"><h3>{o.monthly === null ? t.quote : `${o.from ? `${L('Dès')} ` : ''}${payableTariff(selectedCountry, o.monthly, lang, rates)} ${w.month}`}</h3><p className="c5-plan-title">{L(o.name)}</p><ul>{(k === 'INSTITUTION' ? geItems : [L(o.target)]).map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><a className="c5-btn small secondary" href={`${COMPANY.whatsapp}?text=${encodeURIComponent(`Bonjour, je souhaite l’offre ${L(o.name)} de Sankofa One.`)}`} target="_blank" rel="noopener">{L('Je le demande')}</a></div></article>; })}
+          {(['BUSINESS_PRO', 'ENTERPRISE', 'INSTITUTION'] as const).map(k => { const o = OFFERS_2027[k]; return <article key={k} className="c5-card c5-plan"><h3>{o.monthly === null ? t.quote : `${o.from ? `${L('Dès')} ` : ''}${payableTariff(selectedCountry, o.monthly, lang, rates)} ${w.month}`}</h3><p className="c5-plan-title">{L(o.name)}</p><ul>{(k === 'INSTITUTION' ? geItems : [L(o.target)]).map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><a className="c5-btn small secondary" href={`${COMPANY.whatsapp}?text=${encodeURIComponent(`Bonjour, je souhaite l’offre ${L(o.name)} de SANKOFA ONE.`)}`} target="_blank" rel="noopener">{L('Je le demande')}</a></div></article>; })}
         </div>
         <p className="home-rate">{L('À l’année')} : TPE {payableTariff(selectedCountry, annualPrice(PAYABLE.TPE.amount), lang, rates)} · PME {payableTariff(selectedCountry, annualPrice(PAYABLE.PME.amount), lang, rates)} ({L('2 mois offerts')}) · <Link to="/offres">{L('Voir toutes les offres')}</Link></p>
         {c && <p className="home-rate">{c.currency} · {(() => { const R = ({ fr: ['Taux fixe officiel', 'Taux indicatif du', 'Chargement du taux…', 'Taux du jour indisponible'], en: ['Official fixed rate', 'Indicative rate of', 'Loading rate…', 'Daily rate unavailable'], pt: ['Taxa fixa oficial', 'Taxa indicativa de', 'A carregar a taxa…', 'Taxa do dia indisponível'], es: ['Tipo fijo oficial', 'Tipo indicativo del', 'Cargando el tipo…', 'Tipo del día no disponible'], ar: ['سعر صرف ثابت رسمي', 'سعر استرشادي بتاريخ', 'جارٍ تحميل السعر…', 'سعر اليوم غير متاح'] } as Record<string, string[]>)[lang] ?? []; return FIXED_PEGS_PER_EUR[c.currency] ? R[0] : rates && !rates.perEur[c.currency] ? R[3] : rates ? `${R[1]} ${new Date(rates.date).toLocaleDateString(lang)}` : R[2]; })()}</p>}
         </details>
         {c && <details className="home-more"><summary>{L('Pièces, formes juridiques et organisme du pays')}</summary>
           {c && <section className="c5-panel" aria-label={cName}>
-            <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">Sankofa One</p><h2>{cName}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span></div>
+            <div className="c5-country-head"><CountryFlag code={c.code} className="c5-flag-lg" /><div><p className="c5-eyebrow">SANKOFA ONE</p><h2>{cName}</h2></div><span className="c5-badge">{c.ohada ? t.ohada : t.notOhada}</span></div>
             <div className="c5-rows">
               <div className="c5-row"><span>{t.authority}<small>{pack?.source && <a href={pack.source} target="_blank" rel="noreferrer">{new URL(pack.source).hostname} ↗</a>}</small></span><span className="c5-badge warm">{pack?.authority ? L(pack.authority) : '—'}{!pack?.confirmed && ` · ${t.toConfirm}`}</span></div>
               <div className="c5-row"><span>{t.currency}</span><span className="c5-badge">{currencyName(c.currency, lang)} · {c.currency}</span></div>

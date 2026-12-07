@@ -1,5 +1,5 @@
 // Lot 5 : dépôt physique en région en Côte d'Ivoire (avenant V4.2). Règles pures partagées par le moteur, les écrans et les tests.
-// Sankofa One ne garde pas l'argent des clients : les frais officiels sont payés à l'autorité, les débours sont justifiés et plafonnés.
+// SANKOFA ONE ne garde pas l'argent des clients : les frais officiels sont payés à l'autorité, les débours sont justifiés et plafonnés.
 import { REGIONAL_EXTRA_TRIP_FCFA, REGIONAL_PACKS, type RegionalPack } from './payments';
 import { SANKOFA_FORMALIZATION_FEE } from './simulator';
 import { ABIDJAN_DISTRICT, foldCity } from './authorityRouting';

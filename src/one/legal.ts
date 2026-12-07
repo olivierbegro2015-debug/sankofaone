@@ -10,7 +10,7 @@ export const COMPANY = {
 };
 export const SOCIALS = [
   { id: 'whatsapp', label: 'WhatsApp', href: COMPANY.whatsapp },
-  { id: 'linkedin', label: 'LinkedIn Sankofa One', href: 'https://www.linkedin.com/company/sankofa-sankofa-by-legalis-africa' },
+  { id: 'linkedin', label: 'LinkedIn SANKOFA ONE', href: 'https://www.linkedin.com/company/sankofa-sankofa-by-legalis-africa' },
   { id: 'linkedin', label: 'LinkedIn Legalis Africa', href: 'https://www.linkedin.com/company/legalis-africa' },
 ] as const;
 

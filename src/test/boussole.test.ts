@@ -70,7 +70,7 @@ describe('Boussole — guarantees for every country and every answer', () => {
     expect(cases.length).toBeGreaterThan(20);
     for (const a of cases) expect(questionPath(a).length).toBeLessThanOrEqual(4);
   });
-  it('shows at most three orientations, always one with nothing to pay to Sankofa One, each explained by dated rules', () => {
+  it('shows at most three orientations, always one with nothing to pay to SANKOFA ONE, each explained by dated rules', () => {
     for (const c of COUNTRIES) for (const a of cases) {
       const r = boussole(a, c.code)!;
       expect(r.orientations.length).toBeGreaterThan(0);

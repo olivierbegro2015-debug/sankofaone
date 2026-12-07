@@ -15,11 +15,11 @@ export const Route = createFileRoute('/entreprise/$id')({
     return b;
   },
   head: ({ loaderData }) => {
-    const t = loaderData ? `${loaderData.name} · Sankofa One` : 'Entreprise · Sankofa One';
-    const d = loaderData ? `${loaderData.legalForm} à ${loaderData.city} : ${loaderData.activity}`.slice(0, 160) : 'Profil d’entreprise Sankofa One';
+    const t = loaderData ? `${loaderData.name} · SANKOFA ONE` : 'Entreprise · SANKOFA ONE';
+    const d = loaderData ? `${loaderData.legalForm} à ${loaderData.city} : ${loaderData.activity}`.slice(0, 160) : 'Profil d’entreprise SANKOFA ONE';
     return { meta: [{ title: t }, { name: 'description', content: d }, { property: 'og:title', content: t }, { property: 'og:description', content: d }, { property: 'og:type', content: 'profile' }, { name: 'twitter:card', content: 'summary' }] };
   },
-  notFoundComponent: () => <PublicShell><C5Head eyebrow="Sankofa One" title="Profil introuvable" sub="Cette entreprise n’existe pas ou n’est pas publiée." /><a className="c5-btn secondary" href="/annuaire">Voir l’annuaire →</a></PublicShell>,
+  notFoundComponent: () => <PublicShell><C5Head eyebrow="SANKOFA ONE" title="Profil introuvable" sub="Cette entreprise n’existe pas ou n’est pas publiée." /><a className="c5-btn secondary" href="/annuaire">Voir l’annuaire →</a></PublicShell>,
   component: Profile,
 });
 
@@ -42,7 +42,7 @@ function Profile() {
         {b.description && <><h2>Présentation</h2><p>{b.description}</p></>}
         {b.products && b.products.length > 0 && <><h2>Boutique</h2><ul className="pg-list">{b.products.map((p, i) => <li key={i}><span><strong>{p.name}</strong>{p.price !== null && ` · ${p.price.toLocaleString('fr-FR')} FCFA`}{p.description && <><br /><small>{p.description}</small></>}</span></li>)}</ul></>}
         {b.phone && <p><a href={`tel:${b.phone.replace(/\s/g, '')}`} className="c5-btn secondary small"><Phone size={16} /> {b.phone}</a></p>}
-        <p className="c5-note">Sur Sankofa One depuis {new Date(b.since).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</p>
+        <p className="c5-note">Sur SANKOFA ONE depuis {new Date(b.since).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</p>
       </section>
       <aside className="c5-panel pg-qr">{qr && <img src={qr} alt={`QR code du profil ${b.name}`} width={220} height={220} />}<span>Scanne pour ouvrir ce profil</span>{qr && <a href={qr} download={`qr-${b.name}.png`}>Télécharger le QR code</a>}</aside>
     </div>

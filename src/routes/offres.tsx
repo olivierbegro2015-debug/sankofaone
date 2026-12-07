@@ -14,9 +14,9 @@ import '@/one/offersTerms';
 
 export const Route = createFileRoute('/offres')({
   head: () => ({ meta: [
-    { title: 'Nos offres et abonnements 2027 · Sankofa One' },
-    { name: 'description', content: 'Abonnements Sankofa One pour gérer ton entreprise : DÉCOUVERTE (gratuit), TPE 5 000, PME 15 000, PRO 30 000 FCFA par mois, ENTREPRISE sur mesure à partir de 75 000 FCFA par mois. La création d’entreprise se paie à part, une seule fois, selon la forme choisie.' },
-    { property: 'og:title', content: 'Offres Sankofa One 2027' },
+    { title: 'Nos offres et abonnements 2027 · SANKOFA ONE' },
+    { name: 'description', content: 'Abonnements SANKOFA ONE pour gérer ton entreprise : DÉCOUVERTE (gratuit), TPE 5 000, PME 15 000, PRO 30 000 FCFA par mois, ENTREPRISE sur mesure à partir de 75 000 FCFA par mois. La création d’entreprise se paie à part, une seule fois, selon la forme choisie.' },
+    { property: 'og:title', content: 'Offres SANKOFA ONE 2027' },
     { property: 'og:description', content: 'Choisis ton abonnement au mois ou à l’année, payé par Mobile Money ou carte.' },
     { property: 'og:type', content: 'website' },
     { name: 'twitter:card', content: 'summary' },
@@ -74,14 +74,14 @@ function Offers() {
           <div className="c5-card-foot">
             {t === 'FREE' ? <a className="c5-btn small" href="/?mode=signup">{L('Je m’inscris')}</a>
               : online ? <a className="c5-btn small" href={`/?mode=signup&offre=${t}`}>{L('Je choisis')} {L(o.name)}</a>
-              : <a className="c5-btn small secondary" href={`${COMPANY.whatsapp}?text=${encodeURIComponent(`Bonjour, je souhaite l’offre ${o.name} de Sankofa One.`)}`} target="_blank" rel="noopener">{L('Je le demande')}</a>}
+              : <a className="c5-btn small secondary" href={`${COMPANY.whatsapp}?text=${encodeURIComponent(`Bonjour, je souhaite l’offre ${o.name} de SANKOFA ONE.`)}`} target="_blank" rel="noopener">{L('Je le demande')}</a>}
           </div>
         </article>;
       })}
     </div>
     <section className="offers-services" aria-labelledby="offers-services-title">
       <h2 id="offers-services-title">{L('Créer ou modifier mon entreprise')}</h2>
-      <p>{L('Honoraires Sankofa One selon le type d’entreprise, payés une seule fois.')}</p>
+      <p>{L('Honoraires SANKOFA ONE selon le type d’entreprise, payés une seule fois.')}</p>
       <ul className="offers-services-list">
         {(Object.keys(SERVICES_2027) as (keyof typeof SERVICES_2027)[]).map(k => { const sv = SERVICES_2027[k]; return <li key={k}>
           <span>{L(SERVICE_LABELS[k])}</span>

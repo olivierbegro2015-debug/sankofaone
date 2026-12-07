@@ -12,7 +12,7 @@ import { sessionOf } from './sessionClaims';
 type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
 
 const UNAVAILABLE: Record<Unavailable, string> = {
-  not_configured: 'Le code WhatsApp n’est pas encore activé sur Sankofa One.',
+  not_configured: 'Le code WhatsApp n’est pas encore activé sur SANKOFA ONE.',
   disabled: 'Le code WhatsApp est momentanément suspendu.',
   country: 'Le code WhatsApp n’est pas encore disponible pour ce pays.',
   test_mode: 'Le code WhatsApp est en phase de test : ce numéro n’en fait pas partie.',

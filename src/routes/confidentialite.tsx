@@ -6,10 +6,10 @@ import { DATA_REGISTER, PROCESSORS, PRIVACY_UPDATED } from '@/one/privacy';
 
 export const Route = createFileRoute('/confidentialite')({
   head: () => ({ meta: [
-    { title: 'Politique de confidentialité · Sankofa One' },
-    { name: 'description', content: 'Quelles données Sankofa One garde, pourquoi, combien de temps, avec qui, et comment exercer tes droits.' },
-    { property: 'og:title', content: 'Politique de confidentialité · Sankofa One' },
-    { property: 'og:description', content: 'Données personnelles, durées de conservation, prestataires et droits des utilisateurs de Sankofa One.' },
+    { title: 'Politique de confidentialité · SANKOFA ONE' },
+    { name: 'description', content: 'Quelles données SANKOFA ONE garde, pourquoi, combien de temps, avec qui, et comment exercer tes droits.' },
+    { property: 'og:title', content: 'Politique de confidentialité · SANKOFA ONE' },
+    { property: 'og:description', content: 'Données personnelles, durées de conservation, prestataires et droits des utilisateurs de SANKOFA ONE.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
   component: Privacy,
@@ -21,13 +21,13 @@ function Privacy() {
     <p>{COMPANY.name}, {COMPANY.form} au capital de {COMPANY.capital}, RCCM {COMPANY.rccm}, siège : {COMPANY.seat}. Contact données personnelles : <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a> · {COMPANY.phone}.</p>
 
     <h2>2. Lois applicables</h2>
-    <p>Les données sont traitées selon la loi ivoirienne n° 2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel, sous le contrôle de l’ARTCI. Lorsque tu utilises Sankofa One depuis un autre pays, la loi de protection des données de ce pays s’applique aussi lorsqu’elle existe.</p>
+    <p>Les données sont traitées selon la loi ivoirienne n° 2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel, sous le contrôle de l’ARTCI. Lorsque tu utilises SANKOFA ONE depuis un autre pays, la loi de protection des données de ce pays s’applique aussi lorsqu’elle existe.</p>
 
     <h2>3. Données gardées, pourquoi et combien de temps</h2>
     <div className="pg-table-wrap"><table className="c5-usage"><thead><tr><th>Données</th><th>Pourquoi</th><th>Base</th><th>Durée</th></tr></thead><tbody>
       {DATA_REGISTER.map(r => <tr key={r.data}><td>{r.data}</td><td>{r.purpose}</td><td>{r.basis}</td><td>{r.retention}</td></tr>)}
     </tbody></table></div>
-    <p>Sankofa One ne vend pas tes données et ne s’en sert pas pour de la publicité ciblée.</p>
+    <p>SANKOFA ONE ne vend pas tes données et ne s’en sert pas pour de la publicité ciblée.</p>
 
     <h2>4. Pièces d’identité et lecture automatique</h2>
     <p>Quand tu scannes une pièce d’identité, une facture ou un reçu, l’IA propose des valeurs que tu vérifies avant enregistrement. Cette lecture n’est pas une vérification officielle d’identité.</p>

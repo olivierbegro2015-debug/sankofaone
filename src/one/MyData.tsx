@@ -69,7 +69,7 @@ export function MyDataPanel() {
     </div>
 
     <div className="aux-panel aux-padded">
-      <div className="aux-section-title"><FileLock2 size={20} /><h3>{L('Ce que Sankofa One garde')}</h3></div>
+      <div className="aux-section-title"><FileLock2 size={20} /><h3>{L('Ce que SANKOFA ONE garde')}</h3></div>
       <table className="c5-usage"><thead><tr><th>{L('Données')}</th><th>{L('Pourquoi')}</th><th>{L('Durée')}</th></tr></thead><tbody>
         {DATA_REGISTER.map(r => <tr key={r.data}><td>{L(r.data)}</td><td>{L(r.purpose)}</td><td>{L(r.retention)}</td></tr>)}
       </tbody></table>

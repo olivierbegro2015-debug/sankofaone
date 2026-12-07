@@ -9,10 +9,10 @@ import { downloadSharedDocument, getSharedDocument } from '@/one/sharing.functio
 export const Route = createFileRoute('/partage/$token')({
   loader: ({ params }) => /^[0-9a-f]{64}$/.test(params.token) ? getSharedDocument({ data: { token: params.token } }) : { ok: false as const },
   head: () => ({ meta: [
-    { title: 'Document partagé — Sankofa One' },
-    { name: 'description', content: 'Accès sécurisé et limité dans le temps à un document partagé depuis un coffre Sankofa One.' },
-    { property: 'og:title', content: 'Document partagé — Sankofa One' },
-    { property: 'og:description', content: 'Lien de partage sécurisé Sankofa One.' },
+    { title: 'Document partagé — SANKOFA ONE' },
+    { name: 'description', content: 'Accès sécurisé et limité dans le temps à un document partagé depuis un coffre SANKOFA ONE.' },
+    { property: 'og:title', content: 'Document partagé — SANKOFA ONE' },
+    { property: 'og:description', content: 'Lien de partage sécurisé SANKOFA ONE.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }, { name: 'robots', content: 'noindex' },
   ] }),
   component: Shared,
@@ -24,7 +24,7 @@ function Shared() {
   useLangRefresh();
   const r = Route.useLoaderData(); const { token } = Route.useParams();
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
-  if (!r.ok) return <PublicShell><C5Head eyebrow="Sankofa One" title="Document partagé" /><section className="c5-panel pg-narrow"><p role="alert" className="pg-error">Ce lien de partage n’est pas valide.</p></section></PublicShell>;
+  if (!r.ok) return <PublicShell><C5Head eyebrow="SANKOFA ONE" title="Document partagé" /><section className="c5-panel pg-narrow"><p role="alert" className="pg-error">Ce lien de partage n’est pas valide.</p></section></PublicShell>;
   async function download() {
     setBusy(true); setErr(''); setMsg('');
     try {
@@ -35,7 +35,7 @@ function Shared() {
     } catch (e) { setErr(e instanceof Error ? e.message : 'Téléchargement impossible.'); } finally { setBusy(false); }
   }
   return <PublicShell>
-    <C5Head eyebrow="Sankofa One · Coffre" title="Document partagé" sub={r.state === 'ACTIVE' ? `${r.business} partage ce document avec ${r.recipient}.` : undefined} />
+    <C5Head eyebrow="SANKOFA ONE · Coffre" title="Document partagé" sub={r.state === 'ACTIVE' ? `${r.business} partage ce document avec ${r.recipient}.` : undefined} />
     <section className="c5-panel pg-narrow" style={{ display: 'grid', gap: 12 }}>
     {r.state === 'ACTIVE' && <div style={{ display: 'grid', gap: 4, fontSize: 14 }}>
       <strong style={{ fontSize: 16 }}>{r.name}</strong>

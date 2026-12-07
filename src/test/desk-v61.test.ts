@@ -120,7 +120,7 @@ describe('frais du guichet', () => {
     expect(c).toEqual([{ type: 'SERVICE', payer: 'AGENCY', amount: 20_000, status: 'DUE' }]);
   });
   it('financement mixte : chacun paie sa part', () => expect(chargesFor({ mode: 'MIXED', lines: [{ type: 'SERVICE', amount: 20_000, agency: 15_000, waived: 0 }] }).map(c => [c.payer, c.amount])).toEqual([['ENTREPRENEUR', 5_000], ['AGENCY', 15_000]]));
-  it('une grille sans honoraires Sankofa One est refusée', () => expect(tariffError({ mode: 'ENTREPRENEUR', lines: [{ type: 'DOCUMENTS', amount: 5_000, agency: 0, waived: 0 }] })).not.toBe(''));
+  it('une grille sans honoraires SANKOFA ONE est refusée', () => expect(tariffError({ mode: 'ENTREPRENEUR', lines: [{ type: 'DOCUMENTS', amount: 5_000, agency: 0, waived: 0 }] })).not.toBe(''));
   it('la part de l’agence ne dépasse jamais le montant', () => expect(tariffError({ mode: 'MIXED', lines: [{ type: 'SERVICE', amount: 20_000, agency: 25_000, waived: 0 }] })).not.toBe(''));
   it('seule la gratuité exonère, et en entier', () => {
     expect(tariffError({ mode: 'ENTREPRENEUR', lines: [{ type: 'SERVICE', amount: 20_000, agency: 0, waived: 20_000 }] })).not.toBe('');

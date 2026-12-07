@@ -16,7 +16,7 @@ export function loadArabicFontWhenNeeded(): void {
   mo.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['lang', 'dir'] });
 }
 
-/** Cookie name read by the server: "1" means this browser holds a Sankofa One session (no personal data). */
+/** Cookie name read by the server: "1" means this browser holds a SANKOFA ONE session (no personal data). */
 export const HOME_HINT_COOKIE = 'sk_auth';
 /** Short-lived marker set by the server when it sent "/" straight to a country page. */
 export const HOME_REDIRECT_COOKIE = 'sk_home';

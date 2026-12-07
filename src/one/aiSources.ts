@@ -35,7 +35,7 @@ const STATIC: LegalSource[] = [
   { id: 'CI-CEPICI-FRAIS', title: 'Frais réglementaires CEPICI et enregistrement du bail (grille reprise par Legalis Africa)', authority: 'CEPICI / DGI (Côte d’Ivoire)', url: 'https://www.cepici.ci/index.php/creation-entreprise', scope: ['CI'], topics: ['tarifs', 'creation', 'fiscal'], checkedOn: '2026-11-13', status: 'TO_CONFIRM', reuse: 'LINK_ONLY', official: true },
   { id: 'CI-DGI-EIMPOTS', title: 'DGI Côte d’Ivoire — e-Impôts (déclarations et paiements)', authority: 'Direction générale des impôts (Côte d’Ivoire)', url: 'https://e-impots.gouv.ci', scope: ['CI'], topics: ['fiscal'], checkedOn: '2026-11-13', status: 'VERIFIED', reuse: 'LINK_ONLY', official: true },
   { id: 'CI-ANSSI-LOIS', title: 'Loi n° 2013-450 relative à la protection des données à caractère personnel', authority: 'ARTCI / ANSSI (Côte d’Ivoire)', url: 'https://anssi.gouv.ci/reglementations/textes-nationaux/lois/', scope: ['CI'], topics: ['donnees'], checkedOn: '2026-11-13', status: 'TO_CONFIRM', reuse: 'LINK_ONLY', official: true },
-  { id: 'SANKOFA-TARIFS', title: 'Tarifs Sankofa One (honoraires et abonnements)', authority: 'Legalis Africa', url: 'https://www.sankofaone.com/', scope: COUNTRIES.map(c => c.code), topics: ['tarifs'], checkedOn: '2026-11-13', status: 'VERIFIED', reuse: 'LINK_ONLY', official: false },
+  { id: 'SANKOFA-TARIFS', title: 'Tarifs SANKOFA ONE (honoraires et abonnements)', authority: 'Legalis Africa', url: 'https://www.sankofaone.com/', scope: COUNTRIES.map(c => c.code), topics: ['tarifs'], checkedOn: '2026-11-13', status: 'VERIFIED', reuse: 'LINK_ONLY', official: false },
 ];
 
 /** Organisme national de création de chaque pays (portail officiel repéré ; « à confirmer » s'il n'est pas confirmé). */

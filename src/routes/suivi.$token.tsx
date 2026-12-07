@@ -7,10 +7,10 @@ import { getTrackingStatus } from '@/one/tracking.functions';
 export const Route = createFileRoute('/suivi/$token')({
   loader: ({ params }) => getTrackingStatus({ data: { token: params.token } }),
   head: () => ({ meta: [
-    { title: 'Suivi de dossier — Sankofa One' },
-    { name: 'description', content: 'Vérifie le statut d’un dossier et l’authenticité d’un document Sankofa One.' },
-    { property: 'og:title', content: 'Suivi de dossier — Sankofa One' },
-    { property: 'og:description', content: 'Statut sécurisé d’un dossier Sankofa One par QR code.' },
+    { title: 'Suivi de dossier — SANKOFA ONE' },
+    { name: 'description', content: 'Vérifie le statut d’un dossier et l’authenticité d’un document SANKOFA ONE.' },
+    { property: 'og:title', content: 'Suivi de dossier — SANKOFA ONE' },
+    { property: 'og:description', content: 'Statut sécurisé d’un dossier SANKOFA ONE par QR code.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
     { name: 'robots', content: 'noindex' },
   ] }),
@@ -22,7 +22,7 @@ function Suivi() {
   const r = Route.useLoaderData();
   const d = (x: string) => new Date(x).toLocaleDateString('fr-FR', { dateStyle: 'long' });
   return <PublicShell>
-    <C5Head eyebrow="Sankofa One · Vérification" title="Suivi de dossier" />
+    <C5Head eyebrow="SANKOFA ONE · Vérification" title="Suivi de dossier" />
     <section className="c5-panel pg-narrow" style={{ display: 'grid', gap: 12 }}>
     {!r.ok ? <p role="alert" className="pg-error">Ce QR code n’est pas valide ou le document n’existe plus.</p> : <dl className="pg-summary">
       <dt>Entreprise</dt><dd>{r.business}</dd>

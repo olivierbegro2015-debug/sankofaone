@@ -20,9 +20,9 @@ import '@/one/boussole.css';
 
 export const Route = createFileRoute('/boussole')({
   head: () => ({ meta: [
-    { title: 'Boussole : trouve ta prochaine étape — Sankofa One' },
-    { name: 'description', content: 'Quelques questions, moins de 3 minutes, gratuit et sans inscription : la Boussole Sankofa One te montre la prochaine démarche utile, ses conditions et ses coûts.' },
-    { property: 'og:title', content: 'Boussole Sankofa One : ta prochaine étape en moins de 3 minutes' },
+    { title: 'Boussole : trouve ta prochaine étape — SANKOFA ONE' },
+    { name: 'description', content: 'Quelques questions, moins de 3 minutes, gratuit et sans inscription : la Boussole SANKOFA ONE te montre la prochaine démarche utile, ses conditions et ses coûts.' },
+    { property: 'og:title', content: 'Boussole SANKOFA ONE : ta prochaine étape en moins de 3 minutes' },
     { property: 'og:description', content: 'Informel, en création, déjà créée ou qui grandit : jusqu’à trois pistes expliquées, avec les règles et leurs sources.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
@@ -43,7 +43,7 @@ function readSaved(country: string): BoussoleAnswers | null {
 const save = (country: string, answers: BoussoleAnswers) => { try { localStorage.setItem(STORE, JSON.stringify({ country, answers, at: Date.now() } satisfies Saved)); } catch { /* storage unavailable */ } };
 const forget = () => { try { localStorage.removeItem(STORE); } catch { /* storage unavailable */ } };
 const day = (iso: string) => iso.split('-').reverse().join('/');
-const RULE_KIND: Record<RuleKind, string> = { LAW: 'Texte de loi', OFFICIAL: 'Source officielle', SANKOFA: 'Règle Sankofa One' };
+const RULE_KIND: Record<RuleKind, string> = { LAW: 'Texte de loi', OFFICIAL: 'Source officielle', SANKOFA: 'Règle SANKOFA ONE' };
 const ACTION: Record<Orientation['target'], string> = {
   entreprenant: 'Voir comment me déclarer', simulator: 'Je crée mon entreprise', country: 'Voir les démarches du pays', djeli: 'Poser une question',
   experts: 'Voir les professionnels', resume: 'Reprendre mon dossier', tax: 'Aller sur e-Impôts', manage: 'Ouvrir mon espace', secure: 'Ouvrir mon espace', grow: 'Ouvrir mon espace',

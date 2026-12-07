@@ -32,11 +32,11 @@ function blocks(xml: string): Block[] {
 
 export const SIMPLIFIED_PDF_NOTICE = 'Version PDF simplifiée (texte et mise en page réduite) — le fichier Word fait foi.';
 /** Version PDF fidèle au texte d'un projet Word (mise en page simplifiée). Le Word reste le fichier modifiable. */
-export async function docxToPdf(docx: Uint8Array, title: string, footer = 'Projet préparé par Sankofa One — non validé, à vérifier avant signature'): Promise<Uint8Array> {
+export async function docxToPdf(docx: Uint8Array, title: string, footer = 'Projet préparé par SANKOFA ONE — non validé, à vérifier avant signature'): Promise<Uint8Array> {
   const zip = new PizZip(docx);
   const header = (zip.file('word/header1.xml')?.asText() ?? '').match(/<w:t(?: [^>]*)?>([\s\S]*?)<\/w:t>/g)?.map(t => unesc(t.replace(/<[^>]+>/g, ''))).join(' ').trim() ?? '';
   const pdf = await PDFDocument.create();
-  pdf.setTitle(title); pdf.setAuthor('Sankofa One · Legalis Africa'); pdf.setCreator('Sankofa One — génération automatique');
+  pdf.setTitle(title); pdf.setAuthor('SANKOFA ONE · Legalis Africa'); pdf.setCreator('SANKOFA ONE — génération automatique');
   const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const docXml = zip.file('word/document.xml')!.asText();
   let arabic: PDFFont | null = null;

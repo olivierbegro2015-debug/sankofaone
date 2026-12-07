@@ -1,4 +1,4 @@
-// Sankofa One API end to end on an in-memory database: key issued by an admin, owner consent, scopes, revocation,
+// SANKOFA ONE API end to end on an in-memory database: key issued by an admin, owner consent, scopes, revocation,
 // signed webhooks. Uses the real engine, admin module and public handler.
 import { createHmac } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -65,7 +65,7 @@ async function issueKey(scopes: string[], extra: Record<string, unknown> = {}) {
   return await admin.handle('POST', '/v2/admin/api-clients', { name: 'Banque test', family: 'FINANCE', scopes, agreementReference: 'CONV-2026-01', ...extra }) as { client: { publicId: string; id: string }; apiKey: string };
 }
 
-describe('API Sankofa One pour les applications partenaires', () => {
+describe('API SANKOFA ONE pour les applications partenaires', () => {
   it('exige une clé, applique les autorisations et l’accord du dirigeant, puis le retrait', async () => {
     expect((await call(null, 'GET', '/health')).status).toBe(200);
     expect((await call(null, 'GET', '/countries')).status).toBe(401);

@@ -1,6 +1,6 @@
-// Prospects and dossiers sent by authorized partner applications (Sankofa One API, scopes leads:write / dossiers:write).
+// Prospects and dossiers sent by authorized partner applications (SANKOFA ONE API, scopes leads:write / dossiers:write).
 // Browser-safe rules shared by the API handler, the acceptance page and the tests.
-// A submission is only a proposal: nothing enters a Sankofa One account until the person accepts it there, and
+// A submission is only a proposal: nothing enters a SANKOFA ONE account until the person accepts it there, and
 // nothing is ever filed with an administration automatically (the dossier stays a draft that the person completes,
 // confirms with the mandate and sends to review).
 import { z } from 'zod';
@@ -21,12 +21,12 @@ export const CONSENT_METHODS = ['WEB_FORM', 'MOBILE_APP', 'SIGNED_PAPER', 'IN_PE
 export const CONSENT_METHOD_LABELS: Record<(typeof CONSENT_METHODS)[number], string> = {
   WEB_FORM: 'Formulaire en ligne', MOBILE_APP: 'Application mobile', SIGNED_PAPER: 'Formulaire papier signé', IN_PERSON: 'En personne', RECORDED_CALL: 'Appel enregistré',
 };
-/** Forms a partner may propose; the entreprenant status needs the person's own 5-answer orientation in Sankofa One. */
+/** Forms a partner may propose; the entreprenant status needs the person's own 5-answer orientation in SANKOFA ONE. */
 export const DOSSIER_FORMS = ['EI', 'SARLU', 'SARL', 'SAS', 'SASU', 'SA', 'SCOOPS', 'COOP-CA', 'ASSOCIATION', 'ONG', 'FONDATION'] as const;
 
 // Keys a partner could be tempted to send: identity numbers, files and filing decisions never pass through the API.
 const FORBIDDEN_KEY = /^(id(Number|Document.*)?|passport.*|cni.*|nni|birth.*|document.*|file.*|attachment.*|content(Base64)?|status|mandate|honourDeclaration|transmissionConsent|deposit.*|official.*|signature.*|payment.*|amount|price)$/i;
-export const FORBIDDEN_MESSAGE = 'Les pièces d’identité, fichiers, signatures, paiements et décisions de dépôt ne passent jamais par l’API : la personne les fournit et les confirme elle-même dans Sankofa One.';
+export const FORBIDDEN_MESSAGE = 'Les pièces d’identité, fichiers, signatures, paiements et décisions de dépôt ne passent jamais par l’API : la personne les fournit et les confirme elle-même dans SANKOFA ONE.';
 
 const SAFE = /^[^\u0000-\u001f\u007f<>{}\\]*$/; // no control characters, markup or template braces
 const safeText = (min: number, max: number) => z.string().trim().min(min).max(max).regex(SAFE, 'Caractères non autorisés.');

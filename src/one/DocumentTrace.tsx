@@ -40,7 +40,7 @@ export function DocumentTrace({ businessId, document, onClose }: { businessId: s
       <dl className="dv-trace-facts">
         <dt>{L('Version')}</dt><dd>v{t.doc.version} · {date(t.doc.createdAt)}</dd>
         {t.links.length > 0 && <><dt>{L('Dossier')}</dt><dd>{t.links.map((l, i) => <span key={i}>{l.recordTitle} · {L(ROLE_LABEL[l.role])}{l.field ? ` (${L(fieldLabel(l.field))})` : ''} · {L(SOURCE_LABELS[l.source as LinkSource] ?? l.source)}<br /></span>)}</dd></>}
-        {(t.jobs.length > 0 || t.links.some(l => l.action)) && <><dt>{L('Produit par')}</dt><dd>{[...new Set(t.links.map(l => l.action).filter(Boolean))].map(a => L(ACTION_LABEL[a] ?? a)).join(' · ') || 'Sankofa One'}{t.jobs.length ? ` · ${L('générateur')} ${t.jobs.at(-1)?.generatorVersion ?? ''}` : ''}</dd></>}
+        {(t.jobs.length > 0 || t.links.some(l => l.action)) && <><dt>{L('Produit par')}</dt><dd>{[...new Set(t.links.map(l => l.action).filter(Boolean))].map(a => L(ACTION_LABEL[a] ?? a)).join(' · ') || 'SANKOFA ONE'}{t.jobs.length ? ` · ${L('générateur')} ${t.jobs.at(-1)?.generatorVersion ?? ''}` : ''}</dd></>}
         <dt>{L('Empreinte SHA-256')}</dt><dd><code>{t.doc.checksum}</code></dd>
       </dl>
       {(t.ancestors.length > 0 || t.descendants.length > 0) && <div className="dv-trace-chain"><b>{L('Chaîne des versions')}</b><ul>

@@ -9,10 +9,10 @@ import { downloadSigningDocument, getSigningSession, submitSeriesSignature } fro
 export const Route = createFileRoute('/signer/$token')({
   loader: ({ params }) => /^[0-9a-f]{64}$/.test(params.token) ? getSigningSession({ data: { token: params.token } }) : { ok: false as const },
   head: () => ({ meta: [
-    { title: 'Signature électronique — Sankofa One' },
-    { name: 'description', content: 'Signe un document qui t’a été envoyé via Sankofa One, à ton tour dans l’ordre prévu.' },
-    { property: 'og:title', content: 'Signature électronique — Sankofa One' },
-    { property: 'og:description', content: 'Lien personnel de signature électronique Sankofa One.' },
+    { title: 'Signature électronique — SANKOFA ONE' },
+    { name: 'description', content: 'Signe un document qui t’a été envoyé via SANKOFA ONE, à ton tour dans l’ordre prévu.' },
+    { property: 'og:title', content: 'Signature électronique — SANKOFA ONE' },
+    { property: 'og:description', content: 'Lien personnel de signature électronique SANKOFA ONE.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }, { name: 'robots', content: 'noindex' },
   ] }),
   component: Signer,
@@ -24,7 +24,7 @@ function Signer() {
   const canvas = useRef<HTMLCanvasElement>(null); const drawing = useRef(false);
   const [drawn, setDrawn] = useState(false); const [consent, setConsent] = useState(false); const [read, setRead] = useState(false);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [done, setDone] = useState<null | { done: number; total: number; completed: boolean }>(null);
-  if (!r.ok) return <PublicShell><C5Head eyebrow="Sankofa One" title="Signature électronique" /><section className="c5-panel pg-narrow"><p role="alert" className="pg-error">{'reason' in r && r.reason === 'EXPIRED' ? 'Ce lien de signature a expiré. Demande un nouveau lien à l’entreprise.' : 'reason' in r && r.reason === 'REVOKED' ? 'Ce lien de signature a été retiré par l’entreprise. Demande-lui un nouveau lien si besoin.' : 'Ce lien de signature n’est pas valide ou a été remplacé par un nouveau lien.'}</p></section></PublicShell>;
+  if (!r.ok) return <PublicShell><C5Head eyebrow="SANKOFA ONE" title="Signature électronique" /><section className="c5-panel pg-narrow"><p role="alert" className="pg-error">{'reason' in r && r.reason === 'EXPIRED' ? 'Ce lien de signature a expiré. Demande un nouveau lien à l’entreprise.' : 'reason' in r && r.reason === 'REVOKED' ? 'Ce lien de signature a été retiré par l’entreprise. Demande-lui un nouveau lien si besoin.' : 'Ce lien de signature n’est pas valide ou a été remplacé par un nouveau lien.'}</p></section></PublicShell>;
   const pt = (e: React.PointerEvent<HTMLCanvasElement>) => { const b = e.currentTarget.getBoundingClientRect(); return [(e.clientX - b.left) * (e.currentTarget.width / b.width), (e.clientY - b.top) * (e.currentTarget.height / b.height)] as const; };
   const ctx = () => canvas.current?.getContext('2d') ?? null;
   async function download() {
@@ -38,7 +38,7 @@ function Signer() {
     catch (e) { setErr(e instanceof Error ? e.message : 'Signature impossible.'); } finally { setBusy(false); }
   }
   return <PublicShell>
-    <C5Head eyebrow="Sankofa One · Signature" title="Signature électronique" sub={`${r.business} · ${r.title}`} />
+    <C5Head eyebrow="SANKOFA ONE · Signature" title="Signature électronique" sub={`${r.business} · ${r.title}`} />
     <section className="c5-panel pg-narrow" style={{ display: 'grid', gap: 14 }}>
     <ol className="pg-list">{r.signers.map(s => <li key={s.position}>{s.signed ? '✓' : '·'} {s.position}. {s.name}{s.position === r.me.position ? ' (toi)' : ''}</li>)}</ol>
     {done ? <p role="status" className="pg-check ok" style={{ fontWeight: 800 }}>Merci {r.me.name}, ta signature est enregistrée ({done.done}/{done.total}). {done.completed ? 'Toutes les signatures sont réunies.' : 'Le signataire suivant peut maintenant signer.'}</p>

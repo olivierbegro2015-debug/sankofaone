@@ -15,9 +15,9 @@ import { L } from '@/one/appI18n';
 export const Route = createFileRoute('/confier/$token')({
   loader: ({ params }) => getPartnerHandover({ data: { token: params.token } }).catch(() => ({ ok: false as const })),
   head: () => ({ meta: [
-    { title: 'Récupérer mon entreprise — Sankofa One' },
-    { name: 'description', content: 'Ton partenaire a créé ton entreprise avec Sankofa One : récupère-la dans ton propre compte.' },
-    { property: 'og:title', content: 'Récupérer mon entreprise — Sankofa One' },
+    { title: 'Récupérer mon entreprise — SANKOFA ONE' },
+    { name: 'description', content: 'Ton partenaire a créé ton entreprise avec SANKOFA ONE : récupère-la dans ton propre compte.' },
+    { property: 'og:title', content: 'Récupérer mon entreprise — SANKOFA ONE' },
     { property: 'og:description', content: 'Récupère l’entreprise que ton partenaire a créée pour toi, avec tous tes documents.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
     { name: 'robots', content: 'noindex' }, { name: 'referrer', content: 'no-referrer' },
@@ -43,7 +43,7 @@ function PartnerHandover() {
     finally { setBusy(false); }
   }
   return <PublicShell>
-    <C5Head eyebrow={L('Sankofa One · Ton partenaire')} title={L('Récupère ton entreprise')} />
+    <C5Head eyebrow={L('SANKOFA ONE · Ton partenaire')} title={L('Récupère ton entreprise')} />
     <section className="c5-panel pg-narrow" style={{ display: 'grid', gap: 12 }}>
       {!r.ok ? <p role="alert" className="pg-error">{L('Ce lien n’est plus valable. Demande un nouveau lien à ton partenaire.')}</p>
       : r.expired ? <p role="alert" className="pg-error">{L('Ce lien a expiré. Demande un nouveau lien à ton partenaire.')}</p>

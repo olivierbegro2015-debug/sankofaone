@@ -1,11 +1,11 @@
 // Server-trusted price list (FCFA). Formalization fee excludes official fees (CEPICI in Côte d'Ivoire, the national desk elsewhere).
 export const PAYABLE = {
   FORMALISATION: { amount: 20_000, label: 'Honoraires de formalisation Sankofa (hors frais officiels du guichet)' },
-  TPE: { amount: 5_000, label: 'Abonnement Sankofa One TPE — 1 mois' },
-  PME: { amount: 15_000, label: 'Abonnement Sankofa One PME — 1 mois' },
+  TPE: { amount: 5_000, label: 'Abonnement SANKOFA ONE TPE — 1 mois' },
+  PME: { amount: 15_000, label: 'Abonnement SANKOFA ONE PME — 1 mois' },
   // Offres 2027 (validées par Olivier le 6 déc. 2026) : l'année = 10 mois payés pour 12 mois d'accès.
-  TPE_AN: { amount: 50_000, label: 'Abonnement Sankofa One TPE — 1 an' },
-  PME_AN: { amount: 150_000, label: 'Abonnement Sankofa One PME — 1 an' },
+  TPE_AN: { amount: 50_000, label: 'Abonnement SANKOFA ONE TPE — 1 an' },
+  PME_AN: { amount: 150_000, label: 'Abonnement SANKOFA ONE PME — 1 an' },
   MODIFICATION: { amount: 20_000, label: 'Honoraires Sankofa — modification d’entreprise (hors frais du tribunal de commerce)' },
 } as const;
 export type PayableProduct = keyof typeof PAYABLE;

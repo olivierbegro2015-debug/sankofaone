@@ -254,7 +254,7 @@ function Agents({ organization, units }: { organization: string; units: UnitRow[
     </section>
     <form className="c5-panel" style={{ display: 'grid', gap: 12 }} onSubmit={invite}>
       <h2 className="c5-panel-title"><UserPlus size={17} /> {L('Inviter un agent')}</h2>
-      <label className="c5-field">{L('Adresse e-mail du compte Sankofa One de l’agent')}<input className="c5-input" type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></label>
+      <label className="c5-field">{L('Adresse e-mail du compte SANKOFA ONE de l’agent')}<input className="c5-input" type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></label>
       <RolePicker role={role} unitId={unitId} units={units} onRole={setRole} onUnit={setUnitId} />
       <label className="gd-check"><input type="checkbox" checked={confirmMember} onChange={e => setConfirmMember(e.target.checked)} /><span>{L('Je confirme que cette personne travaille pour')} {organization} {L('et que ce compte lui est réservé.')}</span></label>
       <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}><UserPlus size={16} />{busy ? L('Envoi…') : L('Envoyer l’invitation')}</button></div>

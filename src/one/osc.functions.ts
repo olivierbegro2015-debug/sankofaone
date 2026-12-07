@@ -64,10 +64,10 @@ export const generateOscPack = createServerFn({ method: 'POST' })
       const { content, missing } = fillDocx(local.content, { ...base, ...rows });
       const name = ci ? t.file : `PROJET_${t.file}`;
       zip.file(name, content);
-      zip.file(name.replace(/\.docx$/i, '.pdf'), await docxToPdf(content, name.replace(/\.docx$/i, ''), ci ? 'Formulaire OSC rempli par Sankofa One — à signer avant dépôt' : 'Projet privé préparé par Sankofa One — pas un imprimé officiel de l’administration'));
+      zip.file(name.replace(/\.docx$/i, '.pdf'), await docxToPdf(content, name.replace(/\.docx$/i, ''), ci ? 'Formulaire OSC rempli par SANKOFA ONE — à signer avant dépôt' : 'Projet privé préparé par SANKOFA ONE — pas un imprimé officiel de l’administration'));
       files.push({ code, name, missing: missing.filter(m => !m.startsWith('ligne_')).length });
     }
-    zip.file('LISEZ_MOI.txt', (ci ? 'Formulaires du kit OSC Côte d’Ivoire 2026 remplis par Sankofa One avec les informations saisies.\n' : `Projets privés préparés par Sankofa One, adaptés pour : ${countryName} (kit OSC OHADA 2026). Ce ne sont pas les imprimés originaux de l’administration ; la demande de déclaration se fait sur le formulaire de l’autorité nationale compétente.\n`) + 'Les champs « ____ » restent à compléter. Contrôle juridique, signatures, légalisation de la liste de présence et preuve de paiement restent obligatoires avant dépôt.\nRécépissés, attestations bancaires et décrets proviennent uniquement des autorités.\n');
+    zip.file('LISEZ_MOI.txt', (ci ? 'Formulaires du kit OSC Côte d’Ivoire 2026 remplis par SANKOFA ONE avec les informations saisies.\n' : `Projets privés préparés par SANKOFA ONE, adaptés pour : ${countryName} (kit OSC OHADA 2026). Ce ne sont pas les imprimés originaux de l’administration ; la demande de déclaration se fait sur le formulaire de l’autorité nationale compétente.\n`) + 'Les champs « ____ » restent à compléter. Contrôle juridique, signatures, légalisation de la liste de présence et preuve de paiement restent obligatoires avant dépôt.\nRécépissés, attestations bancaires et décrets proviennent uniquement des autorités.\n');
     const bytes = zip.generate({ type: 'uint8array', compression: 'DEFLATE' }) as Uint8Array;
     let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return { ok: true as const, files, zipBase64: btoa(bin) };

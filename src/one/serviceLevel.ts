@@ -24,17 +24,17 @@ export function serviceLevel(code: string): ServiceLevelInfo {
     const acts = cap.level === 'PILOT' || autoActsCountry(code) || globalActsCountry(code);
     return {
       tier: 'EXECUTION', label: 'Exécution',
-      summary: 'Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.',
+      summary: 'SANKOFA ONE prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.',
       does: [...(acts ? ['Statuts et documents de création préparés'] : []), 'Liste officielle des pièces du pays', 'Contrôle par l’équipe avant dépôt', 'Dépôt accompagné selon les règles du pays', 'Documents officiels enregistrés dans ton coffre', 'Simulateur et assistant IA dans ta langue', ...(acts && cap.level !== 'PILOT' ? ['Actes juridiques locaux générés automatiquement'] : [])],
       doesNot: [],
     };
   }
   return {
     tier: 'INFORMATION', label: 'Information',
-    summary: 'Sankofa One t’informe sur les démarches ; la liste nationale des pièces reste à compléter.',
+    summary: 'SANKOFA ONE t’informe sur les démarches ; la liste nationale des pièces reste à compléter.',
     // Exigence multipays (20 nov. 2026, accord d'Olivier) : aucune promesse de préparation ni de dépôt à ce niveau.
     does: ['Démarches et organisme compétent', 'Simulateur et assistant IA dans ta langue'],
-    doesNot: ['Pas de préparation de dossier national', 'Pas de dépôt par Sankofa One pour l’instant'],
+    doesNot: ['Pas de préparation de dossier national', 'Pas de dépôt par SANKOFA ONE pour l’instant'],
   };
 }
 
@@ -48,7 +48,7 @@ addTranslations({
   'Exécution': ['Execution', 'Execução', 'Ejecución', 'التنفيذ'],
   'Accompagnement': ['Support', 'Acompanhamento', 'Acompañamiento', 'المرافقة'],
   'Information': ['Information', 'Informação', 'Información', 'المعلومات'],
-  'Sankofa One prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.': ['Sankofa One prepares your file and files it for you, either as a physical file or digitally.', 'A Sankofa One prepara o teu processo e entrega-o por ti, seja em processo físico, seja por via digital.', 'Sankofa One prepara tu expediente y lo presenta por ti, ya sea en papel o por vía digital.', 'يُعدّ Sankofa One ملفك ويودعه نيابةً عنك، إما ورقياً أو رقمياً.'],
+  'SANKOFA ONE prépare ton dossier et le dépose pour toi, soit en dossier physique, soit par la voie numérique.': ['SANKOFA ONE prepares your file and files it for you, either as a physical file or digitally.', 'A SANKOFA ONE prepara o teu processo e entrega-o por ti, seja em processo físico, seja por via digital.', 'SANKOFA ONE prepara tu expediente y lo presenta por ti, ya sea en papel o por vía digital.', 'يُعدّ SANKOFA ONE ملفك ويودعه نيابةً عنك، إما ورقياً أو رقمياً.'],
   'Dépôt accompagné selon les règles du pays': ['Assisted filing following the country’s rules', 'Entrega acompanhada segundo as regras do país', 'Presentación acompañada según las normas del país', 'إيداع بمرافقة وفق قواعد البلد'],
   'Statuts et documents de création préparés': ['Articles of association and incorporation documents prepared', 'Estatutos e documentos de constituição preparados', 'Estatutos y documentos de constitución preparados', 'إعداد النظام الأساسي ووثائق التأسيس'],
   'Contrôle par l’équipe avant dépôt': ['Team review before filing', 'Verificação pela equipa antes da entrega', 'Revisión por el equipo antes de la presentación', 'مراجعة الفريق قبل الإيداع'],
@@ -57,8 +57,8 @@ addTranslations({
   'Simulateur et assistant IA dans ta langue': ['Simulator and AI assistant in your language', 'Simulador e assistente de IA na tua língua', 'Simulador y asistente de IA en tu idioma', 'المحاكي والمساعد الذكي بلغتك'],
   'Préparation et suivi de ton dossier': ['Preparation and tracking of your file', 'Preparação e acompanhamento do teu processo', 'Preparación y seguimiento de tu expediente', 'إعداد ملفك ومتابعته'],
   'Actes juridiques locaux générés automatiquement': ['Local legal documents generated automatically', 'Atos jurídicos locais gerados automaticamente', 'Actos jurídicos locales generados automáticamente', 'وثائق قانونية محلية تُنشأ تلقائياً'],
-  'Sankofa One t’informe sur les démarches ; la liste nationale des pièces reste à compléter.': ['Sankofa One informs you about the procedures; the national document list is still being completed.', 'A Sankofa One informa-te sobre os procedimentos; a lista nacional de documentos ainda está a ser completada.', 'Sankofa One te informa sobre los trámites; la lista nacional de documentos aún se está completando.', 'يُعلمك Sankofa One بالإجراءات؛ ولا تزال القائمة الوطنية للوثائق قيد الاستكمال.'],
+  'SANKOFA ONE t’informe sur les démarches ; la liste nationale des pièces reste à compléter.': ['SANKOFA ONE informs you about the procedures; the national document list is still being completed.', 'A SANKOFA ONE informa-te sobre os procedimentos; a lista nacional de documentos ainda está a ser completada.', 'SANKOFA ONE te informa sobre los trámites; la lista nacional de documentos aún se está completando.', 'يُعلمك SANKOFA ONE بالإجراءات؛ ولا تزال القائمة الوطنية للوثائق قيد الاستكمال.'],
   'Démarches et organisme compétent': ['Procedures and competent authority', 'Procedimentos e organismo competente', 'Trámites y organismo competente', 'الإجراءات والجهة المختصة'],
   'Pas de préparation de dossier national': ['No national file preparation', 'Sem preparação de processo nacional', 'Sin preparación de expediente nacional', 'لا إعداد لملف وطني'],
-  'Pas de dépôt par Sankofa One pour l’instant': ['No filing by Sankofa One for now', 'Sem entrega pela Sankofa One por agora', 'Sin presentación por Sankofa One por ahora', 'لا إيداع من Sankofa One حاليًا'],
+  'Pas de dépôt par SANKOFA ONE pour l’instant': ['No filing by SANKOFA ONE for now', 'Sem entrega pela SANKOFA ONE por agora', 'Sin presentación por SANKOFA ONE por ahora', 'لا إيداع من SANKOFA ONE حاليًا'],
 });

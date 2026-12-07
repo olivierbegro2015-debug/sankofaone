@@ -61,7 +61,7 @@ export type FeeLine = {
 };
 /** amount null = à déterminer : jamais compté comme zéro. */
 export const CI_FEES: FeeLine[] = [
-  { id: 'honoraires', kind: 'HONORAIRES', label: 'Honoraires Sankofa One', jurisdiction: 'CI', effectiveFrom: '2026-11-01', source: 'Grille Sankofa One', base: 'Par modification', rate: null, amount: 20_000, exemptions: null, validation: 'VALIDATED_LEGALIS' },
+  { id: 'honoraires', kind: 'HONORAIRES', label: 'Honoraires SANKOFA ONE', jurisdiction: 'CI', effectiveFrom: '2026-11-01', source: 'Grille SANKOFA ONE', base: 'Par modification', rate: null, amount: 20_000, exemptions: null, validation: 'VALIDATED_LEGALIS' },
   { id: 'greffe-modif', kind: 'GREFFE', label: 'Inscription modificative au RCCM', jurisdiction: 'CI', effectiveFrom: '2025-01-01', source: 'Décret n° 2013-279 du 24 avril 2013 modifié en 2025', base: 'Par inscription', rate: null, amount: 10_000, exemptions: null, validation: 'VALIDATED_LEGALIS' },
   { id: 'greffe-dissolution', kind: 'GREFFE', label: 'Déclaration de dissolution au RCCM', jurisdiction: 'CI', effectiveFrom: '2025-01-01', source: 'Décret n° 2013-279 modifié en 2025', base: 'Par inscription', rate: null, amount: 10_000, exemptions: null, validation: 'VALIDATED_LEGALIS' },
   { id: 'greffe-radiation', kind: 'GREFFE', label: 'Radiation au RCCM', jurisdiction: 'CI', effectiveFrom: '2025-01-01', source: 'Décret n° 2013-279 modifié en 2025', base: 'Par radiation', rate: null, amount: 10_000, exemptions: null, validation: 'VALIDATED_LEGALIS' },

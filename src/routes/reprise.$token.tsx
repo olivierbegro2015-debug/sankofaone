@@ -17,9 +17,9 @@ import { L, appLocale } from '@/one/appI18n';
 export const Route = createFileRoute('/reprise/$token')({
   loader: ({ params }) => /^[A-Za-z0-9_-]{43}$/.test(params.token) ? getSubmissionInvite({ data: { token: params.token } }).catch(() => ({ ok: false as const })) : { ok: false as const },
   head: () => ({ meta: [
-    { title: 'Proposition reçue — Sankofa One' },
-    { name: 'description', content: 'Une application partenaire te propose de continuer avec Sankofa One. Tu décides : accepter ou refuser.' },
-    { property: 'og:title', content: 'Proposition reçue — Sankofa One' },
+    { title: 'Proposition reçue — SANKOFA ONE' },
+    { name: 'description', content: 'Une application partenaire te propose de continuer avec SANKOFA ONE. Tu décides : accepter ou refuser.' },
+    { property: 'og:title', content: 'Proposition reçue — SANKOFA ONE' },
     { property: 'og:description', content: 'Accepte ou refuse la proposition envoyée par une application partenaire.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
     { name: 'robots', content: 'noindex' }, { name: 'referrer', content: 'no-referrer' },
@@ -63,7 +63,7 @@ function Reprise() {
 
   const ok = r.ok ? r : null;
   return <PublicShell>
-    <C5Head eyebrow={L('Sankofa One · Proposition reçue')} title={ok ? `${ok.firstName}, ${L('une application te propose de continuer avec Sankofa One')}` : L('Proposition reçue')} />
+    <C5Head eyebrow={L('SANKOFA ONE · Proposition reçue')} title={ok ? `${ok.firstName}, ${L('une application te propose de continuer avec SANKOFA ONE')}` : L('Proposition reçue')} />
     <section className="c5-panel pg-narrow" style={{ display: 'grid', gap: 12 }}>
       {!ok ? <p role="alert" className="pg-error">{L('Ce lien n’est pas valide ou a été annulé.')}</p>
       : done === 'refused' ? <p role="status">{L('C’est noté : tu as refusé. Les informations envoyées ont été effacées.')}</p>
@@ -78,11 +78,11 @@ function Reprise() {
           <dt>{L('Ton accord recueilli')}</dt><dd>{L(ok.consentMethod)}{ok.consentAt ? ` · ${new Date(ok.consentAt).toLocaleDateString(appLocale())}` : ''}</dd>
           <dt>{L('Valable jusqu’au')}</dt><dd>{new Date(ok.expiresAt).toLocaleDateString(appLocale())}</dd>
         </dl>
-        <p className="c5-note"><ShieldCheck size={16} style={{ display: 'inline', verticalAlign: '-3px' }} /> {L('Rien n’est créé dans Sankofa One tant que tu n’as pas accepté. Si tu acceptes, un brouillon est créé dans ton compte : tu le complètes, tu ajoutes toi-même tes pièces et tu confirmes avant tout envoi. Aucun dossier n’est déposé automatiquement auprès d’une administration.')}</p>
+        <p className="c5-note"><ShieldCheck size={16} style={{ display: 'inline', verticalAlign: '-3px' }} /> {L('Rien n’est créé dans SANKOFA ONE tant que tu n’as pas accepté. Si tu acceptes, un brouillon est créé dans ton compte : tu le complètes, tu ajoutes toi-même tes pièces et tu confirmes avant tout envoi. Aucun dossier n’est déposé automatiquement auprès d’une administration.')}</p>
         {signedIn === false && <a className="c5-btn" href={`/?next=${encodeURIComponent(`/reprise/${token}`)}#acces`}>{L('Créer mon compte ou me connecter')}</a>}
         {signedIn && <>
           <label className="c5-field">{L('Confirme le numéro ou l’e-mail que tu as donné à cette application')}<input value={contact} onChange={e => setContact(e.target.value)} maxLength={160} autoComplete="off" placeholder={ok.contact} disabled={busy} /></label>
-          <label className="c5-check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} disabled={busy} /><span>{ok.kind === 'DOSSIER' ? L('J’accepte que Sankofa One crée ce brouillon de dossier dans mon compte avec ces informations.') : L('J’accepte de continuer avec Sankofa One avec ces informations.')}</span></label>
+          <label className="c5-check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} disabled={busy} /><span>{ok.kind === 'DOSSIER' ? L('J’accepte que SANKOFA ONE crée ce brouillon de dossier dans mon compte avec ces informations.') : L('J’accepte de continuer avec SANKOFA ONE avec ces informations.')}</span></label>
           {ok.canShareProgress && <label className="c5-check"><input type="checkbox" checked={share} onChange={e => setShare(e.target.checked)} disabled={busy} /><span>{L('Facultatif : j’autorise cette application à suivre l’avancement de mon dossier (statut seulement). Je peux le retirer à tout moment dans Paramètres.')}</span></label>}
           <button className="c5-btn" disabled={!consent || contact.trim().length < 6 || busy} onClick={() => void accept()}>{busy ? L('Envoi…') : L('Accepter et continuer')}</button>
         </>}

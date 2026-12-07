@@ -4,10 +4,10 @@ import { COMPANY } from '@/one/legal';
 
 export const Route = createFileRoute('/cgv')({
   head: () => ({ meta: [
-    { title: 'Conditions générales de vente · Sankofa One' },
-    { name: 'description', content: 'Tarifs, paiement, abonnements et domiciliation des services Sankofa One.' },
-    { property: 'og:title', content: 'CGV · Sankofa One' },
-    { property: 'og:description', content: 'Conditions générales de vente des services Sankofa One.' },
+    { title: 'Conditions générales de vente · SANKOFA ONE' },
+    { name: 'description', content: 'Tarifs, paiement, abonnements et domiciliation des services SANKOFA ONE.' },
+    { property: 'og:title', content: 'CGV · SANKOFA ONE' },
+    { property: 'og:description', content: 'Conditions générales de vente des services SANKOFA ONE.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
   component: () => <LegalPage title="Conditions générales de vente" updated="4 novembre 2026">

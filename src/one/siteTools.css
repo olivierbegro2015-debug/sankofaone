@@ -1,4 +1,4 @@
-/* Cookie banner + 404 page: semantic Sankofa One tokens only (navy/gold/cream like the footer). */
+/* Cookie banner + 404 page: semantic SANKOFA ONE tokens only (navy/gold/cream like the footer). */
 .sk-cookie{position:fixed;z-index:60;inset-inline:max(12px,env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));max-width:440px;margin-inline-start:auto;box-sizing:border-box;padding:1rem 1.1rem;border-radius:16px;color:var(--one-cream);background:var(--one-navy-deep);border:1px solid color-mix(in oklab,var(--one-gold) 55%,transparent);box-shadow:var(--one-shadow,0 10px 30px color-mix(in oklab,var(--one-navy-deep) 40%,transparent));font-family:var(--one-font-body)}
 .sk-cookie h2{margin:0 0 .4rem;font-size:1.02rem;color:var(--one-gold);outline:none}
 .sk-cookie p{margin:.3rem 0 .6rem;font-size:.88rem;line-height:1.45}

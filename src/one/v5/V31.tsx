@@ -162,7 +162,7 @@ export function PlatformsPanel() {
 export function AudienceBand() {
   const items: [Icon, string][] = [[Users, 'Pour les entrepreneurs du secteur informel'], [Store, 'Pour les TPE, PME et start-up'], [Building2, 'Pour les OSC et associations'], [Globe2, 'Service adapté à chaque pays africain']];
   return <section className="v31-audience" aria-label={L('Pour qui ?')}>
-    <p><strong>Sankofa One</strong> · {L('L’appli africaine pour créer et faire grandir ton entreprise')}</p>
+    <p><strong>SANKOFA ONE</strong> · {L('L’appli africaine pour créer et faire grandir ton entreprise')}</p>
     <ul>{items.map(([I, t]) => <li key={t}><span><I size={18} /></span>{L(t)}</li>)}</ul>
   </section>;
 }

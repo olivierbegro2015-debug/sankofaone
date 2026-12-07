@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-// Sankofa One public API for partner applications. Authentication (API key), scopes and owner grants are checked
+// SANKOFA ONE public API for partner applications. Authentication (API key), scopes and owner grants are checked
 // inside createPublicApi; /health and /openapi.json are the only unauthenticated endpoints.
 async function serve(request: Request) {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');

@@ -12,9 +12,9 @@ import { L } from '@/one/appI18n';
 export const Route = createFileRoute('/remise/$token')({
   loader: ({ params }) => getDeskHandover({ data: { token: params.token } }).catch(() => ({ ok: false as const })),
   head: () => ({ meta: [
-    { title: 'Récupérer mon entreprise — Sankofa One' },
-    { name: 'description', content: 'Ton entreprise a été créée au guichet numérique : récupère-la avec tes documents dans ton compte Sankofa One.' },
-    { property: 'og:title', content: 'Récupérer mon entreprise — Sankofa One' },
+    { title: 'Récupérer mon entreprise — SANKOFA ONE' },
+    { name: 'description', content: 'Ton entreprise a été créée au guichet numérique : récupère-la avec tes documents dans ton compte SANKOFA ONE.' },
+    { property: 'og:title', content: 'Récupérer mon entreprise — SANKOFA ONE' },
     { property: 'og:description', content: 'Récupère l’entreprise créée pour toi au guichet numérique, avec tous tes documents.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
     { name: 'robots', content: 'noindex' },
@@ -40,7 +40,7 @@ function Handover() {
     finally { setBusy(false); }
   }
   return <PublicShell>
-    <C5Head eyebrow={L('Sankofa One · Guichet numérique')} title={r.ok && r.firstName ? `${r.firstName}, ${L('ton entreprise est prête')}` : L('Récupérer mon entreprise')} />
+    <C5Head eyebrow={L('SANKOFA ONE · Guichet numérique')} title={r.ok && r.firstName ? `${r.firstName}, ${L('ton entreprise est prête')}` : L('Récupérer mon entreprise')} />
     <section className="c5-panel pg-narrow" style={{ display: 'grid', gap: 12 }}>
       {!r.ok ? <p role="alert" className="pg-error">{L('Ce lien n’est plus valable. Demande un nouveau lien à ton agent du guichet.')}</p>
       : r.expired ? <p role="alert" className="pg-error">{L('Ce lien a expiré. Demande un nouveau lien à ton agent du guichet.')}</p>

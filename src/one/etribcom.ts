@@ -64,6 +64,6 @@ export function buildPackage(reference: string, company: OutboundPackage['compan
 export function requestError(country: string, entry: Record<string, unknown> | null, mandate: unknown): string | null {
   if (country !== 'CI') return 'e-TribCom concerne le Tribunal de commerce d’Abidjan (Côte d’Ivoire) uniquement.';
   if (!entry || entry['entryType'] !== 'AMENDMENT' || !AMENDMENTS[String(entry['amendmentType']) as AmendmentType]) return 'Choisis une modification statutaire enregistrée dans ton registre.';
-  if (mandate !== true) return 'Confirme que tu mandates Sankofa One / Legalis Africa pour transmettre cette demande au greffe.';
+  if (mandate !== true) return 'Confirme que tu mandates SANKOFA ONE / Legalis Africa pour transmettre cette demande au greffe.';
   return null;
 }

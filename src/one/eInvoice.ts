@@ -1,5 +1,5 @@
 // Electronic invoice preparation (browser-safe, deterministic). Côte d'Ivoire: FNE — facture normalisée
-// électronique of the DGI. Sankofa One prepares a file in the DGI API format (FNE-procedureapi, May 2025)
+// électronique of the DGI. SANKOFA ONE prepares a file in the DGI API format (FNE-procedureapi, May 2025)
 // and checks it is complete; the official number, QR sticker and signature are issued only by the FNE
 // platform. Direct sending is disabled until the DGI approves the API interfacing for the company.
 
@@ -100,7 +100,7 @@ export function toFnePayload(d: Data, ref: string) {
   };
 }
 
-/** Countries whose official e-invoicing system Sankofa One prepares for (only verified ones). */
+/** Countries whose official e-invoicing system SANKOFA ONE prepares for (only verified ones). */
 export const fneSupported = (country: string) => country === 'CI';
 
 /** DGI FNE test platform (published by the DGI); it only answers in plain HTTP, so test keys only. */

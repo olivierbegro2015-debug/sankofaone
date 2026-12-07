@@ -14,7 +14,7 @@ export const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const newToken = () => { const b = crypto.getRandomValues(new Uint8Array(32)); let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const event = (db: Db, submissionId: string, ev: string, actor: 'PARTNER' | 'PERSON' | 'SYSTEM', detail?: string) => q(db.from('api_submission_events').insert({ submission_id: submissionId, event: ev, actor, detail: detail?.slice(0, 200) ?? null }));
 export const MAX_CONTACT_ATTEMPTS = 5;
-export const NOTICE = 'Proposition reçue : rien n’est créé dans Sankofa One tant que la personne ne l’a pas acceptée elle-même via le lien claimUrl. Aucun dossier n’est déposé automatiquement auprès d’une administration.';
+export const NOTICE = 'Proposition reçue : rien n’est créé dans SANKOFA ONE tant que la personne ne l’a pas acceptée elle-même via le lien claimUrl. Aucun dossier n’est déposé automatiquement auprès d’une administration.';
 
 const shape = (r: Row) => ({ id: r.id, kind: r.kind, externalRef: r.external_ref, country: r.country, status: r.status as SubmissionStatus, statusLabel: SUBMISSION_STATUS_LABELS[r.status as SubmissionStatus], createdAt: r.created_at, expiresAt: r.expires_at, decidedAt: r.decided_at ?? null, progressShared: Boolean(r.progress_shared), businessId: r.progress_shared ? r.business_id ?? null : null });
 

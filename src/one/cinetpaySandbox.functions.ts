@@ -30,7 +30,7 @@ export const cinetpaySandboxFiveTests = createServerFn({ method: 'POST' })
       // Same batch + case always reuses the same merchant reference on retry.
       const reference = await sandboxTestReference(context.userId, data.batchId, index);
       try {
-        const result = await cinetpayV1Init(cfg, { reference, amount: 500, label: `Essai sandbox Sankofa One ${index + 1}`, customer: data.customer, base, ...(method === 'CHECKOUT' ? {} : { method }) }, accessToken);
+        const result = await cinetpayV1Init(cfg, { reference, amount: 500, label: `Essai sandbox SANKOFA ONE ${index + 1}`, customer: data.customer, base, ...(method === 'CHECKOUT' ? {} : { method }) }, accessToken);
         if (result.kind === 'existing') {
           const checked = await cinetpayV1Check(cfg, reference, accessToken);
           tests.push({ method, reference, outcome: `EXISTING_${checked.status}` });

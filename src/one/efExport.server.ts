@@ -6,7 +6,7 @@ import { DGI_SMT_NOTES, DGI_SN_NOTES } from './efDgiGrid';
 import type { Amount, Statements } from './efStatements';
 
 export type ExportMeta = { businessName: string; taxpayerId: string | null; fiscalYear: number; version: number; createdAt: string; firstFiscalYear: boolean };
-export const EF_PROJECT_NOTICE = 'PROJET NON VALIDÉ — préparé automatiquement par Sankofa One à partir de tes balances. À faire vérifier et viser par un professionnel habilité. Ce document n’est ni une liasse déposée ni un accusé de la DGI.';
+export const EF_PROJECT_NOTICE = 'PROJET NON VALIDÉ — préparé automatiquement par SANKOFA ONE à partir de tes balances. À faire vérifier et viser par un professionnel habilité. Ce document n’est ni une liasse déposée ni un accusé de la DGI.';
 const REGIME = { SMT: 'Système minimal de trésorerie (SMT)', NORMAL: 'Système normal' } as const;
 
 /** Montant affiché en FCFA entiers ; « n.d. » si non disponible (N-1 absent), « s.o. » pour un premier exercice. */
@@ -18,14 +18,14 @@ export function amountText(v: Amount, firstYear = false): string {
 
 export async function statementsPdf(s: Statements, m: ExportMeta): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`États financiers ${m.fiscalYear} — projet v${m.version}`); pdf.setAuthor('Sankofa One · Legalis Africa'); pdf.setCreator('Sankofa One — génération automatique');
+  pdf.setTitle(`États financiers ${m.fiscalYear} — projet v${m.version}`); pdf.setAuthor('SANKOFA ONE · Legalis Africa'); pdf.setCreator('SANKOFA ONE — génération automatique');
   const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const ok = new Map<string, boolean>();
   const clean = (t: string, f: PDFFont) => [...t.replace(/[\u00a0\u202f]/g, ' ')].map(ch => { if (!ok.has(ch)) { try { f.encodeText(ch); ok.set(ch, true); } catch { ok.set(ch, false); } } return ok.get(ch) ? ch : '?'; }).join('');
   const W = 841.89, H = 595.28, M = 36, INK = rgb(0.1, 0.1, 0.12), GREY = rgb(0.42, 0.42, 0.46), RED = rgb(0.62, 0.1, 0.1), LINE = rgb(0.82, 0.82, 0.86);
   let page!: PDFPage; let y = 0; let n = 0;
   const footer = (p: PDFPage) => {
-    p.drawText(clean(`Sankofa One · ${m.businessName} · exercice ${m.fiscalYear} · version ${m.version} du ${m.createdAt.slice(0, 10)} · règles ${s.generatorVersion} · grille : ${s.gridSource}`, font).slice(0, 190), { x: M, y: 18, size: 6.5, font, color: GREY });
+    p.drawText(clean(`SANKOFA ONE · ${m.businessName} · exercice ${m.fiscalYear} · version ${m.version} du ${m.createdAt.slice(0, 10)} · règles ${s.generatorVersion} · grille : ${s.gridSource}`, font).slice(0, 190), { x: M, y: 18, size: 6.5, font, color: GREY });
     p.drawText(String(++n), { x: W - M - 10, y: 18, size: 7, font, color: GREY });
   };
   const newPage = () => {

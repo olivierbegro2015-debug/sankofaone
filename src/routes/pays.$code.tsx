@@ -14,8 +14,8 @@ export const Route = createFileRoute('/pays/$code')({
     const c = COUNTRIES.find(x => x.code === loaderData?.code);
     // Written in the country's official language, like the page itself (Google and browser tab).
     const meta = c ? countryPageMeta(c.code, c.name) : null;
-    const title = meta ? meta.title : 'Pays introuvable — Sankofa One';
-    const description = meta ? meta.description : 'Pays non disponible sur Sankofa One.';
+    const title = meta ? meta.title : 'Pays introuvable — SANKOFA ONE';
+    const description = meta ? meta.description : 'Pays non disponible sur SANKOFA ONE.';
     return {
       meta: [
         { title }, { name: 'description', content: description }, { property: 'og:title', content: title }, { property: 'og:description', content: description }, { property: 'og:type', content: 'website' },

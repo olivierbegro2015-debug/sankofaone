@@ -10,9 +10,9 @@ import { ITF_WEIGHTS, PNRI_STEPS, computeItf, dailySurplus, unitMargin, splitPer
 
 export const Route = createFileRoute('/transition')({
   head: () => ({ meta: [
-    { title: 'Passer de l’informel au formel · Sankofa One Côte d’Ivoire' },
+    { title: 'Passer de l’informel au formel · SANKOFA ONE Côte d’Ivoire' },
     { name: 'description', content: 'Parcours en 9 étapes et indice de transition vers la formalité pour les entrepreneurs de Côte d’Ivoire.' },
-    { property: 'og:title', content: 'Transition vers le formel · Sankofa One Côte d’Ivoire' },
+    { property: 'og:title', content: 'Transition vers le formel · SANKOFA ONE Côte d’Ivoire' },
     { property: 'og:description', content: 'Neuf étapes pour préparer la transition de ton activité en Côte d’Ivoire, avec des indicateurs internes.' },
     { property: 'og:type', content: 'website' },
     { name: 'twitter:card', content: 'summary' },
@@ -104,7 +104,7 @@ function Transition() {
       <div className="pnri-choice" role="group" aria-label={L('Mon choix')}>
         <Link className="pnri-choice-card yes" to="/simulateur" search={{ country: 'CI', intention: 'exerce' }}>
           <strong>{L('Oui, je crée mon entreprise')}</strong>
-          <small>{L('Sankofa One prépare ton dossier avec toi. L’équipe le vérifie avant le dépôt.')}</small>
+          <small>{L('SANKOFA ONE prépare ton dossier avec toi. L’équipe le vérifie avant le dépôt.')}</small>
           <span>{L('Je commence')} <ArrowRight size={16} aria-hidden /></span>
         </Link>
         <Link className="pnri-choice-card no" to="/entreprenant">
@@ -176,7 +176,7 @@ function Transition() {
     <p><small>{L('Calcul indicatif : un tiers de ce qu’il te reste chaque mois. La banque décide seule.')}</small></p>
     </>,
     <>
-      <p className="pnri-lead">{L('Une fois en règle, tu gères tes factures, tes impôts et ton équipe dans Sankofa One.')}</p>
+      <p className="pnri-lead">{L('Une fois en règle, tu gères tes factures, tes impôts et ton équipe dans SANKOFA ONE.')}</p>
       <p><Link className="c5-btn" to="/simulateur" search={{ country: 'CI', intention: 'enregistree' }}>{L('J’ai déjà mon entreprise')}</Link> <Link className="c5-btn secondary" to="/offres">{L('Voir les offres')}</Link></p>
     </>,
   ];

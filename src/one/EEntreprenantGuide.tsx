@@ -1,4 +1,4 @@
-// Côte d'Ivoire: the entreprenant declares directly on e-Entreprenant. Sankofa One only sends there and answers questions.
+// Côte d'Ivoire: the entreprenant declares directly on e-Entreprenant. SANKOFA ONE only sends there and answers questions.
 import './entreprenantTerms';
 import { useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';

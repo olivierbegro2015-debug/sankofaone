@@ -4,8 +4,8 @@ import { COUNTRIES } from '@/one/countries';
 import { arrivalCountry, chosenCountry } from '@/one/countryChoice';
 import { getVisitorCountry } from '@/one/geo.functions';
 
-const TITLE = 'Sankofa One — Accueil de ton pays';
-const DESCRIPTION = 'Retrouve Sankofa One dans ton pays pour créer, gérer, sécuriser et développer ton entreprise.';
+const TITLE = 'SANKOFA ONE — Accueil de ton pays';
+const DESCRIPTION = 'Retrouve SANKOFA ONE dans ton pays pour créer, gérer, sécuriser et développer ton entreprise.';
 
 // Also covers editor previews and client navigation, which skip the HTTP middleware.
 const readArrivalCountry = createIsomorphicFn()

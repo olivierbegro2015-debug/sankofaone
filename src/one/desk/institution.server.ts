@@ -210,7 +210,7 @@ async function detail(ctx: DeskCtx, desk: AgencyDesk, m: Member, r: Row) {
     dossier: d ? { id: d.id, businessId: d.business_id, recordId: rec?.id ?? null, recordStatus: rec?.status ?? null, signedScanAt: d.signed_scan_recorded_at, claimedAt: d.claimed_at, handoverExpiresAt: d.claimed_at ? null : d.handover_expires_at, reviewNote: rec?.data?.reviewNote ?? null, reviewType: rec?.data?.reviewType ?? null } : null,
     charges: f.charges.map(c => ({ id: c.id, type: c.fee_type, label: FEE_LABELS[c.fee_type as keyof typeof FEE_LABELS] ?? c.fee_type, payer: c.payer, amount: c.amount, status: c.status, receiptReference: c.receipt_reference, settlementReference: c.settlement_reference, paidAt: c.paid_at, tariffVersion: c.tariff_version })),
     can: { holder, supervise, review: reviewer && rec?.status === 'IN_REVIEW', pay: deskCan(m.role, 'payment.record') && inMyScope(m, r), actions },
-    events: events.map(e => ({ id: e.id, action: e.action, from: e.from_status, to: e.to_status, note: e.note, by: e.actor_id ? people.names.get(e.actor_id) ?? 'Agent' : 'Sankofa One', createdAt: e.created_at })),
+    events: events.map(e => ({ id: e.id, action: e.action, from: e.from_status, to: e.to_status, note: e.note, by: e.actor_id ? people.names.get(e.actor_id) ?? 'Agent' : 'SANKOFA ONE', createdAt: e.created_at })),
   };
 }
 

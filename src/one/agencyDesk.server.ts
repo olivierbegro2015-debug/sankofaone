@@ -200,7 +200,7 @@ export async function agencyDeskApi(ctx: InstCtx, method: string, parts: string[
       if (roleErr) fail(400, 'INVALID_INPUT', roleErr);
       const { confirmedProfileByEmail } = await import('./profileLookup.server');
       const profile = await confirmedProfileByEmail(db as never, email) as Row | null;
-      if (!profile) fail(404, 'NOT_FOUND', 'Aucun compte Sankofa One avec cette adresse confirmée. L’agent doit d’abord s’inscrire et confirmer son e-mail.');
+      if (!profile) fail(404, 'NOT_FOUND', 'Aucun compte SANKOFA ONE avec cette adresse confirmée. L’agent doit d’abord s’inscrire et confirmer son e-mail.');
       if (profile.id === actor.id) fail(409, 'INVALID_STATE', 'Tu es déjà le responsable de ce guichet.');
       const blocked = await agentIneligible(ctx, profile.id);
       if (blocked) fail(409, 'INVALID_STATE', blocked);
@@ -212,7 +212,7 @@ export async function agencyDeskApi(ctx: InstCtx, method: string, parts: string[
         status: 'INVITED', active: false, role, unit_id: unit?.id ?? null, invited_at: at.toISOString(), invite_expires_at: new Date(at.getTime() + DESK_INVITE_DAYS * 86_400_000).toISOString(),
       }).select('id, name, email, invite_expires_at').single()) as Row;
       await event(row.id, 'INVITED');
-      await notifyUsers(db, [profile.id], { title: 'Invitation au guichet numérique', body: `${desk.organization} t’invite comme agent de son guichet. Ouvre Sankofa One pour accepter ou refuser.`, dedupeKey: `desk-invite:${row.id}` }).catch(() => []);
+      await notifyUsers(db, [profile.id], { title: 'Invitation au guichet numérique', body: `${desk.organization} t’invite comme agent de son guichet. Ouvre SANKOFA ONE pour accepter ou refuser.`, dedupeKey: `desk-invite:${row.id}` }).catch(() => []);
       return { id: row.id, name: row.name, email: row.email, status: 'INVITED', inviteExpiresAt: row.invite_expires_at };
     }
     if (method === 'POST' && parts[2] && parts[3] === 'role') {

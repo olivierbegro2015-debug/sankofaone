@@ -41,7 +41,7 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     // Entreprenant (OHADA, natural person): the five answers are re-qualified here; companies and other countries take another path.
     let entreprenant: { answers: ReturnType<typeof sanitizeAnswers>; result: ReturnType<typeof qualifyEntreprenant> } | null = null;
     if (legalForm === ENTREPRENANT_FORM) {
-      if (redirectOnlyEntreprenant(country)) fail(409, 'ENTREPRENANT_REDIRECT_ONLY', `Inscris-toi sur ${E_ENTREPRENANT.url} : Sankofa One ne prépare aucun dossier d’entreprenant en Côte d’Ivoire.`);
+      if (redirectOnlyEntreprenant(country)) fail(409, 'ENTREPRENANT_REDIRECT_ONLY', `Inscris-toi sur ${E_ENTREPRENANT.url} : SANKOFA ONE ne prépare aucun dossier d’entreprenant en Côte d’Ivoire.`);
       const answers = sanitizeAnswers(b.entreprenant);
       if (!answers) fail(409, 'QUALIFICATION_REQUIRED', 'Réponds d’abord aux 5 questions d’orientation.');
       if (answers.country !== country) fail(409, 'COUNTRY_MISMATCH', 'Le pays de ton orientation doit être celui de ton activité.');

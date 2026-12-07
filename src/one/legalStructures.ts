@@ -181,7 +181,7 @@ export type StructureView = {
   pieces: string[]; fees: string[]; sources: Source[]; notes: string[]; uncertainties: string[];
 };
 
-/** What Sankofa One shows for a structure in a country. Ivorian CEPICI checklists and tariffs are never shown elsewhere. */
+/** What SANKOFA ONE shows for a structure in a country. Ivorian CEPICI checklists and tariffs are never shown elsewhere. */
 export function structureView(code: StructureCode, country: string): StructureView | null {
   const c = country.toUpperCase();
   const desk = OHADA_DESKS[c];

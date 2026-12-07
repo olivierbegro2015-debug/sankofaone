@@ -35,16 +35,16 @@ Règles : tu donnes une information générale non opposable, jamais un avis jur
 // Ivorian fees (CEPICI, lease, import-export) are given to the model only for Côte d'Ivoire; other countries keep only Sankofa fees.
 const fcfa = (n: number) => `${n.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} FCFA`;
 const SANKOFA_PRICES = `Abonnements : TPE ${fcfa(PAYABLE.TPE.amount)}/mois, PME ${fcfa(PAYABLE.PME.amount)}/mois, grandes entreprises sur devis.`;
-const CI_FEES = `Tarifs à citer exactement : honoraires de formalisation sur Sankofa One ${fcfa(PAYABLE.FORMALISATION.amount)}, HORS frais réglementaires CEPICI. Frais CEPICI de base : EI 10 000 FCFA ; sociétés 15 000 FCFA (+25 000 FCFA si PV taxable) ; bail 2,5 % des loyers annuels (loyer mensuel × 12), obligatoire pour toute création, + timbres à 500 FCFA × 4 pages × 4 exemplaires ; l'enregistrement du bail a un minimum réglementaire de 25 000 FCFA (si 2,5 % des loyers annuels est inférieur, on applique 25 000 FCFA), timbres en plus ; code import-export 30 000 FCFA. ${SANKOFA_PRICES}`;
-const OTHER_FEES = `Tarifs Sankofa One à citer exactement : honoraires de formalisation ${fcfa(PAYABLE.FORMALISATION.amount)}, hors frais réglementaires locaux (à confirmer auprès de l’organisme du pays). ${SANKOFA_PRICES}`;
+const CI_FEES = `Tarifs à citer exactement : honoraires de formalisation sur SANKOFA ONE ${fcfa(PAYABLE.FORMALISATION.amount)}, HORS frais réglementaires CEPICI. Frais CEPICI de base : EI 10 000 FCFA ; sociétés 15 000 FCFA (+25 000 FCFA si PV taxable) ; bail 2,5 % des loyers annuels (loyer mensuel × 12), obligatoire pour toute création, + timbres à 500 FCFA × 4 pages × 4 exemplaires ; l'enregistrement du bail a un minimum réglementaire de 25 000 FCFA (si 2,5 % des loyers annuels est inférieur, on applique 25 000 FCFA), timbres en plus ; code import-export 30 000 FCFA. ${SANKOFA_PRICES}`;
+const OTHER_FEES = `Tarifs SANKOFA ONE à citer exactement : honoraires de formalisation ${fcfa(PAYABLE.FORMALISATION.amount)}, hors frais réglementaires locaux (à confirmer auprès de l’organisme du pays). ${SANKOFA_PRICES}`;
 /** Hors zone FCFA : la monnaie nationale n'est donnée qu'à parité fixe ; sinon le modèle ne convertit jamais lui-même. */
 export function sankofaCurrencyNote(code: string): string {
   const cur = COUNTRIES.find(c => c.code === code)?.currency;
   if (!cur || cur === 'XOF' || cur === 'XAF') return '';
   const conv = (n: number) => convertXof(n, cur);
   const f = conv(PAYABLE.FORMALISATION.amount);
-  if (f?.fixed) return ` Les tarifs Sankofa One sont fixés en FCFA ; à la parité fixe officielle, cela fait ${f.amount} ${cur} (formalisation), ${conv(PAYABLE.TPE.amount)!.amount} ${cur} (TPE/mois), ${conv(PAYABLE.PME.amount)!.amount} ${cur} (PME/mois).`;
-  return ` Les tarifs Sankofa One sont fixés en FCFA. Ne les convertis jamais toi-même en ${cur} : dis que l’équivalent en ${cur} affiché par l’application est indicatif (taux du jour publié).`;
+  if (f?.fixed) return ` Les tarifs SANKOFA ONE sont fixés en FCFA ; à la parité fixe officielle, cela fait ${f.amount} ${cur} (formalisation), ${conv(PAYABLE.TPE.amount)!.amount} ${cur} (TPE/mois), ${conv(PAYABLE.PME.amount)!.amount} ${cur} (PME/mois).`;
+  return ` Les tarifs SANKOFA ONE sont fixés en FCFA. Ne les convertis jamais toi-même en ${cur} : dis que l’équivalent en ${cur} affiché par l’application est indicatif (taux du jour publié).`;
 }
 /** Consigne système complète pour une langue et un pays (pays inconnu = Côte d'Ivoire, comme countryContext). */
 export function buildAssistantSystemPrompt(lang: string, country?: string, mode: 'text' | 'voice' = 'text') {
@@ -59,7 +59,7 @@ function countryContext(code?: string) {
   const who = persona(c.code);
   const id = `\nDans ce pays, tu t'appelles « ${who.name} » (${who.role}, tradition ${who.people}) ; présente-toi sous ce nom, jamais sous un autre, et parle de toi au masculin comme sur la page (« un guide », « o teu guia », « tu guía »). Attribut de ton personnage : ${who.instrument}.`;
   if (c.code === 'CI') return `${id}\nPays du client : Côte d'Ivoire. Le circuit CEPICI et les tarifs ci-dessus s'appliquent.`;
-  return `${id}\nPays du client : ${c.name} (monnaie ${c.currency}${c.ohada ? ', espace OHADA' : ''}). IMPORTANT : ne reproduis PAS le parcours ivoirien. Ne cite ni le CEPICI, ni les frais CEPICI, ni le bail ivoirien, ni le code import-export ivoirien. Organisme de création : ${n?.authority ?? 'à confirmer'}${n?.source ? ` (${n.source})` : ''}${n && !n.confirmed ? ' — encore à confirmer' : ''}. ${feesForPrompt(c.code)} Ne cite aucun autre montant officiel ; pour les pièces, renvoie à la liste de la page pays ou à l'organisme, sans inventer. Seuls les honoraires et abonnements Sankofa One restent valables.${sankofaCurrencyNote(c.code)}${nationalFormsForPrompt(c.code)}`;
+  return `${id}\nPays du client : ${c.name} (monnaie ${c.currency}${c.ohada ? ', espace OHADA' : ''}). IMPORTANT : ne reproduis PAS le parcours ivoirien. Ne cite ni le CEPICI, ni les frais CEPICI, ni le bail ivoirien, ni le code import-export ivoirien. Organisme de création : ${n?.authority ?? 'à confirmer'}${n?.source ? ` (${n.source})` : ''}${n && !n.confirmed ? ' — encore à confirmer' : ''}. ${feesForPrompt(c.code)} Ne cite aucun autre montant officiel ; pour les pièces, renvoie à la liste de la page pays ou à l'organisme, sans inventer. Seuls les honoraires et abonnements SANKOFA ONE restent valables.${sankofaCurrencyNote(c.code)}${nationalFormsForPrompt(c.code)}`;
 }
 
 /** Hors OHADA : uniquement les formes vérifiées du pays, jamais SARLU / SAS / SASU (Olivier, 20 nov. 2026). */

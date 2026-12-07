@@ -44,20 +44,20 @@ export function SiteFooter() {
   return <footer className="sf">
     <div className="sf-grid">
       <section><h3>{L('Contact')}</h3>
-        <p className="sf-note">{L('Équipe Sankofa One, joignable depuis tous les pays')}</p>
+        <p className="sf-note">{L('Équipe SANKOFA ONE, joignable depuis tous les pays')}</p>
         <a href={COMPANY.phoneHref}><Phone size={16} /><span>{L('Téléphone')}<br /><b>{COMPANY.phone}</b></span></a>
         <a href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /><span>{L('WhatsApp Business')}<br /><b>{COMPANY.whatsappNumber}</b></span></a>
         <a href={`mailto:${COMPANY.email}`}><Mail size={16} />{COMPANY.email}</a>
         <p>{L(COMPANY.seat)}</p>
       </section>
-      <section><h3>{L('Suis Sankofa One')}</h3>
+      <section><h3>{L('Suis SANKOFA ONE')}</h3>
         <div className="sf-social">{SOCIALS.map(s => <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label}>{s.id === 'linkedin' ? <Linkedin size={20} /> : <MessageCircle size={20} />}</a>)}</div>
       </section>
       <section><h3>{L('Newsletter')}</h3>
         <form onSubmit={submit} onFocus={touch} onPointerDown={touch}>
           <div className="sk-hp" aria-hidden="true"><label>Fax<input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label></div>
           <input type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@exemple.ci" aria-label={L('Adresse e-mail')} />
-          <label className="sf-consent"><input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />{L('J’accepte de recevoir les actualités de Sankofa One.')}</label>
+          <label className="sf-consent"><input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />{L('J’accepte de recevoir les actualités de SANKOFA ONE.')}</label>
           <button type="submit" disabled={busy}>{busy ? L('Un instant…') : L('S’inscrire')}</button>
         </form>
         {msg && <p role="status">{msg}</p>}

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { brandHref, publicNavHref, publicNav, signedInNav } from '@/one/v5/Shell';
 
-describe('logo Sankofa One', () => {
+describe('logo SANKOFA ONE', () => {
   it('opens the page of the client’s country', () => {
     expect(brandHref('NG')).toBe('/pays/ng');
     expect(brandHref('CI')).toBe('/pays/ci');

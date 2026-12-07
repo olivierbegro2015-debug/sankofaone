@@ -39,7 +39,7 @@ export function WhatsAppAlertsCard({ businessId }: { businessId: string }) {
     <div className="aux-section-title"><BellRing size={20} /><h3>{L('Alertes WhatsApp')}</h3></div>
     <p className="aux-small-copy">{L('Reçois sur WhatsApp les étapes importantes des modules que tu utilises. Tu choisis module par module ; tu peux écrire STOP à tout moment.')}</p>
     {!s ? <p className="aux-small-copy">{L('Chargement…')}</p> : <>
-      {!s.channel && <p className="aux-note">{L('Le canal WhatsApp Business de Sankofa One n’est pas encore activé : tes alertes restent dans ton espace en attendant, puis WhatsApp prendra le relais.')}</p>}
+      {!s.channel && <p className="aux-note">{L('Le canal WhatsApp Business de SANKOFA ONE n’est pas encore activé : tes alertes restent dans ton espace en attendant, puis WhatsApp prendra le relais.')}</p>}
       {blocked && <p className="aux-note">{blocked}</p>}
       {needsYes && <button type="button" className="aux-button aux-primary" disabled={busy} onClick={() => void agree()}>{L('Oui, je veux les alertes WhatsApp')}</button>}
       <ul className="aux-security-list">{s.modules.map(m => <li key={m.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', justifyContent: 'space-between' }}>

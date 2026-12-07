@@ -10,12 +10,12 @@ describe('documents to sign in the vault', () => {
     const list = documentsToSign([
       doc(FORM, '2026-11-14T10:00:00Z'),
       doc('Formulaire OSC — Statuts de constitution – Association — Création Y.pdf', '2026-11-14T10:00:00Z'),
-      doc('Acte Sankofa One — Décision de l’associé unique — Création X.pdf', '2026-11-14T10:00:00Z'),
+      doc('Acte SANKOFA ONE — Décision de l’associé unique — Création X.pdf', '2026-11-14T10:00:00Z'),
       doc('Dossier de formalisation — Création X.pdf', '2026-11-14T10:00:00Z'),
       doc('Formulaire officiel CEPICI — Liste des dirigeants — Création X.docx', '2026-11-14T10:00:00Z', { mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),
       doc('cni.pdf', '2026-11-14T10:00:00Z', { category: 'Identité' }),
     ]);
-    expect(list.map(d => d.name.split(' — ')[0])).toEqual(['Acte Sankofa One', 'Formulaire officiel CEPICI', 'Formulaire OSC']);
+    expect(list.map(d => d.name.split(' — ')[0])).toEqual(['Acte SANKOFA ONE', 'Formulaire officiel CEPICI', 'Formulaire OSC']);
   });
   it('drops a form once it is signed, and asks again for a newer version', () => {
     const signed = doc('Formulaire officiel CEPICI — Déclaration sur l’honneur — Création X — signé par Awa KONE.pdf', '2026-11-14T11:00:00Z', { category: 'Signés' });

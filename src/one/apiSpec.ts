@@ -1,4 +1,4 @@
-// Browser-safe description of the Sankofa One public API (shared by /developpeurs and /api/public/v1/openapi.json).
+// Browser-safe description of the SANKOFA ONE public API (shared by /developpeurs and /api/public/v1/openapi.json).
 import { API_BASE_PATH, API_SCOPES, API_VERSION, WEBHOOK_EVENTS, type ApiScope } from './apiAccess';
 
 export type Endpoint = { method: 'GET' | 'POST' | 'DELETE'; path: string; scope: ApiScope | null; grant: boolean; summary: string; body?: string };
@@ -35,9 +35,9 @@ export function openApiDocument(serverUrl: string) {
   }
   return {
     openapi: '3.1.0',
-    info: { title: 'Sankofa One API', version: API_VERSION, description: 'API des applications partenaires. Les données d’une entreprise ne sont lisibles qu’avec l’accord de son dirigeant. Aucune réponse ne constitue un acte officiel.' },
+    info: { title: 'SANKOFA ONE API', version: API_VERSION, description: 'API des applications partenaires. Les données d’une entreprise ne sont lisibles qu’avec l’accord de son dirigeant. Aucune réponse ne constitue un acte officiel.' },
     servers: [{ url: serverUrl + API_BASE_PATH }],
-    components: { securitySchemes: { apiKey: { type: 'http', scheme: 'bearer', description: `Clé sk1_… émise par l’équipe Sankofa One. Autorisations : ${API_SCOPES.map(s => s.id).join(', ')}.` } } },
+    components: { securitySchemes: { apiKey: { type: 'http', scheme: 'bearer', description: `Clé sk1_… émise par l’équipe SANKOFA ONE. Autorisations : ${API_SCOPES.map(s => s.id).join(', ')}.` } } },
     paths,
     'x-webhooks': { signature: 'X-Sankofa-Signature: v1=HMAC-SHA256(secret, "<X-Sankofa-Timestamp>.<corps brut>")', events: WEBHOOK_EVENTS.map(e => e.id) },
   };

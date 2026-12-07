@@ -16,9 +16,9 @@ import { L } from '@/one/appI18n';
 export const Route = createFileRoute('/lot/$token')({
   loader: ({ params }) => getBatchInvite({ data: { token: params.token } }).catch(() => ({ ok: false as const })),
   head: () => ({ meta: [
-    { title: 'Invitation partenaire — Sankofa One' },
-    { name: 'description', content: 'Ton partenaire t’accompagne pour formaliser ton activité avec Sankofa One.' },
-    { property: 'og:title', content: 'Invitation partenaire — Sankofa One' },
+    { title: 'Invitation partenaire — SANKOFA ONE' },
+    { name: 'description', content: 'Ton partenaire t’accompagne pour formaliser ton activité avec SANKOFA ONE.' },
+    { property: 'og:title', content: 'Invitation partenaire — SANKOFA ONE' },
     { property: 'og:description', content: 'Accepte l’accompagnement de ton partenaire et formalise ton activité.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
     { name: 'robots', content: 'noindex' },
@@ -46,7 +46,7 @@ function Invite() {
     finally { setBusy(false); }
   }
   return <PublicShell>
-    <C5Head eyebrow={L('Sankofa One · Invitation')} title={r.ok && r.firstName ? `${r.firstName}, ${L('ton partenaire t’accompagne')}` : L('Invitation')} />
+    <C5Head eyebrow={L('SANKOFA ONE · Invitation')} title={r.ok && r.firstName ? `${r.firstName}, ${L('ton partenaire t’accompagne')}` : L('Invitation')} />
     <section className="c5-panel pg-narrow" style={{ display: 'grid', gap: 12 }}>
       {!r.ok ? <p role="alert" className="pg-error">{L('Ce lien n’est pas valide ou a été annulé. Demande un nouveau lien à ton partenaire.')}</p>
       : r.expired ? <p role="alert" className="pg-error">{L('Ce lien a expiré. Demande un nouveau lien à ton partenaire.')}</p>

@@ -77,14 +77,14 @@ export function buildBusinessPlanDocx(b: PackBusiness, v: FundingValues, lang: F
   return buildDraftDocx({
     heading: 'BUSINESS PLAN', title: b.name,
     meta: [`${T.country} : ${b.countryName}`, `${T.legalForm} : ${b.legalForm || '—'}`, `${T.activity} : ${b.activity || '—'}`, `${T.preparedOn} ${today(lang)} · ${new Date().toISOString().slice(11, 16)} UTC · ${FUNDING_PACK_VERSION}`],
-    sections, closing: [T.disclaimer], footer: 'Sankofa One · Legalis Africa', articleWord: T.part,
+    sections, closing: [T.disclaimer], footer: 'SANKOFA ONE · Legalis Africa', articleWord: T.part,
     pageHeader: `${b.name} — Business plan`, pageFooter: T.disclaimer.split('. ')[0] + '.',
   });
 }
 
 async function newPdf(title: string) {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(pdfSafe(title)); pdf.setAuthor('Sankofa One · Legalis Africa'); pdf.setCreator(`Sankofa One — ${FUNDING_PACK_VERSION}`); pdf.setCreationDate(new Date());
+  pdf.setTitle(pdfSafe(title)); pdf.setAuthor('SANKOFA ONE · Legalis Africa'); pdf.setCreator(`SANKOFA ONE — ${FUNDING_PACK_VERSION}`); pdf.setCreationDate(new Date());
   return { pdf, font: await pdf.embedFont(StandardFonts.Helvetica), bold: await pdf.embedFont(StandardFonts.HelveticaBold) };
 }
 
@@ -110,7 +110,7 @@ export async function buildPitchDeck(b: PackBusiness, v: FundingValues, lang: Fu
     p.drawText(t(title), { x: 56, y: H - 82, size: 30, font: bold, color: INK });
     p.drawRectangle({ x: 56, y: H - 96, width: 64, height: 4, color: GOLD });
     p.drawText(t(`${b.name} · ${n}`), { x: 56, y: 24, size: 9, font, color: MUTED });
-    p.drawText(t('Sankofa One'), { x: W - 120, y: 24, size: 9, font: bold, color: GOLD });
+    p.drawText(t('SANKOFA ONE'), { x: W - 120, y: 24, size: 9, font: bold, color: GOLD });
     return p;
   };
   const textSlide = (title: string, blocks: [string, string][]) => {
@@ -167,7 +167,7 @@ export async function buildPitchDeck(b: PackBusiness, v: FundingValues, lang: Fu
 async function a4(title: string, kicker: string, heading: string, sub: string) {
   const { pdf, font, bold } = await newPdf(title);
   const W = 595, H = 842;
-  const page = () => { const p = pdf.addPage([W, H]); p.drawRectangle({ x: 0, y: H - 6, width: W, height: 6, color: GOLD }); p.drawText(t('Sankofa One'), { x: W - 100, y: 20, size: 8, font: bold, color: GOLD }); return p; };
+  const page = () => { const p = pdf.addPage([W, H]); p.drawRectangle({ x: 0, y: H - 6, width: W, height: 6, color: GOLD }); p.drawText(t('SANKOFA ONE'), { x: W - 100, y: 20, size: 8, font: bold, color: GOLD }); return p; };
   const first = page();
   first.drawRectangle({ x: 0, y: H - 150, width: W, height: 144, color: INK });
   first.drawText(t(kicker), { x: 40, y: H - 48, size: 10, font: bold, color: GOLD });

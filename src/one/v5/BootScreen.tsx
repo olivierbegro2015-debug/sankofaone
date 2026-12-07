@@ -15,9 +15,9 @@ const FRAME_CSS = `.c5-bootframe{min-height:100vh;display:grid;grid-template-row
 
 export function BootScreen({ country = 'CI' }: { country?: string | null | undefined }) {
   const code = country && /^[A-Z]{2}$/.test(country) ? country : 'CI';
-  return <div className="c5 c5-bootframe" role="status" aria-label="Sankofa One" aria-busy="true" style={countryTheme(code)}>
+  return <div className="c5 c5-bootframe" role="status" aria-label="SANKOFA ONE" aria-busy="true" style={countryTheme(code)}>
     <style dangerouslySetInnerHTML={{ __html: FRAME_CSS }} />
-    <header><img src={logo} srcSet={`${logo700} 700w, ${logo} 1146w`} sizes="240px" alt="Sankofa One, par Legalis Africa" width={1146} height={226} /></header>
+    <header><img src={logo} srcSet={`${logo700} 700w, ${logo} 1146w`} sizes="240px" alt="SANKOFA ONE, par Legalis Africa" width={1146} height={226} /></header>
     <div aria-hidden="true">
       <nav>{[0, 1, 2, 3, 4, 5].map(i => <span key={i} style={{ height: 38 }} />)}</nav>
       <main><span style={{ height: 220, borderRadius: 20 }} />{[0, 1].map(i => <span key={i} style={{ height: 110, borderRadius: 16 }} />)}</main>

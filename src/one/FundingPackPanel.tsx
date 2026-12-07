@@ -18,7 +18,7 @@ const download = (b64: string, type: string, name: string) => {
   const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 };
 
-/** Développer · Bankability: the owner answers once, Sankofa One lays out the business plan, pitch deck, teaser and one pager. */
+/** Développer · Bankability: the owner answers once, SANKOFA ONE lays out the business plan, pitch deck, teaser and one pager. */
 export function FundingPackPanel({ business, userId, onGenerated }: { business: Business; userId: string; onGenerated?: () => void }) {
   const currency = currencyLabel(countryPack(business.country)?.currency);
   const [values, setValues] = useState<FundingValues>({});
@@ -57,7 +57,7 @@ export function FundingPackPanel({ business, userId, onGenerated }: { business: 
 
   if (!loaded) return null;
   return <section className="c5-panel fp-panel" aria-label={L('Mes documents de financement')}>
-    <div className="c5-panel-head"><div><h2 className="c5-panel-title"><Presentation size={18} /> {L('Mes documents de financement')}</h2><p className="c5-sub">{L('Réponds une seule fois : Sankofa One prépare ton business plan, ton pitch deck, ton teaser et ton one pager.')}</p><p className="c5-sub">{L(draft.kept ? 'Tes réponses sont gardées chiffrées sur cet appareil.' : 'Tes réponses ne sont pas gardées sur cet appareil. Ouvre ton coffre hors connexion pour les garder chiffrées.')}</p></div></div>
+    <div className="c5-panel-head"><div><h2 className="c5-panel-title"><Presentation size={18} /> {L('Mes documents de financement')}</h2><p className="c5-sub">{L('Réponds une seule fois : SANKOFA ONE prépare ton business plan, ton pitch deck, ton teaser et ton one pager.')}</p><p className="c5-sub">{L(draft.kept ? 'Tes réponses sont gardées chiffrées sur cet appareil.' : 'Tes réponses ne sont pas gardées sur cet appareil. Ouvre ton coffre hors connexion pour les garder chiffrées.')}</p></div></div>
     <div className="fp-docs">{FUNDING_DOCS.map(d => <label key={d.id} className={`fp-doc ${docs.includes(d.id) ? 'on' : ''}`}><input type="checkbox" checked={docs.includes(d.id)} onChange={() => toggle(d.id)} /><span><b>{d.label}</b><small>{L(d.text)}</small><em>{d.formats}</em></span></label>)}</div>
     <GuidedFields onReady={setReady}>
       {FUNDING_FIELDS.map(f => <label key={f.key} className="c5-field"><span>{L(f.label)}{f.kind === 'number' ? ` (${currency})` : ''}{f.required && <b aria-hidden> *</b>}</span>

@@ -96,18 +96,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       // Google Search Console ownership (www.sankofaone.com, Olivier BEGRO account).
       { name: "google-site-verification", content: "-YWf8HMcTO3ptP4FEPiCeh9Bkr0wv4tKZYHcY-4GQjc" },
-      { title: "Sankofa One" },
-      { name: "description", content: "Sankofa One par Legalis Africa" },
+      { title: "SANKOFA ONE" },
+      { name: "description", content: "SANKOFA ONE par Legalis Africa" },
       
-      { property: "og:title", content: "Sankofa One" },
-      { property: "og:description", content: "Sankofa One par Legalis Africa" },
+      { property: "og:title", content: "SANKOFA ONE" },
+      { property: "og:description", content: "SANKOFA ONE par Legalis Africa" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#0f1d3d" },
       // Installed from the iPhone home screen: opens full screen with its own name, like the Android app.
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "Sankofa One" },
+      { name: "apple-mobile-web-app-title", content: "SANKOFA ONE" },
       
     ],
     links: [

@@ -6,12 +6,12 @@ import { officialLang, languageName } from './simulator';
 import { fixedLang, localizeFixed } from './djeliMessages';
 
 export async function answerWhatsAppDjeli(db: SupabaseClient<any>, userId: string | null, country: string, question: string, messageId: string, history: { role: 'user' | 'assistant'; content: string }[] = [], selectedLang?: string): Promise<string> {
-  if (!userId) return 'Pour poser ta question à Djeli, lie ce numéro à ton compte : Sankofa One › Paramètres › WhatsApp, puis envoie LIER suivi du code. Tes quotas restent les mêmes sur le site et ici.';
+  if (!userId) return 'Pour poser ta question à Djeli, lie ce numéro à ton compte : SANKOFA ONE › Paramètres › WhatsApp, puis envoie LIER suivi du code. Tes quotas restent les mêmes sur le site et ici.';
   const lang = fixedLang(selectedLang ?? officialLang(country), 'fr');
   const { aiAllowed } = await import('./aiAvailability.server');
   if (!aiAllowed('assistant')) return `${localizeFixed('Djeli est momentanément indisponible. Réessaie dans quelques minutes, ou écris ASSISTANCE pour parler à un conseiller.', lang)}\nMENU · ASSISTANCE`;
   const { deskOnlyAccount } = await import('./agencyDesk.server');
-  if (await deskOnlyAccount(db, userId)) return localizeFixed('Ouvre ton guichet dans Sankofa One pour continuer.', lang);
+  if (await deskOnlyAccount(db, userId)) return localizeFixed('Ouvre ton guichet dans SANKOFA ONE pour continuer.', lang);
   const { guardAi } = await import('./aiBudget.server');
   const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
   try {

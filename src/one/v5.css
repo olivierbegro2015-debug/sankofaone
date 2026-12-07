@@ -1,4 +1,4 @@
-/* Sankofa One V5 interface layer (model "Cahier de charges V3.1"): navy bars, white cards,
+/* SANKOFA ONE V5 interface layer (model "Cahier de charges V3.1"): navy bars, white cards,
    orange-gold actions, warm light background. Imported after noir.css; uses tokens only. */
 :root {
   --v5-navy: oklch(0.23 0.05 262);

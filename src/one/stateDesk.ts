@@ -1,5 +1,5 @@
 // Espace des agents de l'État (guichet numérique) — règles pures, partagées par le moteur, l'écran et les tests.
-// Sankofa One reçoit, prépare et transmet ; seule l'administration valide et délivre. La validation finale est faite
+// SANKOFA ONE reçoit, prépare et transmet ; seule l'administration valide et délivre. La validation finale est faite
 // par un validateur de l'administration, différent de l'agent qui a instruit le dossier (quatre yeux).
 
 export const FILING_STATUSES = ['RECEIVED', 'IN_PROGRESS', 'NEEDS_INFO', 'PROPOSED', 'VALIDATED', 'REJECTED'] as const;
@@ -12,7 +12,7 @@ export const FILING_LABEL: Record<FilingStatus, string> = {
 /** Rôles dans l'espace : agent (instruit), validateur (décide et délivre), équipe Sankofa (renvoie seulement les compléments). */
 export type DeskRole = 'AGENT' | 'VALIDATOR' | 'STAFF';
 export const AGENT_ROLES = ['AGENT', 'VALIDATOR'] as const;
-export const ROLE_LABEL: Record<DeskRole, string> = { AGENT: 'Agent', VALIDATOR: 'Validateur', STAFF: 'Équipe Sankofa One' };
+export const ROLE_LABEL: Record<DeskRole, string> = { AGENT: 'Agent', VALIDATOR: 'Validateur', STAFF: 'Équipe SANKOFA ONE' };
 
 export type FilingAction = 'TAKE' | 'REQUEST_INFO' | 'PROPOSE' | 'VALIDATE' | 'REJECT' | 'RESUBMIT';
 const FROM: Record<FilingAction, readonly FilingStatus[]> = {
@@ -67,7 +67,7 @@ export function filingActionError(i: ActionInput): string | null {
 /** Numéro court du dossier au guichet, lisible au téléphone. */
 export const filingReference = (id: string) => `GN-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
 
-export const STATE_DESK_NOTICE = 'Sankofa One reçoit et prépare les dossiers. Seule l’administration valide et délivre les documents officiels.';
+export const STATE_DESK_NOTICE = 'SANKOFA ONE reçoit et prépare les dossiers. Seule l’administration valide et délivre les documents officiels.';
 
 export type FilingLite = { status: FilingStatus };
 export function deskCounts(filings: FilingLite[]): Record<FilingStatus, number> {

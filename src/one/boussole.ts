@@ -93,16 +93,16 @@ const RULES: Record<string, Omit<Rule, 'id'>> = {
   'ENT-CI': { kind: 'LAW', text: 'En Côte d’Ivoire, la déclaration d’entreprenant est gratuite auprès de Côte d’Ivoire PME, sur pde.ci.', source: 'Décret n° 2017-409 du 21 juin 2017, art. 3 et 4', sourceDate: '2017-06-21' },
   'RCCM-OHADA': { kind: 'LAW', text: 'Une société existe officiellement à partir de son inscription au registre du commerce (RCCM).', source: 'Acte uniforme OHADA sur les sociétés commerciales (AUSCGIE révisé), art. 98', sourceDate: '2014-01-30' },
   'FORMS-OHADA': { kind: 'LAW', text: 'À plusieurs, la SARL ou la SAS limite l’engagement de chacun à ses apports.', source: 'AUSCGIE révisé, art. 309 (SARL) et 853-1 (SAS)', sourceDate: '2014-01-30' },
-  'NATIONAL': { kind: 'OFFICIAL', text: 'Dans ce pays, la création suit le droit national et passe par l’organisme officiel du pays.', source: 'Droit national du pays — fiche pays Sankofa One', sourceDate: CAPABILITY_VERSION },
+  'NATIONAL': { kind: 'OFFICIAL', text: 'Dans ce pays, la création suit le droit national et passe par l’organisme officiel du pays.', source: 'Droit national du pays — fiche pays SANKOFA ONE', sourceDate: CAPABILITY_VERSION },
   'CEPICI-FEES': { kind: 'OFFICIAL', text: 'Frais officiels de base du CEPICI : 10 000 FCFA pour une entreprise individuelle, 15 000 FCFA pour une société.', source: 'Fiches tarifaires du CEPICI', sourceDate: '2026-10-29' },
-  'LEASE-CI': { kind: 'OFFICIAL', text: 'Le bail du local est obligatoire : son enregistrement coûte 2,5 % des loyers d’une année, au moins 25 000 FCFA, plus les timbres.', source: 'Barème d’enregistrement des baux en Côte d’Ivoire appliqué par Sankofa One', sourceDate: '2026-11-08' },
+  'LEASE-CI': { kind: 'OFFICIAL', text: 'Le bail du local est obligatoire : son enregistrement coûte 2,5 % des loyers d’une année, au moins 25 000 FCFA, plus les timbres.', source: 'Barème d’enregistrement des baux en Côte d’Ivoire appliqué par SANKOFA ONE', sourceDate: '2026-11-08' },
   'TAX-CI': { kind: 'OFFICIAL', text: 'Les déclarations et paiements d’impôts se font sur e-Impôts, le site de la Direction générale des impôts.', source: 'Direction générale des impôts de Côte d’Ivoire (e-impots.gouv.ci)', sourceDate: '2026-11-15' },
   'NATIONAL-FEES': { kind: 'OFFICIAL', text: 'Frais officiels publiés par l’organisme de création du pays, repris tels quels ; ils peuvent changer et sont confirmés au dépôt.', source: 'Barème officiel de l’organisme du pays (lien sur la page du pays)', sourceDate: NATIONAL_FEES_CHECKED_ON },
-  'PRICES': { kind: 'SANKOFA', text: 'Création : 20 000 FCFA hors frais officiels. Abonnement TPE : 5 000 FCFA par mois. PME : 15 000 FCFA par mois.', source: 'Tarifs Sankofa One', sourceDate: '2026-11-15' },
-  'MODULES': { kind: 'SANKOFA', text: 'Les outils Gérer, Sécuriser et Développer s’ouvrent après la preuve officielle de création et un abonnement adapté.', source: 'Conditions d’accès Sankofa One', sourceDate: '2026-11-15' },
-  'EXPERT-BOOKING': { kind: 'SANKOFA', text: 'Réserver un professionnel par Sankofa One demande un abonnement ; les frais de réservation sont de 10 % de ses honoraires.', source: 'Conditions des rendez-vous Sankofa One', sourceDate: '2026-11-15' },
-  'PRUDENCE': { kind: 'SANKOFA', text: 'Activité soumise à autorisation, résidence hors du pays, litige ou dette, plusieurs pays : un professionnel doit vérifier ta situation.', source: 'Règle de prudence Sankofa One (ce n’est pas un avis juridique)', sourceDate: '2026-11-15' },
-  'LATE': { kind: 'SANKOFA', text: 'Une déclaration en retard peut coûter des pénalités : mieux vaut régulariser vite avec un comptable.', source: 'Règle de prudence Sankofa One (ce n’est pas un avis juridique)', sourceDate: '2026-11-15' },
+  'PRICES': { kind: 'SANKOFA', text: 'Création : 20 000 FCFA hors frais officiels. Abonnement TPE : 5 000 FCFA par mois. PME : 15 000 FCFA par mois.', source: 'Tarifs SANKOFA ONE', sourceDate: '2026-11-15' },
+  'MODULES': { kind: 'SANKOFA', text: 'Les outils Gérer, Sécuriser et Développer s’ouvrent après la preuve officielle de création et un abonnement adapté.', source: 'Conditions d’accès SANKOFA ONE', sourceDate: '2026-11-15' },
+  'EXPERT-BOOKING': { kind: 'SANKOFA', text: 'Réserver un professionnel par SANKOFA ONE demande un abonnement ; les frais de réservation sont de 10 % de ses honoraires.', source: 'Conditions des rendez-vous SANKOFA ONE', sourceDate: '2026-11-15' },
+  'PRUDENCE': { kind: 'SANKOFA', text: 'Activité soumise à autorisation, résidence hors du pays, litige ou dette, plusieurs pays : un professionnel doit vérifier ta situation.', source: 'Règle de prudence SANKOFA ONE (ce n’est pas un avis juridique)', sourceDate: '2026-11-15' },
+  'LATE': { kind: 'SANKOFA', text: 'Une déclaration en retard peut coûter des pénalités : mieux vaut régulariser vite avec un comptable.', source: 'Règle de prudence SANKOFA ONE (ce n’est pas un avis juridique)', sourceDate: '2026-11-15' },
 };
 export const rule = (id: string): Rule => ({ id, ...RULES[id]! });
 export const ALL_RULE_IDS = Object.keys(RULES);
@@ -147,7 +147,7 @@ function nationalCosts(country: string, team: Team | undefined): Cost[] {
 }
 
 function creationCosts(country: string, team: Team | undefined): Cost[] {
-  const sankofa: Cost = { label: 'Honoraires Sankofa One', kind: 'SANKOFA', xof: team === 'MANY' ? formalizationFee('SARL') : SANKOFA_FORMALIZATION_FEE };
+  const sankofa: Cost = { label: 'Honoraires SANKOFA ONE', kind: 'SANKOFA', xof: team === 'MANY' ? formalizationFee('SARL') : SANKOFA_FORMALIZATION_FEE };
   if (country !== 'CI') return [sankofa, ...nationalCosts(country, team)];
   const lease = leaseFees(0);
   return [sankofa,
@@ -165,7 +165,7 @@ function diy(country: string, team?: Team): Orientation {
 
 function expert(reasons: string[]): Orientation {
   return { id: 'expert', title: 'Parler d’abord à un professionnel', why: reasons[0] ?? 'Ta situation demande un avis personnalisé.',
-    conditions: ['Tu peux contacter les professionnels de l’annuaire directement.', 'Pour réserver par Sankofa One : abonnement TPE ou PME, et 10 % de frais de réservation.'],
+    conditions: ['Tu peux contacter les professionnels de l’annuaire directement.', 'Pour réserver par SANKOFA ONE : abonnement TPE ou PME, et 10 % de frais de réservation.'],
     costs: [{ label: 'Honoraires fixés par le professionnel', kind: 'QUOTE', xof: null }], target: 'experts', rules: ['PRUDENCE', 'EXPERT-BOOKING'] };
 }
 
@@ -190,15 +190,15 @@ export function boussole(a: BoussoleAnswers, countryCode: string): BoussoleResul
   let list: Orientation[] = [];
 
   if (s === 'INFORMAL' || s === 'CREATING') {
-    const create: Orientation = { id: 'create', title: 'Créer ton entreprise avec Sankofa One', why: a.team === 'MANY' ? 'À plusieurs, une société protège chaque associé ; Sankofa One prépare tout le dossier.' : 'Sankofa One prépare ton dossier et le dépose pour toi.',
+    const create: Orientation = { id: 'create', title: 'Créer ton entreprise avec SANKOFA ONE', why: a.team === 'MANY' ? 'À plusieurs, une société protège chaque associé ; SANKOFA ONE prépare tout le dossier.' : 'SANKOFA ONE prépare ton dossier et le dépose pour toi.',
       conditions: ['Ta pièce d’identité (CNI ou passeport) suffit pour commencer.', ...(tier === 'INFORMATION' ? ['La liste officielle des pièces de ce pays est encore à compléter : un juriste vérifie ton dossier.'] : [])],
       costs: creationCosts(country, a.team), target: 'simulator', rules: [ohada ? (a.team === 'MANY' ? 'FORMS-OHADA' : 'RCCM-OHADA') : 'NATIONAL', ...(ci ? ['CEPICI-FEES', 'LEASE-CI'] : nationalCosts(country, a.team)[0]?.local ? ['NATIONAL-FEES'] : []), 'PRICES'] };
     if (a.stage === 'STARTED') {
-      list = [{ id: 'resume', title: 'Reprendre ton dossier sur Sankofa One', why: 'Ton dossier garde tout ce que tu as déjà rempli.', conditions: ['Si ton dossier a été commencé sur Sankofa One.'], costs: [FREE('Aucun frais en plus')], target: 'resume', rules: [] },
+      list = [{ id: 'resume', title: 'Reprendre ton dossier sur SANKOFA ONE', why: 'Ton dossier garde tout ce que tu as déjà rempli.', conditions: ['Si ton dossier a été commencé sur SANKOFA ONE.'], costs: [FREE('Aucun frais en plus')], target: 'resume', rules: [] },
         { ...diy(country, a.team), id: 'follow', title: 'Suivre ton dossier au guichet officiel', why: 'Si tu as commencé au guichet, suis ton dossier directement là-bas.' }, djeli];
     } else if (a.team === 'ONE' && ohada) {
       const ent: Orientation = { id: 'entreprenant', title: 'Te déclarer entreprenant', why: ci ? 'C’est gratuit et rapide sur pde.ci : tu reçois ta carte d’entreprenant.' : 'C’est la façon la plus simple et gratuite de travailler en règle quand on est seul.',
-        conditions: ['Tu travailles seul(e), en ton nom.', 'Ton chiffre d’affaires reste sous le plafond fixé par ton pays.', ...(ci ? ['Tu fais la déclaration toi-même sur pde.ci ; Sankofa One ne prépare pas ce dossier.'] : [])],
+        conditions: ['Tu travailles seul(e), en ton nom.', 'Ton chiffre d’affaires reste sous le plafond fixé par ton pays.', ...(ci ? ['Tu fais la déclaration toi-même sur pde.ci ; SANKOFA ONE ne prépare pas ce dossier.'] : [])],
         costs: [FREE('Déclaration gratuite')], target: 'entreprenant', rules: ['ENT-OHADA', ...(ci ? ['ENT-CI'] : [])] };
       list = [ent, create, diy(country, a.team)];
     } else {
@@ -224,7 +224,7 @@ export function boussole(a: BoussoleAnswers, countryCode: string): BoussoleResul
   return { situation: s, country, orientations, professional, rules: ruleIds.map(rule), version: BOUSSOLE_VERSION, sourcesChecked: BOUSSOLE_SOURCES_CHECKED, status: 'ORIENTATION_NON_OPPOSABLE' };
 }
 
-/** Lowest known Sankofa One amount of an orientation (0 when nothing is paid to Sankofa One). */
+/** Lowest known SANKOFA ONE amount of an orientation (0 when nothing is paid to SANKOFA ONE). */
 export const sankofaCost = (o: Orientation) => o.costs.filter(c => c.kind === 'SANKOFA').reduce((n, c) => n + (c.xof ?? 0), 0);
 
 /** F08-06: a summary for a partner exists only after the person's explicit consent. Contains no identity data. */

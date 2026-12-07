@@ -69,7 +69,7 @@ export function FirstBusiness({ onCreated }: { onCreated: (id: string) => Promis
     <div className="c5-actions"><button type="button" className="c5-btn secondary small" onClick={() => { setGuide(false); if (legalForm === ENTREPRENANT_FORM) setLegalForm('EI'); }}>{L('Choisir une autre forme')}</button></div>
   </>;
 
-  const redirectView = redirectOnly && <><C5Head eyebrow={L('Formaliser mon activité')} title={L('Le statut d’entreprenant te convient-il ?')} sub={L('Tu te déclares toi-même, gratuitement, sur e-Entreprenant. Sankofa One t’y emmène et répond à tes questions.')} />
+  const redirectView = redirectOnly && <><C5Head eyebrow={L('Formaliser mon activité')} title={L('Le statut d’entreprenant te convient-il ?')} sub={L('Tu te déclares toi-même, gratuitement, sur e-Entreprenant. SANKOFA ONE t’y emmène et répond à tes questions.')} />
     <EEntreprenantGuide onOtherForm={() => { clearOrientation(); setOrientation(null); setLegalForm('EI'); }} /></>;
 
   return <section className="one-journey c5-journey">{orientationView}{redirectView}<div hidden={Boolean(needsOrientation || redirectOnly)}><C5Head eyebrow={L("Dossier express · 1/4")} title={L(registered ? 'Ajoute ton entreprise' : 'Parlons de ton activité')} sub={L("Quelques informations suffisent pour commencer. Ton profil est enregistré quand tu confirmes.")} /><DossierSteps current={0} /><form className="c5-panel" onSubmit={async e => {

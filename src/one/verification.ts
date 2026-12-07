@@ -17,7 +17,7 @@ export const isSha256 = (s: unknown): s is string => typeof s === 'string' && /^
 
 /** Plain-language verdict of a file check. */
 export const MATCH_TEXT: Record<FileMatch, string> = {
-  exact: 'Document authentique : ce fichier est identique, octet par octet, au document signé enregistré sur Sankofa One.',
+  exact: 'Document authentique : ce fichier est identique, octet par octet, au document signé enregistré sur SANKOFA ONE.',
   later: 'Document authentique : ce fichier est une version signée plus récente du même document (une signature a été ajoutée après celle-ci).',
   none: 'Attention : ce fichier ne correspond pas au document signé. Il a pu être modifié, ou ce n’est pas le bon fichier.',
 };

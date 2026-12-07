@@ -853,11 +853,11 @@ addTranslations({
 "API para parceiros",
 "API para socios",
 "API الشركاء"],
-"Branche l’application de ton cabinet sur Sankofa One : lire l’état des démarches de tes clients (avec leur accord), recevoir des alertes signées, envoyer des prospects ou des dossiers à préparer. Aucun dépôt officiel n’est jamais déclenché par l’API.": [
-"Connect your firm’s app to Sankofa One: check the status of your clients’ procedures (with their consent), receive signed alerts, send leads or files to be prepared. No official filing is ever triggered by the API.",
-"Liga a aplicação do teu escritório ao Sankofa One: consultar o estado dos procedimentos dos teus clientes (com o seu consentimento), receber alertas assinados, enviar potenciais clientes ou processos a preparar. A API nunca desencadeia qualquer apresentação oficial.",
-"Conecta la aplicación de tu despacho a Sankofa One: consultar el estado de los trámites de tus clientes (con su consentimiento), recibir alertas firmadas, enviar posibles clientes o expedientes para preparar. La API nunca inicia ninguna presentación oficial.",
-"اربط تطبيق مكتبك بـ Sankofa One: اطّلع على حالة إجراءات عملائك (بموافقتهم)، وتلقَّ إشعارات موقّعة، وأرسل بيانات عملاء محتملين أو ملفات للتحضير. لا تؤدي API أبدًا إلى تنفيذ أي إيداع رسمي."],
+"Branche l’application de ton cabinet sur SANKOFA ONE : lire l’état des démarches de tes clients (avec leur accord), recevoir des alertes signées, envoyer des prospects ou des dossiers à préparer. Aucun dépôt officiel n’est jamais déclenché par l’API.": [
+"Connect your firm’s app to SANKOFA ONE: check the status of your clients’ procedures (with their consent), receive signed alerts, send leads or files to be prepared. No official filing is ever triggered by the API.",
+"Liga a aplicação do teu escritório ao SANKOFA ONE: consultar o estado dos procedimentos dos teus clientes (com o seu consentimento), receber alertas assinados, enviar potenciais clientes ou processos a preparar. A API nunca desencadeia qualquer apresentação oficial.",
+"Conecta la aplicación de tu despacho a SANKOFA ONE: consultar el estado de los trámites de tus clientes (con su consentimiento), recibir alertas firmadas, enviar posibles clientes o expedientes para preparar. La API nunca inicia ninguna presentación oficial.",
+"اربط تطبيق مكتبك بـ SANKOFA ONE: اطّلع على حالة إجراءات عملائك (بموافقتهم)، وتلقَّ إشعارات موقّعة، وأرسل بيانات عملاء محتملين أو ملفات للتحضير. لا تؤدي API أبدًا إلى تنفيذ أي إيداع رسمي."],
 "Documentation": [
 "Documentation",
 "Documentação",
@@ -1148,11 +1148,11 @@ addTranslations({
 "Recebe no WhatsApp as etapas importantes dos módulos que utilizas. Escolhes módulo a módulo; podes escrever STOP a qualquer momento.",
 "Recibe en WhatsApp las novedades importantes de los módulos que utilizas. Tú eliges módulo por módulo; puedes escribir STOP en cualquier momento.",
 "تلقَّ عبر WhatsApp أهم مراحل الوحدات التي تستخدمها. اختر لكل وحدة على حدة؛ ويمكنك كتابة STOP في أي وقت."],
-"Le canal WhatsApp Business de Sankofa One n’est pas encore activé : tes alertes restent dans ton espace en attendant, puis WhatsApp prendra le relais.": [
-"Sankofa One’s WhatsApp Business channel isn’t active yet: your alerts will stay in your account for now, then WhatsApp will take over.",
-"O canal WhatsApp Business da Sankofa One ainda não está ativado: entretanto, os teus alertas ficam na tua área e, depois, passarão a ser enviados pelo WhatsApp.",
-"El canal de WhatsApp Business de Sankofa One aún no está activado: mientras tanto, tus alertas permanecen en tu espacio; después, pasarás a recibirlas por WhatsApp.",
-"قناة WhatsApp Business الخاصة بـ Sankofa One لم تُفعَّل بعد: ستبقى تنبيهاتك في مساحتك إلى حين تفعيلها، ثم ستصلك عبر WhatsApp."],
+"Le canal WhatsApp Business de SANKOFA ONE n’est pas encore activé : tes alertes restent dans ton espace en attendant, puis WhatsApp prendra le relais.": [
+"SANKOFA ONE’s WhatsApp Business channel isn’t active yet: your alerts will stay in your account for now, then WhatsApp will take over.",
+"O canal WhatsApp Business da SANKOFA ONE ainda não está ativado: entretanto, os teus alertas ficam na tua área e, depois, passarão a ser enviados pelo WhatsApp.",
+"El canal de WhatsApp Business de SANKOFA ONE aún no está activado: mientras tanto, tus alertas permanecen en tu espacio; después, pasarás a recibirlas por WhatsApp.",
+"قناة WhatsApp Business الخاصة بـ SANKOFA ONE لم تُفعَّل بعد: ستبقى تنبيهاتك في مساحتك إلى حين تفعيلها، ثم ستصلك عبر WhatsApp."],
 "Module pas encore utilisé pour cette entreprise.": [
 "Module not yet used for this company.",
 "Módulo ainda não utilizado para esta empresa.",
@@ -1538,16 +1538,16 @@ addTranslations({
 "Potenciais clientes e processos enviados por uma aplicação parceira",
 "Clientes potenciales y expedientes enviados por una aplicación asociada",
 "العملاء المحتملون والملفات المرسلة من تطبيق شريك"],
-"Te proposer de continuer avec Sankofa One : rien n’entre dans ton compte sans ton accord": [
-"Offer you the option to continue with Sankofa One: nothing enters your account without your agreement",
-"Propor-te continuar com Sankofa One: nada entra na tua conta sem o teu acordo",
-"Proponerte continuar con Sankofa One: nada entra en tu cuenta sin tu consentimiento",
-"اقتراح المتابعة مع Sankofa One: لا يُضاف شيء إلى حسابك دون موافقتك"],
-"Ton consentement, recueilli par l’application puis confirmé par toi dans Sankofa One": [
-"Your consent, collected by the app and then confirmed by you in Sankofa One",
-"O teu consentimento, recolhido pela aplicação e depois confirmado por ti em Sankofa One",
-"Tu consentimiento, recogido por la aplicación y luego confirmado por ti en Sankofa One",
-"موافقتك التي يجمعها التطبيق ثم تؤكدها بنفسك في Sankofa One"],
+"Te proposer de continuer avec SANKOFA ONE : rien n’entre dans ton compte sans ton accord": [
+"Offer you the option to continue with SANKOFA ONE: nothing enters your account without your agreement",
+"Propor-te continuar com SANKOFA ONE: nada entra na tua conta sem o teu acordo",
+"Proponerte continuar con SANKOFA ONE: nada entra en tu cuenta sin tu consentimiento",
+"اقتراح المتابعة مع SANKOFA ONE: لا يُضاف شيء إلى حسابك دون موافقتك"],
+"Ton consentement, recueilli par l’application puis confirmé par toi dans SANKOFA ONE": [
+"Your consent, collected by the app and then confirmed by you in SANKOFA ONE",
+"O teu consentimento, recolhido pela aplicação e depois confirmado por ti em SANKOFA ONE",
+"Tu consentimiento, recogido por la aplicación y luego confirmado por ti en SANKOFA ONE",
+"موافقتك التي يجمعها التطبيق ثم تؤكدها بنفسك في SANKOFA ONE"],
 "Effacés dès ton acceptation (copiés dans ton compte), ton refus, le retrait par l’application ou au bout de 30 jours sans réponse ; seul un journal sans données personnelles est conservé": [
 "Deleted when you accept (copied to your account), decline, when the app withdraws them, or after 30 days without a response; only a log containing no personal data is kept",
 "Apagados assim que aceitares (copiados para a tua conta), recusares, a aplicação os retirar ou após 30 dias sem resposta; apenas é conservado um registo sem dados pessoais",

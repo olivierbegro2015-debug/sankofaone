@@ -78,13 +78,13 @@ function WhatsAppCode({ operation, phone, country, label, onDone }: { operation:
 /** Shown after sign-in when the account uses the WhatsApp code and this session has not confirmed it. */
 export function WhatsAppGate({ phone, onDone, onLogout }: { phone: string; onDone: () => void; onLogout: () => void }) {
   return <div className="c5 c5-boot c5-sms-gate" role="main">
-    <img src={logo} alt="Sankofa One" width={1146} height={226} />
+    <img src={logo} alt="SANKOFA ONE" width={1146} height={226} />
     <section className="c5-panel">
       <p className="c5-eyebrow"><MessageCircle size={14} /> {L('Deuxième étape de connexion')}</p>
       <h1 className="c5-panel-title">{L('Confirme que c’est bien toi')}</h1>
       <p className="c5-sub">{L('Nous envoyons un code à 6 chiffres sur WhatsApp au')} {phone}.</p>
       <WhatsAppCode operation="signin" onDone={onDone} label={L('Recevoir mon code sur WhatsApp')} />
-      <p className="c5-note">{L('Sankofa One ne te demandera jamais ce code par téléphone ou par message.')}</p>
+      <p className="c5-note">{L('SANKOFA ONE ne te demandera jamais ce code par téléphone ou par message.')}</p>
       <button type="button" className="c5-link-inline" onClick={onLogout}>{L('Se déconnecter')}</button>
     </section>
   </div>;
@@ -128,7 +128,7 @@ export function WhatsAppSecurityCard() {
       {step === 'change_new' && <><p className="c5-note">{L('Étape 2 sur 2 : indique ton nouveau numéro.')}</p><PhoneFields country={country} setCountry={setCountry} phone={phone} setPhone={setPhone} /><WhatsAppCode key={`${country}${phone}`} operation="change_new" phone={phone} country={country} label={L('Recevoir un code sur le nouveau numéro')} onDone={() => done('Ton nouveau numéro est enregistré. Tes autres appareils devront le confirmer.')} /></>}
       {step === 'revoke' && <WhatsAppCode operation="revoke" label={L('Recevoir un code pour désactiver')} onDone={() => done('Le code WhatsApp est désactivé.')} />}
       {step !== 'idle' && <button type="button" className="c5-link-inline" onClick={() => setStep('idle')}>{L('Annuler')}</button>}
-    </> : !wa.serviceReady ? <p className="c5-note warn">{L('Le code WhatsApp sera disponible dès l’activation du service par Sankofa One.')}</p> : step === 'enroll' ? <>
+    </> : !wa.serviceReady ? <p className="c5-note warn">{L('Le code WhatsApp sera disponible dès l’activation du service par SANKOFA ONE.')}</p> : step === 'enroll' ? <>
       <PhoneFields country={country} setCountry={setCountry} phone={phone} setPhone={setPhone} />
       {!wa.countries.includes(country) && <p className="c5-note warn">{L('Le code WhatsApp n’est pas encore disponible pour ce pays. Garde ton mot de passe.')}</p>}
       <WhatsAppCode key={`${country}${phone}`} operation="enroll" phone={phone} country={country} label={L('Recevoir le code de vérification')} onDone={() => done('Code WhatsApp activé. Il sera demandé à chaque nouvelle connexion.')} />

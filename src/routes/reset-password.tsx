@@ -8,10 +8,10 @@ import { PublicShell } from '@/one/v5/PublicShell';
 
 export const Route = createFileRoute('/reset-password')({
   head: () => ({ meta: [
-    { title: 'Nouveau mot de passe — Sankofa One' },
-    { name: 'description', content: 'Choisis un nouveau mot de passe pour ton compte Sankofa One.' },
-    { property: 'og:title', content: 'Nouveau mot de passe — Sankofa One' },
-    { property: 'og:description', content: 'Choisis un nouveau mot de passe pour ton compte Sankofa One.' },
+    { title: 'Nouveau mot de passe — SANKOFA ONE' },
+    { name: 'description', content: 'Choisis un nouveau mot de passe pour ton compte SANKOFA ONE.' },
+    { property: 'og:title', content: 'Nouveau mot de passe — SANKOFA ONE' },
+    { property: 'og:description', content: 'Choisis un nouveau mot de passe pour ton compte SANKOFA ONE.' },
     { property: 'og:type', content: 'website' },
     { name: 'twitter:card', content: 'summary' },
     { name: 'robots', content: 'noindex' },

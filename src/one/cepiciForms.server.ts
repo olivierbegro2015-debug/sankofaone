@@ -279,7 +279,7 @@ export async function fillCepiciForm(key: CepiciFormKey, v: FormValues): Promise
   if (spots) { const r = await fillOfficialPdf(src, spots, v); return { pdf: r.content, filled: r.filled }; }
   const r = fillOfficialDocx(src, docxRules(key, v));
   const { docxToPdf } = await import('./docxPdf.server');
-  const pdf = await docxToPdf(r.content, `${OFFICIAL_FORM_PREFIX} — ${CEPICI_FORM_LABEL[key]}`, `Formulaire officiel CEPICI rempli par Sankofa One — à signer avant dépôt`);
+  const pdf = await docxToPdf(r.content, `${OFFICIAL_FORM_PREFIX} — ${CEPICI_FORM_LABEL[key]}`, `Formulaire officiel CEPICI rempli par SANKOFA ONE — à signer avant dépôt`);
   return { docx: r.content, pdf, filled: r.filled };
 }
 

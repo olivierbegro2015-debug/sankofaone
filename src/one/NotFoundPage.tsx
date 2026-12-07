@@ -10,7 +10,7 @@ import './siteTools.css';
 export function NotFoundPage() {
   return <main className="sk-404">
     <div className="sk-404-card">
-      <img src={logo} alt="Sankofa One, par Legalis Africa" width={1146} height={226} className="sk-404-logo" />
+      <img src={logo} alt="SANKOFA ONE, par Legalis Africa" width={1146} height={226} className="sk-404-logo" />
       <p className="sk-404-code" aria-hidden="true">404</p>
       <h1>{L('Page introuvable')}</h1>
       <p>{L('Cette page n’existe pas ou a changé d’adresse. Choisis où continuer :')}</p>

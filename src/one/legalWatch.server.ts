@@ -28,7 +28,7 @@ async function firecrawl(path: string, body: unknown): Promise<Row> {
   return res.json();
 }
 
-/** Runs Sankofa One IA once; GatewayError 402/403/429 pause the watch. */
+/** Runs SANKOFA ONE IA once; GatewayError 402/403/429 pause the watch. */
 async function ai(instructions: string, input: string, maxTokens: number): Promise<string> {
   if (!(await import('./aiAvailability.server')).aiAllowed('legal_watch')) throw new Pause('Aide IA désactivée : analyse différée');
   const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
@@ -43,7 +43,7 @@ async function ai(instructions: string, input: string, maxTokens: number): Promi
   }
 }
 
-const TRIAGE = (scope: WatchScope) => `Tu es Sankofa One IA, veille juridique et fiscale pour les entreprises (${scopeName(scope)}). Voici des résultats trouvés sur des sites officiels.
+const TRIAGE = (scope: WatchScope) => `Tu es SANKOFA ONE IA, veille juridique et fiscale pour les entreprises (${scopeName(scope)}). Voici des résultats trouvés sur des sites officiels.
 Garde seulement ceux qui annoncent probablement une information NOUVELLE qui change quelque chose pour les entreprises (impôt, taxe, taux, échéance, prorogation, formalité, loi, décret, arrêté, acte uniforme OHADA, douane, droit du travail).
 Écarte : actualité institutionnelle, nomination, visite, séminaire, concours, formation de fonctionnaires, statistiques, pages d'accueil génériques.
 Réponds avec UN objet JSON : {"keep":[indices]}`;
@@ -85,7 +85,7 @@ async function collect(db: Db, scope: WatchScope): Promise<number> {
   return found;
 }
 
-const PROMPT = (scope: WatchScope, lang: string) => `Tu es Sankofa One IA, chargée de la veille juridique et fiscale pour des entrepreneurs (${scopeName(scope)}).
+const PROMPT = (scope: WatchScope, lang: string) => `Tu es SANKOFA ONE IA, chargée de la veille juridique et fiscale pour des entrepreneurs (${scopeName(scope)}).
 On te donne une page d'un site officiel. Décide seule, en t'appuyant UNIQUEMENT sur le texte fourni, si elle annonce une information juridique, fiscale, sociale ou douanière NOUVELLE qui change quelque chose pour les entreprises (nouvelle taxe, taux, échéance, prorogation, formalité, loi, décret, arrêté, acte uniforme OHADA…).
 Ce qui n'est PAS pertinent : actualité institutionnelle, nomination, visite, séminaire, statistique de recettes, page d'accueil, offre d'emploi, appel d'offres.
 Règles : n'invente aucun chiffre, date ou obligation absent du texte ; jamais de verdict (« conforme », « certifié », « garanti ») ; ton simple et tutoiement ; si le texte est insuffisant, relevant=false.

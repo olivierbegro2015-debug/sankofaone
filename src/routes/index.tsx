@@ -16,9 +16,9 @@ export const Route = createFileRoute('/')({
   loader: async () => ({ geo: typeof window === 'undefined' ? await getVisitorCountry().catch(() => null) : null }),
   head: () => ({
     meta: [
-      { title: 'Sankofa One — Création d’entreprise en Côte d’Ivoire et en Afrique' },
-      { name: 'description', content: 'Créer une entreprise en Côte d’Ivoire et en Afrique : simulateur gratuit, préparation des documents et suivi du dossier avec Sankofa One par Legalis Africa.' },
-      { property: 'og:title', content: 'Sankofa One — Création d’entreprise en Côte d’Ivoire et en Afrique' },
+      { title: 'SANKOFA ONE — Création d’entreprise en Côte d’Ivoire et en Afrique' },
+      { name: 'description', content: 'Créer une entreprise en Côte d’Ivoire et en Afrique : simulateur gratuit, préparation des documents et suivi du dossier avec SANKOFA ONE par Legalis Africa.' },
+      { property: 'og:title', content: 'SANKOFA ONE — Création d’entreprise en Côte d’Ivoire et en Afrique' },
       { property: 'og:description', content: 'Simule la création de ton entreprise, prépare tes documents et suis ton dossier en Côte d’Ivoire et en Afrique avec Legalis Africa.' },
       { property: 'og:type', content: 'website' },
       { name: 'twitter:card', content: 'summary_large_image' },

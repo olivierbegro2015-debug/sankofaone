@@ -8,7 +8,7 @@ import { EmailChangeEmail } from '@/lib/email-templates/email-change'
 import { ReauthenticationEmail } from '@/lib/email-templates/reauthentication'
 
 // Configuration
-const SITE_NAME = "Sankofa One"
+const SITE_NAME = "SANKOFA ONE"
 const SENDER_DOMAIN = "sankofaone.com"
 const ROOT_DOMAIN = "sankofaone.com"
 const FROM_DOMAIN = "sankofaone.com"
@@ -27,12 +27,12 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
           sendUrl: process.env['LOVABLE_SEND_URL'],
           emails: {
             signup: {
-              subject: 'Ton code d’inscription Sankofa One',
+              subject: 'Ton code d’inscription SANKOFA ONE',
               render: (data) =>
                 React.createElement(CodeEmail, {
                   siteName: SITE_NAME,
                   title: 'Confirme ton inscription',
-                  intro: 'Clique sur le bouton ci-dessous pour activer ton compte Sankofa One :',
+                  intro: 'Clique sur le bouton ci-dessous pour activer ton compte SANKOFA ONE :',
                   confirmationUrl: data.url,
                 }),
             },
@@ -46,12 +46,12 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
                 }),
             },
             magiclink: {
-              subject: 'Ton code de connexion Sankofa One',
+              subject: 'Ton code de connexion SANKOFA ONE',
               render: (data) =>
                 React.createElement(CodeEmail, {
                   siteName: SITE_NAME,
                   title: 'Ton code de connexion',
-                  intro: 'Saisis ce code dans Sankofa One pour te connecter :',
+                  intro: 'Saisis ce code dans SANKOFA ONE pour te connecter :',
                   token: data.token ?? '',
                   confirmationUrl: data.url,
                 }),

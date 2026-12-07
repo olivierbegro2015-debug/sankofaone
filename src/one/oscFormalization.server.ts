@@ -46,7 +46,7 @@ export async function generateOscFormalization(db: SupabaseClient<any>, business
     const t = OSC_TEMPLATES[code]; if (!t) return [];
     const { content } = fillDocx(fromBase64(t.b64), values);
     const base = `${OSC_FORM_PREFIX} — ${title} — ${record.title}`.slice(0, 170);
-    const pdf = await docxToPdf(content, base, 'Formulaire OSC rempli par Sankofa One — à signer avant dépôt');
+    const pdf = await docxToPdf(content, base, 'Formulaire OSC rempli par SANKOFA ONE — à signer avant dépôt');
     return Promise.all([store(`${base}.docx`, content, DOCX), store(`${base}.pdf`, pdf, 'application/pdf')]);
   }));
   return groups.flat();

@@ -1,4 +1,4 @@
-// Server-side business rules for Sankofa One, ported from the original Express API.
+// Server-side business rules for SANKOFA ONE, ported from the original Express API.
 // Every call is scoped to a verified user; membership is checked before any read or write.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { countryPack } from './countries';
@@ -38,7 +38,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
     }
     if (parts[0] === 'wa-drafts') return (await import('./whatsappNative.server')).waDraftRoutes(ctx, method, parts, body, handle);
     if (parts[0] === 'businesses' && parts[1] && parts[2] === 'api-grants') {
-      // Connected applications: only the owner gives or withdraws access to the business data (Sankofa One API).
+      // Connected applications: only the owner gives or withdraws access to the business data (SANKOFA ONE API).
       const business = await businessFor(parts[1]); owner(business);
       const { ownerApiGrants } = await import('./apiClients.server');
       const preview = method === 'GET' && parts[3] === 'preview';
@@ -47,7 +47,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       return result;
     }
     if (parts[0] === 'businesses' && parts[1] && parts[2] === 'legal-watch' && method === 'GET') {
-      // Automatic legal & tax watch: only items Sankofa One IA sent for this company's country (and OHADA) and legal form.
+      // Automatic legal & tax watch: only items SANKOFA ONE IA sent for this company's country (and OHADA) and legal form.
       const business = await businessFor(parts[1]);
       const { scopesForBusiness, concerns } = await import('./legalWatch');
       const rows = await q(db.from('legal_watch_items').select('id, country, url, host, title, summary, action, category, legal_forms, published_on, sent_at').eq('status', 'SENT').in('country', scopesForBusiness(business.country)).order('sent_at', { ascending: false }).limit(60)) as Row[];

@@ -68,7 +68,7 @@ function SpeakerForm({ lang, consentVersion, onSaved }: { lang: string; consentV
     </div>
     <fieldset className="nv-checks"><legend>{L('Autorisations données par le locuteur')} · {consentVersion}</legend>
       {box('adult', 'Personne majeure')}{box('consentRead', 'Texte du consentement lu ou expliqué dans sa langue')}
-      {box('consentRecord', 'Enregistrer sa voix')}{box('consentStore', 'Conserver les enregistrements')}{box('consentPlayApp', 'Faire entendre sa voix dans Sankofa One')}
+      {box('consentRecord', 'Enregistrer sa voix')}{box('consentStore', 'Conserver les enregistrements')}{box('consentPlayApp', 'Faire entendre sa voix dans SANKOFA ONE')}
       {box('consentWhatsapp', 'Envoyer sa voix sur WhatsApp')}{box('consentCommercial', 'Exploitation commerciale par Legalis Africa')}{box('consentTraining', 'Entraîner un moteur vocal')}
     </fieldset>
     {error && <p role="alert" className="one-r-error">{error}</p>}
@@ -228,12 +228,12 @@ function printConsentForm(lang: string, version: string) {
     table{width:100%;border-collapse:collapse;margin:.75rem 0}td{border:1px solid #999;padding:.45rem}.b{width:5.5rem;text-align:center}
     .l{border-bottom:1px solid #999;height:1.6rem;margin:.2rem 0 .7rem}p{margin:.45rem 0}@media print{button{display:none}}
   </style></head><body>
-  <h1>Consentement à l’enregistrement de ma voix</h1><small>${esc(COMPANY.name)} · Sankofa One · Djeli IA · Voix natives · version ${esc(version)} · langue : ${esc(nativeLangName(lang))}</small>
-  <p>Ce texte m’a été lu ou expliqué dans ma langue. Je suis majeur(e). J’accepte librement que ma voix soit enregistrée pour que Djeli, l’assistant de Sankofa One, fasse entendre des phrases dans ma langue.</p>
+  <h1>Consentement à l’enregistrement de ma voix</h1><small>${esc(COMPANY.name)} · SANKOFA ONE · Djeli IA · Voix natives · version ${esc(version)} · langue : ${esc(nativeLangName(lang))}</small>
+  <p>Ce texte m’a été lu ou expliqué dans ma langue. Je suis majeur(e). J’accepte librement que ma voix soit enregistrée pour que Djeli, l’assistant de SANKOFA ONE, fasse entendre des phrases dans ma langue.</p>
   <p>Je choisis ci-dessous chaque autorisation, une par une :</p>
   <table>${rows}</table>
   <p>Je peux retirer mon consentement à tout moment en contactant ${esc(COMPANY.name)} (WhatsApp ${esc(COMPANY.whatsappNumber)}). Le retrait est définitif : mes enregistrements sont alors effacés et ne sont plus jamais joués.</p>
-  <p>Pseudonyme utilisé dans Sankofa One (pas forcément mon vrai nom) :</p><div class="l"></div>
+  <p>Pseudonyme utilisé dans SANKOFA ONE (pas forcément mon vrai nom) :</p><div class="l"></div>
   <p>Variante parlée / région ou village :</p><div class="l"></div>
   <p>Type de droits accordés (cession, licence non exclusive, licence exclusive) et titulaire :</p><div class="l"></div>
   <p>Rémunération ou contrepartie éventuelle :</p><div class="l"></div>

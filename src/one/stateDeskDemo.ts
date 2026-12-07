@@ -33,7 +33,7 @@ export function stateDeskDemo(role: StateDemoRole, now = Date.now()) {
     decisionNote: null, decidedName: f.status === 'VALIDATED' ? 'Validateur d’exemple' : null,
     officialReference: f.status === 'VALIDATED' ? 'TEST-RCCM-0000' : null, officialDate: f.status === 'VALIDATED' ? iso(now - f.days * DAY).slice(0, 10) : null,
     documents: [],
-    events: [{ actorName: 'Sankofa One', actorRole: 'STAFF', action: 'TRANSMIT', from: null, to: 'RECEIVED', note: null, at: iso(now - (f.days + 1) * DAY) }],
+    events: [{ actorName: 'SANKOFA ONE', actorRole: 'STAFF', action: 'TRANSMIT', from: null, to: 'RECEIVED', note: null, at: iso(now - (f.days + 1) * DAY) }],
     actions: availableActions(deskRole, f.status, ME, f.proposedBy), revision: 1,
   }));
   const agents = [

@@ -36,7 +36,7 @@ export function nationalQuote(code: string, form: string): { lines: FeeLine[]; u
   return { lines, url: NATIONAL_FEES[k]?.url ?? null, checkedOn: NATIONAL_FEES_CHECKED_ON, sankofaFcfa: SANKOFA_FORMALIZATION_FEE };
 }
 
-/** Contracts and company changes Sankofa One prepares in this country (lot 2), in French labels. */
+/** Contracts and company changes SANKOFA ONE prepares in this country (lot 2), in French labels. */
 export function countryTools(code: string): { contracts: string[]; changes: string[] } {
   const k = code.toUpperCase();
   const contracts = koraCountry(k) ? KORA_TEMPLATES.map(t => t.label) : koraGlobalIds(k).map(id => koraGlobalLabel(id, 'fr'));
@@ -55,10 +55,10 @@ export function countryGuideForPrompt(code: string): string {
   const fees = verifiedFees(k);
   const parts = [
     `GUIDE DU PAYS (${COUNTRY_GUIDE_VERSION}) — même parcours qu’en Côte d’Ivoire, avec les données de ${pack.name} seulement.`,
-    `Niveau de service : ${level.label}. ${level.summary}${level.does.length ? ` Sankofa One fait : ${level.does.join(' ; ')}.` : ''}${level.doesNot.length ? ` Ne fait pas : ${level.doesNot.join(' ; ')}.` : ''}`,
+    `Niveau de service : ${level.label}. ${level.summary}${level.does.length ? ` SANKOFA ONE fait : ${level.does.join(' ; ')}.` : ''}${level.doesNot.length ? ` Ne fait pas : ${level.doesNot.join(' ; ')}.` : ''}`,
     `Organisme de création : ${n?.authority ?? 'à confirmer'}${n?.source ? ` (${n.source})` : ''}${n && !n.confirmed ? ' — encore à confirmer' : ''}.`,
-    exec ? 'Pour commencer, seule la carte d’identité ou le passeport est obligatoire ; les autres pièces peuvent suivre. Dossier prêt en 1 heure si toutes les pièces sont là, 12 heures si les pièces personnelles sont là mais pas les papiers administratifs, 24 à 72 heures sinon ; délai indicatif quand une autre administration ou le bailleur doit délivrer une pièce. Ensuite : contrôle des pièces par l’équipe, validation du dossier, dépôt par Sankofa One, puis preuve officielle vérifiée.'
-      : 'Dans ce pays, Sankofa One informe et guide pas à pas ; ne promets ni préparation de dossier ni dépôt.',
+    exec ? 'Pour commencer, seule la carte d’identité ou le passeport est obligatoire ; les autres pièces peuvent suivre. Dossier prêt en 1 heure si toutes les pièces sont là, 12 heures si les pièces personnelles sont là mais pas les papiers administratifs, 24 à 72 heures sinon ; délai indicatif quand une autre administration ou le bailleur doit délivrer une pièce. Ensuite : contrôle des pièces par l’équipe, validation du dossier, dépôt par SANKOFA ONE, puis preuve officielle vérifiée.'
+      : 'Dans ce pays, SANKOFA ONE informe et guide pas à pas ; ne promets ni préparation de dossier ni dépôt.',
     pieces.documents.length ? `Pièces de la liste officielle (source ${pieces.url ?? 'organisme'}) : ${pieces.documents.join(' ; ')}.` : 'Liste officielle des pièces : pas encore publiée, dis qu’elle est à confirmer auprès de l’organisme.',
     fees.length ? `Frais officiels publiés (indicatifs, contrôlés le ${NATIONAL_FEES_CHECKED_ON}, source ${NATIONAL_FEES[k]!.url}) : ${fees.map(f => `${f.label} (${feeTargetLabel[f.appliesTo]}) : ${feeAmount(f) ?? f.note ?? 'variable'}`).join(' ; ')}. Ne les additionne pas quand ce sont des cas différents.` : 'Frais officiels : aucun barème officiel fiable publié, dis qu’ils sont à confirmer.',
     tools.contracts.length ? `Contrats préparés automatiquement selon la loi du pays (projets à relire avant signature) : ${tools.contracts.join(' ; ')}.` : 'Contrats rapides : pas encore préparés selon la loi de ce pays ; oriente vers la bibliothèque de contrats ou un expert.',

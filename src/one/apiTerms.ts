@@ -3,11 +3,11 @@
 import { addTranslations } from './appI18n';
 
 addTranslations({
-"Le plafond de chiffre d’affaires (art. 30, système minimal de trésorerie) est vérifié par un juriste : Sankofa One n’exclut personne sur un montant non validé.": [
-"The turnover limit (art. 30, minimal cash-basis accounting system) is checked by a legal expert: Sankofa One doesn't exclude anyone based on an unvalidated amount.",
-"O limite do volume de negócios (art. 30, sistema mínimo de tesouraria) é verificado por um jurista: Sankofa One não exclui ninguém com base num montante não validado.",
-"Un jurista verifica el límite de facturación (art. 30, sistema mínimo de tesorería): Sankofa One no excluye a nadie por un importe no validado.",
-"يتحقق مختص قانوني من سقف رقم الأعمال (art. 30، النظام الأدنى للمحاسبة النقدية): لا تستبعد Sankofa One أي شخص بناءً على مبلغ لم يُعتمد."
+"Le plafond de chiffre d’affaires (art. 30, système minimal de trésorerie) est vérifié par un juriste : SANKOFA ONE n’exclut personne sur un montant non validé.": [
+"The turnover limit (art. 30, minimal cash-basis accounting system) is checked by a legal expert: SANKOFA ONE doesn't exclude anyone based on an unvalidated amount.",
+"O limite do volume de negócios (art. 30, sistema mínimo de tesouraria) é verificado por um jurista: SANKOFA ONE não exclui ninguém com base num montante não validado.",
+"Un jurista verifica el límite de facturación (art. 30, sistema mínimo de tesorería): SANKOFA ONE no excluye a nadie por un importe no validado.",
+"يتحقق مختص قانوني من سقف رقم الأعمال (art. 30، النظام الأدنى للمحاسبة النقدية): لا تستبعد SANKOFA ONE أي شخص بناءً على مبلغ لم يُعتمد."
 ],
 "En Côte d’Ivoire, la déclaration est gratuite et se fait auprès de Côte d’Ivoire PME, qui délivre une attestation de déclaration (décret n° 2017-409, art. 3 et 4).": [
 "In Côte d’Ivoire, the declaration is free and submitted to Côte d’Ivoire PME, which issues a declaration certificate (décret n° 2017-409, art. 3 and 4).",
@@ -267,11 +267,11 @@ addTranslations({
 "Mensajería",
 "مراسلة"
 ],
-"Application Sankofa One": [
-"Sankofa One app",
-"Aplicação Sankofa One",
-"Aplicación Sankofa One",
-"تطبيق Sankofa One"
+"Application SANKOFA ONE": [
+"SANKOFA ONE app",
+"Aplicação SANKOFA ONE",
+"Aplicación SANKOFA ONE",
+"تطبيق SANKOFA ONE"
 ],
 "État du service et version de l’API": [
 "Service status and API version",
@@ -717,11 +717,11 @@ addTranslations({
 "Antes de enviar:",
 "قبل الإرسال:"
 ],
-"Je confirme que ces informations sont exactes et j’autorise Sankofa One à préparer mon dossier pour le contrôle LEGALIS AFRICA.": [
-"I confirm that this information is accurate and authorize Sankofa One to prepare my application for LEGALIS AFRICA review.",
-"Confirmo que estas informações são exatas e autorizo a Sankofa One a preparar o meu processo para verificação pela LEGALIS AFRICA.",
-"Confirmo que esta información es exacta y autorizo a Sankofa One a preparar mi expediente para la revisión de LEGALIS AFRICA.",
-"أؤكد أن هذه المعلومات صحيحة وأفوّض Sankofa One بإعداد ملفي لمراجعته من قِبل LEGALIS AFRICA."
+"Je confirme que ces informations sont exactes et j’autorise SANKOFA ONE à préparer mon dossier pour le contrôle LEGALIS AFRICA.": [
+"I confirm that this information is accurate and authorize SANKOFA ONE to prepare my application for LEGALIS AFRICA review.",
+"Confirmo que estas informações são exatas e autorizo a SANKOFA ONE a preparar o meu processo para verificação pela LEGALIS AFRICA.",
+"Confirmo que esta información es exacta y autorizo a SANKOFA ONE a preparar mi expediente para la revisión de LEGALIS AFRICA.",
+"أؤكد أن هذه المعلومات صحيحة وأفوّض SANKOFA ONE بإعداد ملفي لمراجعته من قِبل LEGALIS AFRICA."
 ],
 "Corriger les informations": [
 "Correct the information",
@@ -861,11 +861,11 @@ addTranslations({
 "Desarrolladores",
 "المطوّرون"
 ],
-"Relie ton application à Sankofa One": [
-"Connect your app to Sankofa One",
-"Liga a tua aplicação à Sankofa One",
-"Conecta tu aplicación a Sankofa One",
-"اربط تطبيقك بـ Sankofa One"
+"Relie ton application à SANKOFA ONE": [
+"Connect your app to SANKOFA ONE",
+"Liga a tua aplicação à SANKOFA ONE",
+"Conecta tu aplicación a SANKOFA ONE",
+"اربط تطبيقك بـ SANKOFA ONE"
 ],
 "Version": [
 "Version",
@@ -885,11 +885,11 @@ addTranslations({
 "Cómo funciona",
 "كيف يعمل"
 ],
-"L’équipe Sankofa One vérifie ton organisation, signe une convention et te remet une clé d’accès secrète et un identifiant d’application (app_…).": [
-"The Sankofa One team verifies your organization, signs an agreement and gives you a secret access key and an app ID (app_…).",
-"A equipa Sankofa One verifica a tua organização, assina um acordo e fornece-te uma chave de acesso secreta e um identificador de aplicação (app_…).",
-"El equipo de Sankofa One verifica tu organización, firma un convenio y te entrega una clave de acceso secreta y un identificador de aplicación (app_…).",
-"يتحقق فريق Sankofa One من مؤسستك، ويوقّع اتفاقية، ويزوّدك بمفتاح وصول سري ومعرّف تطبيق (app_…)."
+"L’équipe SANKOFA ONE vérifie ton organisation, signe une convention et te remet une clé d’accès secrète et un identifiant d’application (app_…).": [
+"The SANKOFA ONE team verifies your organization, signs an agreement and gives you a secret access key and an app ID (app_…).",
+"A equipa SANKOFA ONE verifica a tua organização, assina um acordo e fornece-te uma chave de acesso secreta e um identificador de aplicação (app_…).",
+"El equipo de SANKOFA ONE verifica tu organización, firma un convenio y te entrega una clave de acceso secreta y un identificador de aplicación (app_…).",
+"يتحقق فريق SANKOFA ONE من مؤسستك، ويوقّع اتفاقية، ويزوّدك بمفتاح وصول سري ومعرّف تطبيق (app_…)."
 ],
 "Les informations publiques (pays, tarifs, simulateur) sont lisibles dès que ta clé est active.": [
 "Public information (countries, fees, simulator) can be read as soon as your key is active.",
@@ -1005,10 +1005,10 @@ addTranslations({
 "Política de privacidad",
 "سياسة الخصوصية"
 ],
-"Envoyer des prospects à Sankofa One (la personne accepte elle-même)": ["Send leads to Sankofa One (the person accepts for themselves)",
-"Enviar potenciais clientes para Sankofa One (a própria pessoa aceita)",
-"Enviar clientes potenciales a Sankofa One (la persona acepta por sí misma)",
-"إرسال عملاء محتملين إلى Sankofa One (يوافق الشخص بنفسه)"],
+"Envoyer des prospects à SANKOFA ONE (la personne accepte elle-même)": ["Send leads to SANKOFA ONE (the person accepts for themselves)",
+"Enviar potenciais clientes para SANKOFA ONE (a própria pessoa aceita)",
+"Enviar clientes potenciales a SANKOFA ONE (la persona acepta por sí misma)",
+"إرسال عملاء محتملين إلى SANKOFA ONE (يوافق الشخص بنفسه)"],
 "Envoyer des dossiers à préparer (la personne accepte elle-même ; jamais déposés automatiquement)": ["Send dossiers to be prepared (the person accepts for themselves; never filed automatically)",
 "Enviar processos a preparar (a própria pessoa aceita; nunca são apresentados automaticamente)",
 "Enviar expedientes para preparar (la persona acepta por sí misma; nunca se presentan automáticamente)",
@@ -1069,10 +1069,10 @@ addTranslations({
 "Chamada gravada",
 "Llamada grabada",
 "مكالمة مسجّلة"],
-"Les pièces d’identité, fichiers, signatures, paiements et décisions de dépôt ne passent jamais par l’API : la personne les fournit et les confirme elle-même dans Sankofa One.": ["Identity documents, files, signatures, payments and filing decisions never go through the API: the person provides and confirms them themselves in Sankofa One.",
-"Os documentos de identificação, ficheiros, assinaturas, pagamentos e decisões de apresentação nunca passam pela API: a própria pessoa fornece-os e confirma-os no Sankofa One.",
-"Los documentos de identidad, archivos, firmas, pagos y decisiones de presentación nunca pasan por la API: la persona los aporta y los confirma por sí misma en Sankofa One.",
-"لا تمرّ وثائق الهوية والملفات والتوقيعات والمدفوعات وقرارات الإيداع أبدًا عبر API: يقدّمها الشخص ويؤكّدها بنفسه في Sankofa One."],
+"Les pièces d’identité, fichiers, signatures, paiements et décisions de dépôt ne passent jamais par l’API : la personne les fournit et les confirme elle-même dans SANKOFA ONE.": ["Identity documents, files, signatures, payments and filing decisions never go through the API: the person provides and confirms them themselves in SANKOFA ONE.",
+"Os documentos de identificação, ficheiros, assinaturas, pagamentos e decisões de apresentação nunca passam pela API: a própria pessoa fornece-os e confirma-os no SANKOFA ONE.",
+"Los documentos de identidad, archivos, firmas, pagos y decisiones de presentación nunca pasan por la API: la persona los aporta y los confirma por sí misma en SANKOFA ONE.",
+"لا تمرّ وثائق الهوية والملفات والتوقيعات والمدفوعات وقرارات الإيداع أبدًا عبر API: يقدّمها الشخص ويؤكّدها بنفسه في SANKOFA ONE."],
 "Erreur interne.": ["Internal error.",
 "Erro interno.",
 "Error interno.",
@@ -1133,10 +1133,10 @@ addTranslations({
 "Atingiste o limite diário desta ajuda automática. Tenta novamente amanhã.",
 "Has alcanzado el límite diario de esta ayuda automática. Vuelve a intentarlo mañana.",
 "بلغت الحدّ اليومي لهذه المساعدة الآلية. حاول مجددًا غدًا."],
-"L’envoi de SMS n’est pas encore activé sur Sankofa One.": ["SMS sending isn't enabled on Sankofa One yet.",
-"O envio de SMS ainda não está ativado no Sankofa One.",
-"El envío de SMS aún no está activado en Sankofa One.",
-"إرسال رسائل SMS غير مفعّل بعد على Sankofa One."],
+"L’envoi de SMS n’est pas encore activé sur SANKOFA ONE.": ["SMS sending isn't enabled on SANKOFA ONE yet.",
+"O envio de SMS ainda não está ativado no SANKOFA ONE.",
+"El envío de SMS aún no está activado en SANKOFA ONE.",
+"إرسال رسائل SMS غير مفعّل بعد على SANKOFA ONE."],
 "Session invalide. Reconnecte-toi.": ["Invalid session. Log in again.",
 "Sessão inválida. Inicia sessão novamente.",
 "Sesión no válida. Vuelve a iniciar sesión.",
@@ -1177,14 +1177,14 @@ addTranslations({
 "Não foi possível ativar. Tenta novamente.",
 "No se ha podido activar. Vuelve a intentarlo.",
 "تعذّر التفعيل. حاول مجددًا."],
-"Sankofa One · Proposition reçue": ["Sankofa One · Proposal received",
-"Sankofa One · Proposta recebida",
-"Sankofa One · Propuesta recibida",
-"Sankofa One · اقتراح وارد"],
-"une application te propose de continuer avec Sankofa One": ["an application invites you to continue with Sankofa One",
-"uma aplicação propõe-te continuar com Sankofa One",
-"una aplicación te propone continuar con Sankofa One",
-"يقترح عليك تطبيق المتابعة مع Sankofa One"],
+"SANKOFA ONE · Proposition reçue": ["SANKOFA ONE · Proposal received",
+"SANKOFA ONE · Proposta recebida",
+"SANKOFA ONE · Propuesta recibida",
+"SANKOFA ONE · اقتراح وارد"],
+"une application te propose de continuer avec SANKOFA ONE": ["an application invites you to continue with SANKOFA ONE",
+"uma aplicação propõe-te continuar com SANKOFA ONE",
+"una aplicación te propone continuar con SANKOFA ONE",
+"يقترح عليك تطبيق المتابعة مع SANKOFA ONE"],
 "Proposition reçue": ["Proposal received",
 "Proposta recebida",
 "Propuesta recibida",
@@ -1217,22 +1217,22 @@ addTranslations({
 "Válido até",
 "Válida hasta el",
 "صالح حتى"],
-"Rien n’est créé dans Sankofa One tant que tu n’as pas accepté. Si tu acceptes, un brouillon est créé dans ton compte : tu le complètes, tu ajoutes toi-même tes pièces et tu confirmes avant tout envoi. Aucun dossier n’est déposé automatiquement auprès d’une administration.": ["Nothing is created in Sankofa One until you accept. If you accept, a draft is created in your account: you complete it, add your documents yourself and confirm before anything is sent. No dossier is automatically filed with any authority.",
-"Nada é criado no Sankofa One enquanto não aceitares. Se aceitares, é criado um rascunho na tua conta: completas esse rascunho, adicionas os teus documentos e confirmas antes de qualquer envio. Nenhum processo é apresentado automaticamente a uma entidade administrativa.",
-"No se crea nada en Sankofa One hasta que hayas aceptado. Si aceptas, se crea un borrador en tu cuenta: lo completas, añades tú mismo tus documentos y confirmas antes de cualquier envío. Ningún expediente se presenta automáticamente ante una administración.",
-"لا يُنشأ أي شيء في Sankofa One ما لم توافق. إذا وافقت، تُنشأ مسودة في حسابك: تُكملها وتضيف مستنداتك بنفسك وتؤكّد قبل أي إرسال. لا يُودَع أي ملف تلقائيًا لدى أي جهة إدارية."],
+"Rien n’est créé dans SANKOFA ONE tant que tu n’as pas accepté. Si tu acceptes, un brouillon est créé dans ton compte : tu le complètes, tu ajoutes toi-même tes pièces et tu confirmes avant tout envoi. Aucun dossier n’est déposé automatiquement auprès d’une administration.": ["Nothing is created in SANKOFA ONE until you accept. If you accept, a draft is created in your account: you complete it, add your documents yourself and confirm before anything is sent. No dossier is automatically filed with any authority.",
+"Nada é criado no SANKOFA ONE enquanto não aceitares. Se aceitares, é criado um rascunho na tua conta: completas esse rascunho, adicionas os teus documentos e confirmas antes de qualquer envio. Nenhum processo é apresentado automaticamente a uma entidade administrativa.",
+"No se crea nada en SANKOFA ONE hasta que hayas aceptado. Si aceptas, se crea un borrador en tu cuenta: lo completas, añades tú mismo tus documentos y confirmas antes de cualquier envío. Ningún expediente se presenta automáticamente ante una administración.",
+"لا يُنشأ أي شيء في SANKOFA ONE ما لم توافق. إذا وافقت، تُنشأ مسودة في حسابك: تُكملها وتضيف مستنداتك بنفسك وتؤكّد قبل أي إرسال. لا يُودَع أي ملف تلقائيًا لدى أي جهة إدارية."],
 "Confirme le numéro ou l’e-mail que tu as donné à cette application": ["Confirm the number or email you gave this application",
 "Confirma o número ou o e-mail que deste a esta aplicação",
 "Confirma el número o el correo electrónico que diste a esta aplicación",
 "أكّد الرقم أو البريد الإلكتروني الذي قدّمته لهذا التطبيق"],
-"J’accepte que Sankofa One crée ce brouillon de dossier dans mon compte avec ces informations.": ["I agree to let Sankofa One create this draft dossier in my account using this information.",
-"Aceito que Sankofa One crie este rascunho de processo na minha conta com estas informações.",
-"Acepto que Sankofa One cree este borrador de expediente en mi cuenta con esta información.",
-"أوافق على أن ينشئ Sankofa One مسودة الملف هذه في حسابي باستخدام هذه المعلومات."],
-"J’accepte de continuer avec Sankofa One avec ces informations.": ["I agree to continue with Sankofa One using this information.",
-"Aceito continuar com Sankofa One com estas informações.",
-"Acepto continuar con Sankofa One con esta información.",
-"أوافق على المتابعة مع Sankofa One باستخدام هذه المعلومات."],
+"J’accepte que SANKOFA ONE crée ce brouillon de dossier dans mon compte avec ces informations.": ["I agree to let SANKOFA ONE create this draft dossier in my account using this information.",
+"Aceito que SANKOFA ONE crie este rascunho de processo na minha conta com estas informações.",
+"Acepto que SANKOFA ONE cree este borrador de expediente en mi cuenta con esta información.",
+"أوافق على أن ينشئ SANKOFA ONE مسودة الملف هذه في حسابي باستخدام هذه المعلومات."],
+"J’accepte de continuer avec SANKOFA ONE avec ces informations.": ["I agree to continue with SANKOFA ONE using this information.",
+"Aceito continuar com SANKOFA ONE com estas informações.",
+"Acepto continuar con SANKOFA ONE con esta información.",
+"أوافق على المتابعة مع SANKOFA ONE باستخدام هذه المعلومات."],
 "Facultatif : j’autorise cette application à suivre l’avancement de mon dossier (statut seulement). Je peux le retirer à tout moment dans Paramètres.": ["Optional: I authorize this application to track my dossier's progress (status only). I can withdraw this permission at any time in Settings.",
 "Opcional: autorizo esta aplicação a acompanhar o progresso do meu processo (apenas o estado). Posso retirar esta autorização a qualquer momento nas Definições.",
 "Opcional: autorizo a esta aplicación a seguir el avance de mi expediente (solo el estado). Puedo retirar esta autorización en cualquier momento en Ajustes.",
@@ -1241,10 +1241,10 @@ addTranslations({
 "Recusar e apagar estas informações",
 "Rechazar y borrar esta información",
 "الرفض وحذف هذه المعلومات"],
-"Pour envoyer un prospect ou un dossier, tu recueilles d’abord le consentement de la personne, puis tu transmets la preuve (version du texte, date, moyen, référence). Sankofa One te renvoie un lien personnel à lui donner : rien n’entre dans Sankofa One avant qu’elle accepte elle-même, en confirmant son numéro ou son e-mail.": ["To send a lead or a dossier, first get the person's consent, then submit the proof (text version, date, method, reference). Sankofa One returns a personal link for you to give them: nothing enters Sankofa One until they accept for themselves by confirming their number or email.",
-"Para enviares um potencial cliente ou um processo, recolhes primeiro o consentimento da pessoa e depois transmites a prova (versão do texto, data, meio, referência). Sankofa One devolve-te um link pessoal para lhe dares: nada entra no Sankofa One antes de a própria pessoa aceitar, confirmando o seu número ou e-mail.",
-"Para enviar un cliente potencial o un expediente, primero obtienes el consentimiento de la persona y luego envías la prueba (versión del texto, fecha, medio, referencia). Sankofa One te devuelve un enlace personal para que se lo des: no entra nada en Sankofa One hasta que la persona acepte por sí misma, confirmando su número o su correo electrónico.",
-"لإرسال عميل محتمل أو ملف، تحصل أولًا على موافقة الشخص، ثم ترسل الإثبات (نسخة النص، والتاريخ، والوسيلة، والمرجع). يُرجع لك Sankofa One رابطًا شخصيًا لتعطيه له: لا يدخل أي شيء إلى Sankofa One قبل أن يوافق بنفسه، بتأكيد رقمه أو بريده الإلكتروني."],
+"Pour envoyer un prospect ou un dossier, tu recueilles d’abord le consentement de la personne, puis tu transmets la preuve (version du texte, date, moyen, référence). SANKOFA ONE te renvoie un lien personnel à lui donner : rien n’entre dans SANKOFA ONE avant qu’elle accepte elle-même, en confirmant son numéro ou son e-mail.": ["To send a lead or a dossier, first get the person's consent, then submit the proof (text version, date, method, reference). SANKOFA ONE returns a personal link for you to give them: nothing enters SANKOFA ONE until they accept for themselves by confirming their number or email.",
+"Para enviares um potencial cliente ou um processo, recolhes primeiro o consentimento da pessoa e depois transmites a prova (versão do texto, data, meio, referência). SANKOFA ONE devolve-te um link pessoal para lhe dares: nada entra no SANKOFA ONE antes de a própria pessoa aceitar, confirmando o seu número ou e-mail.",
+"Para enviar un cliente potencial o un expediente, primero obtienes el consentimiento de la persona y luego envías la prueba (versión del texto, fecha, medio, referencia). SANKOFA ONE te devuelve un enlace personal para que se lo des: no entra nada en SANKOFA ONE hasta que la persona acepte por sí misma, confirmando su número o su correo electrónico.",
+"لإرسال عميل محتمل أو ملف، تحصل أولًا على موافقة الشخص، ثم ترسل الإثبات (نسخة النص، والتاريخ، والوسيلة، والمرجع). يُرجع لك SANKOFA ONE رابطًا شخصيًا لتعطيه له: لا يدخل أي شيء إلى SANKOFA ONE قبل أن يوافق بنفسه، بتأكيد رقمه أو بريده الإلكتروني."],
 "Données refusées par l’API : pièces d’identité, numéros de pièce, fichiers, signatures, paiements et toute décision de dépôt. Un envoi non accepté est effacé au bout de 30 jours ; 200 envois maximum par 24 heures et par application.": ["Data rejected by the API: identity documents, document numbers, files, signatures, payments and any filing decision. A submission that is not accepted is deleted after 30 days; a maximum of 200 submissions per 24 hours per application.",
 "Dados recusados pela API: documentos de identificação, números de documento, ficheiros, assinaturas, pagamentos e qualquer decisão de apresentação. Um envio não aceite é eliminado ao fim de 30 dias; máximo de 200 envios por 24 horas e por aplicação.",
 "Datos rechazados por la API: documentos de identidad, números de documento, archivos, firmas, pagos y cualquier decisión de presentación. Un envío no aceptado se elimina al cabo de 30 días; máximo de 200 envíos por cada 24 horas y por aplicación.",
@@ -1293,10 +1293,10 @@ addTranslations({
 "país",
 "país",
 "البلد"],
-"Applications partenaires (API Sankofa One)": ["Partner applications (Sankofa One API)",
-"Aplicações parceiras (API Sankofa One)",
-"Aplicaciones asociadas (API Sankofa One)",
-"التطبيقات الشريكة (API Sankofa One)"],
+"Applications partenaires (API SANKOFA ONE)": ["Partner applications (SANKOFA ONE API)",
+"Aplicações parceiras (API SANKOFA ONE)",
+"Aplicaciones asociadas (API SANKOFA ONE)",
+"التطبيقات الشريكة (API SANKOFA ONE)"],
 "Adresse de l’API": ["API address",
 "Endereço da API",
 "Dirección de la API",
@@ -1409,10 +1409,10 @@ addTranslations({
 "Estes modelos baseiam-se no direito marfinense: destinam-se exclusivamente à Costa do Marfim. Para o teu país, utiliza a biblioteca de contratos (minutas a validar por um jurista).",
 "Estos modelos se basan en el derecho marfileño: están reservados a Costa de Marfil. Para tu país, utiliza la biblioteca de contratos (borradores que deben ser validados por un jurista).",
 "تستند هذه النماذج إلى القانون الإيفواري، وهي مخصّصة لكوت ديفوار فقط. لبلدك، استخدم مكتبة العقود (مسودات يجب عرضها على مختص قانوني لاعتمادها)."],
-"Sankofa One rédige automatiquement le contrat selon l’OHADA et le droit ivoirien dès la soumission ; le PDF arrive dans ton coffre. Contrôle automatique de complétude ; certains contrats font l’objet d’un contrôle par sondage. Une relecture juridique personnalisée n’est pas incluse.": ["Sankofa One automatically drafts the contract in accordance with OHADA and Ivorian law upon submission; the PDF arrives in your vault. Automatic completeness check; some contracts are subject to spot checks. A personalized legal review is not included.",
-"Sankofa One redige automaticamente o contrato de acordo com a OHADA e o direito marfinense assim que o submetes; o PDF chega ao teu cofre. Verificação automática de completude; alguns contratos são sujeitos a uma verificação por amostragem. Não está incluída uma revisão jurídica personalizada.",
-"Sankofa One redacta automáticamente el contrato conforme a la OHADA y al derecho marfileño en cuanto lo envías; el PDF llega a tu caja fuerte. Comprobación automática de integridad; algunos contratos se revisan por muestreo. No se incluye una revisión jurídica personalizada.",
-"يصوغ Sankofa One العقد تلقائيًا وفقًا لـ OHADA والقانون الإيفواري فور الإرسال؛ ويصلك ملف PDF في خزنتك. يُجرى فحص تلقائي للاكتمال، وتخضع بعض العقود لفحص بالعيّنة. لا تشمل الخدمة مراجعة قانونية مخصّصة."],
+"SANKOFA ONE rédige automatiquement le contrat selon l’OHADA et le droit ivoirien dès la soumission ; le PDF arrive dans ton coffre. Contrôle automatique de complétude ; certains contrats font l’objet d’un contrôle par sondage. Une relecture juridique personnalisée n’est pas incluse.": ["SANKOFA ONE automatically drafts the contract in accordance with OHADA and Ivorian law upon submission; the PDF arrives in your vault. Automatic completeness check; some contracts are subject to spot checks. A personalized legal review is not included.",
+"SANKOFA ONE redige automaticamente o contrato de acordo com a OHADA e o direito marfinense assim que o submetes; o PDF chega ao teu cofre. Verificação automática de completude; alguns contratos são sujeitos a uma verificação por amostragem. Não está incluída uma revisão jurídica personalizada.",
+"SANKOFA ONE redacta automáticamente el contrato conforme a la OHADA y al derecho marfileño en cuanto lo envías; el PDF llega a tu caja fuerte. Comprobación automática de integridad; algunos contratos se revisan por muestreo. No se incluye una revisión jurídica personalizada.",
+"يصوغ SANKOFA ONE العقد تلقائيًا وفقًا لـ OHADA والقانون الإيفواري فور الإرسال؛ ويصلك ملف PDF في خزنتك. يُجرى فحص تلقائي للاكتمال، وتخضع بعض العقود لفحص بالعيّنة. لا تشمل الخدمة مراجعة قانونية مخصّصة."],
 "Type d’inscription *": ["Registration type *",
 "Tipo de inscrição *",
 "Tipo de inscripción *",

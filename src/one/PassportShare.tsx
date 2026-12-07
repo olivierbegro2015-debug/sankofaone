@@ -68,7 +68,7 @@ export function PassportShare({ businessId, purpose = 'GENERAL' }: { businessId:
     {url && <div className="c5-passport-link" role="status">
       <input readOnly value={url} aria-label={L('Lien du passeport')} onFocus={e => e.target.select()} />
       <button type="button" className="c5-btn secondary small" onClick={() => void navigator.clipboard?.writeText(url).then(() => setCopied(true))}><Copy size={14} />{copied ? L('Copié') : L('Copier')}</button>
-      <a className="c5-btn secondary small" href={`https://wa.me/?text=${encodeURIComponent(`${L('Voici le passeport de mon entreprise sur Sankofa One')} : ${url}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a className="c5-btn secondary small" href={`https://wa.me/?text=${encodeURIComponent(`${L('Voici le passeport de mon entreprise sur SANKOFA ONE')} : ${url}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
     </div>}
     {error && <p className="one-r-error" role="alert">{error}</p>}
     {loadFailed && <p className="one-r-error" role="alert">{L('Tes liens de partage n’ont pas pu être chargés.')} <button type="button" className="c5-btn secondary small" onClick={() => void load()}>{L('Réessayer')}</button></p>}

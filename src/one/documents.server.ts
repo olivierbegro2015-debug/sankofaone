@@ -1,4 +1,4 @@
-// Server-only: automatic document generation for Sankofa One.
+// Server-only: automatic document generation for SANKOFA ONE.
 // Generates the formalization dossier PDF as soon as a client submits their form for review.
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from 'pdf-lib';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -119,8 +119,8 @@ export async function generateFormalizationDossier(
 ): Promise<string> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Dossier de formalisation — ${record.title}`);
-  pdf.setAuthor('Sankofa One · Legalis Africa');
-  pdf.setCreator('Sankofa One — génération automatique');
+  pdf.setAuthor('SANKOFA ONE · Legalis Africa');
+  pdf.setCreator('SANKOFA ONE — génération automatique');
 
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -212,7 +212,7 @@ export async function generateFormalizationDossier(
   // Legal notice
   text('3. Cadre et avertissements', 12, bold, ACCENT);
   gap(4);
-  text(`Ce dossier est généré automatiquement à partir des informations déclarées par le client sur Sankofa One pour le pays : ${countryName(business.country)}. Il constitue une préparation administrative : le dépôt officiel ${business.country === 'CI' ? 'auprès du CEPICI / RCCM' : 'auprès des autorités nationales compétentes'} reste soumis à la revue d’un professionnel habilité et à la vérification des règles nationales et OHADA applicables. Aucune certification de conformité n’est délivrée par ce document.`, 9.5);
+  text(`Ce dossier est généré automatiquement à partir des informations déclarées par le client sur SANKOFA ONE pour le pays : ${countryName(business.country)}. Il constitue une préparation administrative : le dépôt officiel ${business.country === 'CI' ? 'auprès du CEPICI / RCCM' : 'auprès des autorités nationales compétentes'} reste soumis à la revue d’un professionnel habilité et à la vérification des règles nationales et OHADA applicables. Aucune certification de conformité n’est délivrée par ce document.`, 9.5);
   gap(4);
   text('Les informations reproduites n’ont pas fait l’objet d’une vérification d’authenticité à ce stade.', 9.5, font, MUTED);
   gap(14);
@@ -234,7 +234,7 @@ export async function generateFormalizationDossier(
   // Footer on every page
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
-    p.drawText(`Sankofa One · Legalis Africa — Document généré automatiquement`, { x: M, y: 30, size: 7.5, font, color: MUTED });
+    p.drawText(`SANKOFA ONE · Legalis Africa — Document généré automatiquement`, { x: M, y: 30, size: 7.5, font, color: MUTED });
     p.drawText(`Page ${i + 1} / ${pages.length}`, { x: W - M - 50, y: 30, size: 7.5, font, color: MUTED });
   });
 
@@ -282,7 +282,7 @@ const signingCity = (business: Business) => business.city || (business.country =
 /** Same as storeDraftPdf, returning both files (PDF + editable Word twin). articleWord '' = section headings without numbering. */
 async function storeDraft(db: SupabaseClient<any>, business: Business, o: DraftInput): Promise<{ pdfId: string; wordId: string }> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`${o.heading} — ${o.title}`); pdf.setAuthor('Sankofa One · Legalis Africa'); pdf.setCreator(o.version);
+  pdf.setTitle(`${o.heading} — ${o.title}`); pdf.setAuthor('SANKOFA ONE · Legalis Africa'); pdf.setCreator(o.version);
   const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const W = 595.28, H = 841.89, M = 56; let page = pdf.addPage([W, H]); let y = H - M;
   const clean = (x: string) => x.replace(/[’‘]/g, "'").replace(/[«»“”]/g, '"').replace(/[\u202f\u00a0]/g, ' ').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '');
@@ -334,7 +334,7 @@ export async function generateCorporateActs(db: SupabaseClient<any>, business: B
   if (!acts.length) throw new Error('no acts for this change');
   const ids: string[] = [];
   for (const a of acts) {
-    const r = await storeDraft(db, business, { heading: a.heading, title: a.title, refs: validatedNote ? `${a.refs} ${validatedNote}` : a.refs, version: national ? GLOBAL_ACTS_BASIS : ACTS_BASIS, sections: a.sections, signers: a.signers, category: 'Modifications', footer: national?.lang === 'en' ? 'Sankofa One draft - to complete, review and sign' : national?.lang === 'pt' ? 'Projeto Sankofa One - a completar, rever e assinar' : 'Projet Sankofa One - à compléter, relire et signer', articleWord: '', ...(national ? { lang: national.lang } : {}) });
+    const r = await storeDraft(db, business, { heading: a.heading, title: a.title, refs: validatedNote ? `${a.refs} ${validatedNote}` : a.refs, version: national ? GLOBAL_ACTS_BASIS : ACTS_BASIS, sections: a.sections, signers: a.signers, category: 'Modifications', footer: national?.lang === 'en' ? 'SANKOFA ONE draft - to complete, review and sign' : national?.lang === 'pt' ? 'Projeto SANKOFA ONE - a completar, rever e assinar' : 'Projet SANKOFA ONE - à compléter, relire et signer', articleWord: '', ...(national ? { lang: national.lang } : {}) });
     ids.push(r.pdfId, r.wordId);
   }
   return ids;
@@ -363,7 +363,7 @@ export async function generateEntreprenantSummary(db: SupabaseClient<any>, busin
       ['Pièces (art. 62 et 63)', [piece('identityDocumentId', 'Justificatif d’identité'), piece('residenceDocumentId', 'Certificat de résidence'), ...(d['maritalStatus'] === 'MARRIED' ? [piece('marriageDocumentId', 'Extrait d’acte de mariage')] : []), ...(d['authorizationDocumentId'] || (q as { answers?: { regulated?: string } }).answers?.regulated === 'YES' ? [piece('authorizationDocumentId', 'Autorisation préalable d’exercer')] : []), 'Extrait de casier judiciaire : dans les 75 jours suivant la déclaration'].join(' ; ') + '.'],
       ['Déclaration sur l’honneur', d['honourDeclaration'] === true ? 'Le déclarant atteste n’avoir fait l’objet d’aucune interdiction d’exercer ni d’aucune condamnation visée à l’article 10 de l’AUDCG, et certifie l’exactitude des informations fournies.' : 'Non signée.'],
       ['Orientation', `Résultat : ${q.outcome === 'POTENTIAL' ? 'statut d’entreprenant à confirmer' : 'vérification nécessaire'} (règles ${q.ruleset ?? '—'}). Motifs : ${(q.reasons ?? []).join(' ')}`],
-      ['Frais', (business.country === 'CI' ? 'La déclaration est gratuite (décret n° 2017-409, art. 3 ; AUDCG art. 62).' : 'La déclaration d’activité de l’entreprenant est sans frais (AUDCG art. 62).') + ' La préparation de ce récapitulatif par Sankofa One ne t’est pas facturée. Toute prestation privée facultative est proposée séparément, avec son prix, avant engagement.'],
+      ['Frais', (business.country === 'CI' ? 'La déclaration est gratuite (décret n° 2017-409, art. 3 ; AUDCG art. 62).' : 'La déclaration d’activité de l’entreprenant est sans frais (AUDCG art. 62).') + ' La préparation de ce récapitulatif par SANKOFA ONE ne t’est pas facturée. Toute prestation privée facultative est proposée séparément, avec son prix, avant engagement.'],
       ['Dépôt et consentement', `Canal : ${entreprenantStatus('IN_REVIEW', d).channel}${cfg ? ` - ${cfg.officialLabel} (${cfg.officialUrl}), lien vérifié le ${cfg.verifiedAt}` : ''}. Transmission par LEGALIS AFRICA : ${d['transmissionConsent'] === true ? 'autorisée par le déclarant' : 'refusée, aucune donnée ne sera transmise'}. Aucune déclaration officielle n’est confirmée tant que l’autorité compétente n’a pas délivré son accusé d’enregistrement.`],
       ...(cfg ? [['Références vérifiées', cfg.legalBasis.filter(r => r.status === 'VERIFIED').map(r => `${r.ref} : ${r.summary}`).join(' ')], ['Points à confirmer', cfg.uncertainties.join(' ')]] as [string, string][] : []),
     ],
@@ -385,7 +385,7 @@ export async function generateKoraContract(db: SupabaseClient<any>, business: Bu
   const national = koraNational(t, business.country, t.clauses(ctx));
   if (!national) throw new Error('kora: model not available in this country');
   const ci = business.country === 'CI';
-  return storeDraftPdf(db, business, { heading: t.id === 'CUSTOM' ? String(record.data['contractName']) : t.label, title: record.title, refs: `${national.legal.join(' ; ')}.`, version: `Modèle ${ci ? KORA_VERSION : `${KORA_VERSION} · ${KORA_NATIONAL_VERSION}`}`, category: 'Contrats', footer: 'Projet Sankofa One - validation juridique avant signature',
+  return storeDraftPdf(db, business, { heading: t.id === 'CUSTOM' ? String(record.data['contractName']) : t.label, title: record.title, refs: `${national.legal.join(' ; ')}.`, version: `Modèle ${ci ? KORA_VERSION : `${KORA_VERSION} · ${KORA_NATIONAL_VERSION}`}`, category: 'Contrats', footer: 'Projet SANKOFA ONE - validation juridique avant signature',
     sections: national.sections,
     signers: ['Pour ' + business.name, 'Pour ' + String(record.data['counterparty'] ?? 'le cocontractant')] });
 }
@@ -398,7 +398,7 @@ export async function generateMandate(db: SupabaseClient<any>, business: Busines
   const d = record.data; const form = String(d['legalForm'] ?? business.legalForm);
   const manager = String(d['manager'] || [d['idGivenNames'], d['idSurname']].filter(Boolean).join(' ') || '…');
   const name = String(d['companyName'] || business.name);
-  return storeDraftPdf(db, business, { title: record.title, version: 'MANDAT-2026-1', footer: 'Projet préparé par Sankofa One — à signer par le mandant', heading: 'Mandat de formalités', category: 'Formalisation', refs: 'Code civil (mandat), art. 1984 et s. ; AUDCG (OHADA).', signers: [manager, `${COMPANY.manager}, pour ${COMPANY.name}`],
+  return storeDraftPdf(db, business, { title: record.title, version: 'MANDAT-2026-1', footer: 'Projet préparé par SANKOFA ONE — à signer par le mandant', heading: 'Mandat de formalités', category: 'Formalisation', refs: 'Code civil (mandat), art. 1984 et s. ; AUDCG (OHADA).', signers: [manager, `${COMPANY.manager}, pour ${COMPANY.name}`],
     sections: [
       ['Mandant', `${manager}, ${form === 'EI' ? 'entrepreneur individuel' : `futur dirigeant de ${name} (${form}) en formation`}.`],
       ['Mandataire', `${COMPANY.name}, ${COMPANY.form}, RCCM ${COMPANY.rccm}, ${COMPANY.seat}, représentée par ${COMPANY.manager}.`],

@@ -26,8 +26,8 @@ export function organizationJsonLd(): string {
   return JSON.stringify({
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'Organization', '@id': `${PRIMARY_PUBLIC_URL}/#organization`, name: 'Sankofa One', alternateName: 'Sankofa One par Legalis Africa', url: PRIMARY_PUBLIC_URL, logo: `${PRIMARY_PUBLIC_URL}/icon-512.png`, parentOrganization: { '@type': 'Organization', name: 'Legalis Africa' } },
-      { '@type': 'WebSite', '@id': `${PRIMARY_PUBLIC_URL}/#website`, name: 'Sankofa One', url: PRIMARY_PUBLIC_URL, inLanguage: 'fr', publisher: { '@id': `${PRIMARY_PUBLIC_URL}/#organization` } },
+      { '@type': 'Organization', '@id': `${PRIMARY_PUBLIC_URL}/#organization`, name: 'SANKOFA ONE', alternateName: 'SANKOFA ONE par Legalis Africa', url: PRIMARY_PUBLIC_URL, logo: `${PRIMARY_PUBLIC_URL}/icon-512.png`, parentOrganization: { '@type': 'Organization', name: 'Legalis Africa' } },
+      { '@type': 'WebSite', '@id': `${PRIMARY_PUBLIC_URL}/#website`, name: 'SANKOFA ONE', url: PRIMARY_PUBLIC_URL, inLanguage: 'fr', publisher: { '@id': `${PRIMARY_PUBLIC_URL}/#organization` } },
     ],
   });
 }

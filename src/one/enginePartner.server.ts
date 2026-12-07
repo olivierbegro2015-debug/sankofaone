@@ -264,7 +264,7 @@ export async function partnerRoutes(ctx: EngineContext, method: string, parts: s
     if (parts[2] === 'file' && parts[3] && method === 'GET') {
       const row = await q(db.from('partner_contracts').select('*').eq('id', text(parts[3], 'Convention', 40)).eq('user_id', actor.id).maybeSingle()) as Row | null;
       if (!row) fail(404, 'NOT_FOUND', 'Convention introuvable.');
-      try { return { contentBase64: b64encode(await PC.download(db, row)), mimeType: 'application/pdf', name: `${row.lang === 'en' ? 'Sankofa One Partnership Agreement' : 'Convention de partenariat Sankofa One'} - ${app.organization}${row.kind === 'DRAFT' ? '' : row.kind === 'PARTNER_SIGNED' ? (row.lang === 'en' ? ' - signed' : ' - signée') : (row.lang === 'en' ? ' - signed by both parties' : ' - signée par les deux parties')}.pdf` }; }
+      try { return { contentBase64: b64encode(await PC.download(db, row)), mimeType: 'application/pdf', name: `${row.lang === 'en' ? 'SANKOFA ONE Partnership Agreement' : 'Convention de partenariat SANKOFA ONE'} - ${app.organization}${row.kind === 'DRAFT' ? '' : row.kind === 'PARTNER_SIGNED' ? (row.lang === 'en' ? ' - signed' : ' - signée') : (row.lang === 'en' ? ' - signed by both parties' : ' - signée par les deux parties')}.pdf` }; }
       catch (e) { fail(500, (e as Error).message === 'INTEGRITY' ? 'INTEGRITY_ERROR' : 'INTERNAL_ERROR', 'La convention n’est pas disponible.'); }
     }
     if (parts[2] === 'sign' && method === 'POST') {

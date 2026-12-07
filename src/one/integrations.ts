@@ -1,4 +1,4 @@
-// Browser-safe registry of every external service Sankofa One may connect to (outbound), by family.
+// Browser-safe registry of every external service SANKOFA ONE may connect to (outbound), by family.
 // A service is ACTIVE only when its credentials exist server-side; national administrations stay LINK_ONLY until a
 // signed agreement and official documentation exist. Nothing here calls, simulates or claims an official API.
 import { COUNTRIES } from './countries';
@@ -15,7 +15,7 @@ export const INTEGRATION_STATE_LABEL: Record<IntegrationState, string> = {
 export type Integration = {
   id: string; family: Exclude<ApiFamily, 'MOBILE'>; name: string; countries: string[] | 'ALL';
   purpose: string; url?: string; urlConfirmed: boolean;
-  /** true when Sankofa One already contains the code that talks to this service. */
+  /** true when SANKOFA ONE already contains the code that talks to this service. */
   adapter: boolean;
   /** Server environment variables that must all exist for the service to count as connected. */
   env: string[];
@@ -48,7 +48,7 @@ const STATIC: Integration[] = [
   { id: 'WHATSAPP', family: 'MESSAGING', name: 'WhatsApp Business', countries: 'ALL', purpose: 'Assistant, codes de connexion et alertes', adapter: true, urlConfirmed: false, env: ['WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN'], prerequisite: 'Numéro WhatsApp Business connecté et modèle d’authentification approuvé', data: 'Numéro et messages de la conversation' },
   { id: 'EMAIL', family: 'MESSAGING', name: 'E-mail', countries: 'ALL', purpose: 'Messages de compte et notifications', adapter: true, urlConfirmed: false, env: ['LOVABLE_SEND_URL'], prerequisite: 'Domaine d’envoi vérifié', data: 'Adresse e-mail et message' },
   { id: 'MAPS', family: 'PARTNER', name: 'Google Maps', countries: ci, purpose: 'Plan de localisation indicatif du local', adapter: true, urlConfirmed: false, env: ['GOOGLE_MAPS_API_KEY'], prerequisite: 'Clé Google Maps avec facturation', data: 'Adresse du local' },
-  { id: 'PARTNER_FIRMS', family: 'PARTNER', name: 'Notaires, avocats, comptables, courtiers', countries: 'ALL', purpose: 'Applications des cabinets partenaires branchées sur l’API Sankofa One', adapter: true, urlConfirmed: false, env: [], prerequisite: 'Partenaire vérifié, clé d’accès émise par l’équipe et accord de chaque client', data: 'Seulement les entreprises qui ont donné leur accord' },
+  { id: 'PARTNER_FIRMS', family: 'PARTNER', name: 'Notaires, avocats, comptables, courtiers', countries: 'ALL', purpose: 'Applications des cabinets partenaires branchées sur l’API SANKOFA ONE', adapter: true, urlConfirmed: false, env: [], prerequisite: 'Partenaire vérifié, clé d’accès émise par l’équipe et accord de chaque client', data: 'Seulement les entreprises qui ont donné leur accord' },
   { id: 'MARKETPLACES', family: 'PARTNER', name: 'Places de marché', countries: 'ALL', purpose: 'Publication des offres et commandes', adapter: true, urlConfirmed: false, env: [], prerequisite: 'Clé d’accès émise par l’équipe', data: 'Informations publiques de l’entreprise' },
 ];
 

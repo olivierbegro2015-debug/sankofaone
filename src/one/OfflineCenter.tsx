@@ -64,7 +64,7 @@ export function OfflineCenter() {
       </dl>
       {error && <p className="aux-feedback aux-error" role="alert">{error}</p>}
       {notice && <p className="aux-feedback aux-success" role="status"><CheckCircle2 size={17} />{notice}</p>}
-      {status === 'unsupported' && <p className="aux-body-copy">{L('Ce navigateur bloque le stockage local (navigation privée ou réglage). Utilise Sankofa One en ligne.')}</p>}
+      {status === 'unsupported' && <p className="aux-body-copy">{L('Ce navigateur bloque le stockage local (navigation privée ou réglage). Utilise SANKOFA ONE en ligne.')}</p>}
       {status === 'off' && <form className="aux-form" onSubmit={enable}>
         <ul className="aux-security-list">
           <li><ShieldCheck size={17} /><span>{L('Sont gardés, chiffrés : la liste de tes entreprises et le nom, l’activité et l’adresse de tes brouillons de création.')}</span></li>

@@ -51,8 +51,8 @@ function gatewayChecklist(f: WaFacts): WaCheck[] {
   checks.push(p?.ok && p.nameStatus && p.nameStatus !== 'APPROVED' && p.nameStatus !== 'AVAILABLE_WITHOUT_REVIEW'
     ? { id: 'name', label: 'Nom d’affichage validé', state: 'waiting', detail: `Revue Meta : ${p.nameStatus}. Envois limités pendant la revue.` }
     : { id: 'name', label: 'Nom d’affichage validé', state: p?.ok ? 'ok' : 'waiting', detail: p?.ok ? 'Validé ou sans revue.' : 'Dépend du test précédent.' });
-  checks.push(f.lastDeliveryAt ? { id: 'deliveries', label: 'Messages reçus dans Sankofa One', state: 'ok', detail: `Dernière réception : ${f.lastDeliveryAt.slice(0, 16).replace('T', ' ')} UTC` }
-    : { id: 'deliveries', label: 'Messages reçus dans Sankofa One', state: 'waiting', detail: 'Aucune réception enregistrée.', action: 'Connecteurs → WhatsApp Business → Messages entrants : choisir le projet Sankofa One, publier, puis écrire « bonjour » au numéro.' });
+  checks.push(f.lastDeliveryAt ? { id: 'deliveries', label: 'Messages reçus dans SANKOFA ONE', state: 'ok', detail: `Dernière réception : ${f.lastDeliveryAt.slice(0, 16).replace('T', ' ')} UTC` }
+    : { id: 'deliveries', label: 'Messages reçus dans SANKOFA ONE', state: 'waiting', detail: 'Aucune réception enregistrée.', action: 'Connecteurs → WhatsApp Business → Messages entrants : choisir le projet SANKOFA ONE, publier, puis écrire « bonjour » au numéro.' });
   return [...checks, ...templateChecks(f)];
 }
 

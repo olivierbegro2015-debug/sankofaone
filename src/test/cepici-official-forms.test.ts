@@ -35,8 +35,8 @@ describe('statut des documents de formalisation', () => {
     expect(documentStatus({ id: 'a', category: 'Formalisation', name: 'Formulaire officiel CEPICI — Déclaration sur l’honneur — X.pdf' }, none)).toBe('OFFICIAL_FORM');
     expect(documentStatus({ id: 'a', category: 'Formalisation', name: 'Formulaire officiel CEPICI — X.pdf' }, new Set(['a']))).toBe('OFFICIAL_VERIFIED');
   });
-  it('un acte Sankofa One reste distinct d’un formulaire officiel', () => {
-    expect(documentStatus({ id: 'b', category: 'Formalisation', name: 'Acte Sankofa One — Pouvoir — X.docx' }, none)).toBe('PREPARED_ACT');
+  it('un acte SANKOFA ONE reste distinct d’un formulaire officiel', () => {
+    expect(documentStatus({ id: 'b', category: 'Formalisation', name: 'Acte SANKOFA ONE — Pouvoir — X.docx' }, none)).toBe('PREPARED_ACT');
     expect(documentStatus({ id: 'c', category: 'Formalisation', name: 'Projet non officiel — X.docx' }, none)).toBe('SANKOFA_DRAFT');
   });
 });

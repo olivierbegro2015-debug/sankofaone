@@ -1,7 +1,7 @@
 // Creation documents in the CEPICI layout for the other OHADA states (browser-safe, deterministic).
 // The CEPICI Word models rest on the OHADA Uniform Acts: they are reused without the CEPICI logo and with every
 // Ivorian reference rewritten for the country (nationalLaw.ts); a model still citing Ivorian law is withheld.
-// The CEPICI PDF forms carry the Ivorian arms and the CEPICI address, so they are never reused: a Sankofa One
+// The CEPICI PDF forms carry the Ivorian arms and the CEPICI address, so they are never reused: a SANKOFA ONE
 // information sheet with the same headings and the OHADA sworn statement (AUDCG art. 47) take their place.
 // These are never presented as the form of a national one-stop shop: they are unofficial drafts to validate.
 import { CEPICI_FORM_LABEL, officialFormsForRoute, type CepiciFormKey } from './cepiciForms';

@@ -1,4 +1,4 @@
-// Pure rule used by securityMiddleware (src/start.ts): a page asked over plain http on a Sankofa One address
+// Pure rule used by securityMiddleware (src/start.ts): a page asked over plain http on a SANKOFA ONE address
 // is sent to the same address over https. Only the edge's x-forwarded-proto header is trusted, so a request
 // that reached the app over https can never loop.
 const HTTPS_HOSTS = new Set(['www.sankofaone.com', 'sankofaone.com', 'sankofaone.lovable.app']);

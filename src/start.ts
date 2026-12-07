@@ -28,7 +28,7 @@ const securityMiddleware = createMiddleware().server(async ({ next, request }) =
   const url = new URL(request.url);
   if (botAccess(request.headers.get("user-agent"), request.method, url.pathname) === "deny") return new Response("Accès refusé.", { status: 403 }) as never;
   if (url.pathname.startsWith("/lovable/")) return next();
-  // Plain http on a Sankofa One address: same page over https (the hosting does it first; this is the app's own guard).
+  // Plain http on a SANKOFA ONE address: same page over https (the hosting does it first; this is the app's own guard).
   const secure = httpsRedirectTarget(request.url, request.headers.get("x-forwarded-proto"));
   if (secure) return new Response(null, { status: 301, headers: { Location: secure, "Strict-Transport-Security": "max-age=31536000; includeSubDomains" } }) as never;
   const result = await next();

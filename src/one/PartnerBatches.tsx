@@ -12,7 +12,7 @@ type Batch = { id: string; label: string; country: string; billing: Billing; con
 type Link = { firstName: string; token: string };
 
 const inviteUrl = (token: string) => `${window.location.origin}/lot/${token}`;
-const waShare = (l: Link) => `https://wa.me/?text=${encodeURIComponent(`${l.firstName}, voici ton lien personnel Sankofa One pour formaliser ton activité : ${inviteUrl(l.token)}`)}`;
+const waShare = (l: Link) => `https://wa.me/?text=${encodeURIComponent(`${l.firstName}, voici ton lien personnel SANKOFA ONE pour formaliser ton activité : ${inviteUrl(l.token)}`)}`;
 
 export function PartnerBatches() {
   const [batches, setBatches] = useState<Batch[] | null>(null);

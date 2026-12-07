@@ -9,9 +9,9 @@ import { PNRI_QUIZ, PNRI_TRACKS, loanFollowup, missingContributionMonths, quizSc
 
 export const Route = createFileRoute('/suivi-pnri')({
   head: () => ({ meta: [
-    { title: 'Mon suivi PNRI · Sankofa One' },
+    { title: 'Mon suivi PNRI · SANKOFA ONE' },
     { name: 'description', content: 'Suivi CMU et CNPS, remboursement après un financement, évaluation et parcours ciblés, en Côte d’Ivoire.' },
-    { property: 'og:title', content: 'Mon suivi PNRI · Sankofa One' },
+    { property: 'og:title', content: 'Mon suivi PNRI · SANKOFA ONE' },
     { property: 'og:description', content: 'Suivi social, remboursement et formation pour les entrepreneurs de Côte d’Ivoire.' },
     { property: 'og:type', content: 'website' },
     { name: 'twitter:card', content: 'summary' },
@@ -82,7 +82,7 @@ function Suivi() {
     <ol>{PNRI_QUIZ.map((q, i) => <li key={i}><fieldset><legend>{L(q.q)}</legend>{q.options.map((o, j) => <label key={j} style={{ display: 'block' }}><input type="radio" name={`q${i}`} checked={answers[i] === j} onChange={() => setAnswers(answers.map((a, k) => k === i ? j : a))} /> {L(o)}</label>)}</fieldset></li>)}</ol>
     <button type="button" className="c5-btn small" disabled={answers.some(a => a === null)} onClick={() => set({ quizDate: new Date().toISOString().slice(0, 10), quizGood: quiz.good, quizTotal: quiz.total })}>{L('Voir mon résultat')}</button>
     {lastQuiz && <div className="c5-card" style={{ padding: 12 }} data-testid="quiz-result"><p>{lastQuiz.good} / {lastQuiz.total} {L('bonnes réponses')} ({lastQuiz.date})</p>
-      {lastQuiz.good / lastQuiz.total >= 0.7 ? <><h3>{L('Attestation interne de suivi')}</h3><p>{L('Sankofa One atteste que tu as suivi le module « Gérer mon activité » du parcours PNRI et réussi son évaluation.')}</p><p><small>{L('Attestation interne de Sankofa One : ce n’est ni un diplôme ni un certificat officiel.')}</small></p><button type="button" className="c5-btn small secondary" onClick={() => window.print()}>{L('Imprimer')}</button></>
+      {lastQuiz.good / lastQuiz.total >= 0.7 ? <><h3>{L('Attestation interne de suivi')}</h3><p>{L('SANKOFA ONE atteste que tu as suivi le module « Gérer mon activité » du parcours PNRI et réussi son évaluation.')}</p><p><small>{L('Attestation interne de SANKOFA ONE : ce n’est ni un diplôme ni un certificat officiel.')}</small></p><button type="button" className="c5-btn small secondary" onClick={() => window.print()}>{L('Imprimer')}</button></>
         : <p>{L('Il faut 4 bonnes réponses sur 5 pour l’attestation. Relis les étapes 6 et 7 puis réessaie.')}</p>}</div>}
 
     <p style={{ marginTop: 24 }}><button type="button" className="c5-btn" onClick={() => void s.persist(s.items, s.meta)}>{L('Enregistrer mon suivi')}</button></p>

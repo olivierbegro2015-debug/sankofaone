@@ -92,10 +92,10 @@ async function sendLoginCode(to: string, code: string, challengeId: string) {
   const { CodeEmail } = await import('@/lib/email-templates/code-email');
   const apiKey = process.env['LOVABLE_API_KEY'];
   if (!apiKey) throw Object.assign(new Error('not configured'), { code: 'NOT_CONFIGURED' });
-  const element = React.createElement(CodeEmail, { siteName: 'Sankofa One', title: 'Ton code de connexion', intro: 'Saisis ce code dans Sankofa One pour te connecter :', token: code });
+  const element = React.createElement(CodeEmail, { siteName: 'SANKOFA ONE', title: 'Ton code de connexion', intro: 'Saisis ce code dans SANKOFA ONE pour te connecter :', token: code });
   await sendLovableEmail({
-    to, from: { name: 'Sankofa One', address: 'noreply@sankofaone.com' }, sender_domain: 'sankofaone.com',
-    subject: 'Ton code de connexion Sankofa One',
+    to, from: { name: 'SANKOFA ONE', address: 'noreply@sankofaone.com' }, sender_domain: 'sankofaone.com',
+    subject: 'Ton code de connexion SANKOFA ONE',
     html: await render(element), text: await render(element, { plainText: true }),
     purpose: 'transactional', label: 'login-code', idempotency_key: `login-code-${challengeId}`,
   }, { apiKey, sendUrl: process.env['LOVABLE_SEND_URL'] });

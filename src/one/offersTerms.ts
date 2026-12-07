@@ -49,7 +49,7 @@ addTranslations({
   'Comptes bénéficiaires': ['Beneficiary accounts', 'Contas de beneficiários', 'Cuentas de beneficiarios', 'حسابات المستفيدين'],
   'Contrat spécifique': ['Dedicated contract', 'Contrato específico', 'Contrato específico', 'عقد خاص'],
   'Créer ou modifier mon entreprise': ['Set up or change my business', 'Criar ou alterar a minha empresa', 'Crear o modificar mi empresa', 'تأسيس شركتي أو تعديلها'],
-  'Honoraires Sankofa One selon le type d’entreprise, payés une seule fois.': ['One-time Sankofa One fees based on the business type.', 'Honorários Sankofa One conforme o tipo de empresa, pagos uma única vez.', 'Honorarios Sankofa One según el tipo de empresa, pagados una sola vez.', 'أتعاب Sankofa One حسب نوع الشركة، تُدفع مرة واحدة.'],
+  'Honoraires SANKOFA ONE selon le type d’entreprise, payés une seule fois.': ['One-time SANKOFA ONE fees based on the business type.', 'Honorários SANKOFA ONE conforme o tipo de empresa, pagos uma única vez.', 'Honorarios SANKOFA ONE según el tipo de empresa, pagados una sola vez.', 'أتعاب SANKOFA ONE حسب نوع الشركة، تُدفع مرة واحدة.'],
   'Entreprise individuelle': ['Sole proprietorship', 'Empresa individual', 'Empresa individual', 'مؤسسة فردية'],
   'GIE (groupement d’intérêt économique)': ['GIE (economic interest group)', 'GIE (agrupamento de interesse económico)', 'GIE (agrupación de interés económico)', 'GIE (مجموعة ذات نفع اقتصادي)'],
   'Société coopérative': ['Cooperative company', 'Sociedade cooperativa', 'Sociedad cooperativa', 'شركة تعاونية'],

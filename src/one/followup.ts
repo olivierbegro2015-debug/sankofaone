@@ -34,9 +34,9 @@ export function followupMessage(m: Milestone, active: boolean, hasPlan: boolean)
     ? { title: 'Une semaine après ton immatriculation', body: 'Bravo, tu utilises déjà ton espace. Pense à ajouter tes prochaines échéances.' }
     : { title: 'Une semaine après ton immatriculation', body: `Prochaine étape conseillée : fais ta première facture ou ajoute tes échéances.${plan}` };
   if (m === 'D30') return active
-    ? { title: 'Ton premier mois', body: 'Ton entreprise est active sur Sankofa One. Vérifie tes obligations du mois prochain.' }
+    ? { title: 'Ton premier mois', body: 'Ton entreprise est active sur SANKOFA ONE. Vérifie tes obligations du mois prochain.' }
     : { title: 'Ton premier mois', body: `Tu n’as pas encore utilisé tes outils : facture, caisse, contrat ou échéancier.${plan}` };
   return active
-    ? { title: 'Trois mois avec Sankofa One', body: 'Ton activité est suivie régulièrement. Garde tes pièces à jour dans ton coffre.' }
-    : { title: 'Trois mois avec Sankofa One', body: `Besoin d’aide pour reprendre ? Parle à l’assistant ou à un conseiller.${plan}` };
+    ? { title: 'Trois mois avec SANKOFA ONE', body: 'Ton activité est suivie régulièrement. Garde tes pièces à jour dans ton coffre.' }
+    : { title: 'Trois mois avec SANKOFA ONE', body: `Besoin d’aide pour reprendre ? Parle à l’assistant ou à un conseiller.${plan}` };
 }

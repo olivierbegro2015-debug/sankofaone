@@ -1,4 +1,4 @@
-// Back-office: guided 3-step link between Sankofa One and Legalis Africa (e-DFE site).
+// Back-office: guided 3-step link between SANKOFA ONE and Legalis Africa (e-DFE site).
 // The key and signing secret are never rendered as text: copy buttons only, wiped from memory after use or 10 minutes.
 import { useEffect, useRef, useState } from 'react';
 import { Copy, KeyRound, Check } from 'lucide-react';
@@ -45,14 +45,14 @@ export function AdminLegalisLink({ onCreated }: { onCreated: () => void }) {
     {error && <p role="alert" className="c5-note">{error}</p>}
 
     {step === 1 && <div className="c5-form">
-      <p className="c5-span">{L('Sankofa One et Legalis Africa ont le même propriétaire : aucune convention n’est nécessaire, la liaison l’enregistre ainsi.')}</p>
+      <p className="c5-span">{L('SANKOFA ONE et Legalis Africa ont le même propriétaire : aucune convention n’est nécessaire, la liaison l’enregistre ainsi.')}</p>
       <label className="c5-field">{L('E-mail technique Legalis Africa')}<input type="email" maxLength={160} value={form.contactEmail} onChange={e => setForm({ ...form, contactEmail: e.target.value })} /></label>
       <div className="c5-actions c5-span"><Button type="button" onClick={() => setStep(2)}>{L('Suivant')}</Button></div>
     </div>}
 
     {step === 2 && <div className="c5-form">
       <label className="c5-field c5-span">{L('Adresse de réception du site e-DFE (https, facultatif)')}<input type="url" placeholder="https://" maxLength={500} value={form.webhookUrl} onChange={e => setForm({ ...form, webhookUrl: e.target.value })} /></label>
-      <p className="c5-span"><small>{L('Sankofa One y enverra un message signé à chaque nouveauté d’un client qui a donné son accord. Sans adresse, e-DFE lit les informations avec la clé.')}</small></p>
+      <p className="c5-span"><small>{L('SANKOFA ONE y enverra un message signé à chaque nouveauté d’un client qui a donné son accord. Sans adresse, e-DFE lit les informations avec la clé.')}</small></p>
       <div className="c5-actions c5-span"><Button type="button" variant="outline" onClick={() => setStep(1)}>{L('Retour')}</Button><Button type="button" onClick={() => setStep(3)}>{L('Suivant')}</Button></div>
     </div>}
 

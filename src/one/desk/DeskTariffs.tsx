@@ -25,7 +25,7 @@ export function DeskTariffs({ organization }: { organization: string }) {
       <h2 className="c5-panel-title"><Wallet size={17} /> {L('Grille appliquée aujourd’hui')}{view.effective.version ? ` · v${view.effective.version}` : ''}</h2>
       <p className="gd-ok"><Check size={16} />{L(payModeLabel(view.effective.mode, organization))}</p>
       <Lines lines={view.effective.lines} organization={organization} />
-      {!view.effective.version && <p className="gd-note">{L('Aucune grille validée : l’entrepreneur paie le tarif public de Sankofa One.')}</p>}
+      {!view.effective.version && <p className="gd-note">{L('Aucune grille validée : l’entrepreneur paie le tarif public de SANKOFA ONE.')}</p>}
     </section>
     {view.canPropose && (pending ? <section className="c5-panel" style={{ display: 'grid', gap: 10 }}>
       <h2 className="c5-panel-title">{L('Proposition')} v{pending.version} · {L(STATUS['PROPOSED']!)}</h2>

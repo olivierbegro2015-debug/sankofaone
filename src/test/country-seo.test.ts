@@ -4,19 +4,19 @@ import { countryHeadline, countryPageMeta } from '@/one/countrySeo';
 describe('country page title in the official language', () => {
   it('French for Côte d’Ivoire, without a wrong « au » preposition', () => {
     const m = countryPageMeta('CI', 'Côte d’Ivoire');
-    expect(m.title).toBe('Crée ton entreprise en Côte d’Ivoire | Sankofa One');
+    expect(m.title).toBe('Crée ton entreprise en Côte d’Ivoire | SANKOFA ONE');
     expect(m.description).not.toMatch(/\bau Côte/);
   });
   it('French prepositions for Senegal and Madagascar', () => {
-    expect(countryPageMeta('SN', 'Sénégal').title).toBe('Crée ton entreprise au Sénégal | Sankofa One');
-    expect(countryPageMeta('MG', 'Madagascar').title).toBe('Crée ton entreprise à Madagascar | Sankofa One');
+    expect(countryPageMeta('SN', 'Sénégal').title).toBe('Crée ton entreprise au Sénégal | SANKOFA ONE');
+    expect(countryPageMeta('MG', 'Madagascar').title).toBe('Crée ton entreprise à Madagascar | SANKOFA ONE');
   });
   it('English for Liberia and Nigeria', () => {
-    expect(countryPageMeta('LR', 'Liberia').title).toBe('Start a business in Liberia | Sankofa One');
+    expect(countryPageMeta('LR', 'Liberia').title).toBe('Start a business in Liberia | SANKOFA ONE');
     expect(countryPageMeta('NG', 'Nigeria').description).toMatch(/^Start your business in Nigeria: free simulator/);
   });
   it('Portuguese for Angola, Arabic for Egypt', () => {
-    expect(countryPageMeta('AO', 'Angola').title).toBe('Criar uma empresa em Angola | Sankofa One');
+    expect(countryPageMeta('AO', 'Angola').title).toBe('Criar uma empresa em Angola | SANKOFA ONE');
     const eg = countryPageMeta('EG', 'Égypte');
     expect(eg.lang).toBe('ar');
     expect(eg.title).toContain('مصر');

@@ -46,7 +46,7 @@ const answers = { country: 'CI', activity: 'Vente de pagnes', solo: 'ALONE', rev
 beforeEach(() => { tables = { businesses: [], memberships: [], records: [], documents: [], partner_applications: [] }; });
 
 describe('déclaration d’entreprenant (mode A)', () => {
-  // Lot B1 (24 nov.): in Côte d'Ivoire Sankofa One prepares no entreprenant dossier — redirect to e-Entreprenant only.
+  // Lot B1 (24 nov.): in Côte d'Ivoire SANKOFA ONE prepares no entreprenant dossier — redirect to e-Entreprenant only.
   it('Côte d’Ivoire : aucun dossier d’entreprenant préparé, renvoi vers e-Entreprenant', async () => {
     const u = createEngine(database(false) as never, user);
     const body = { name: 'Pagnes Awa', legalForm: 'ENTREPRENANT', country: 'CI', activity: 'Vente de pagnes', city: 'Abidjan' };

@@ -9,9 +9,9 @@ import cvEn from '@/assets/cv-olivier-begro-en.pdf.asset.json';
 
 export const Route = createFileRoute('/olivier-begro')({
   head: () => ({ meta: [
-    { title: 'Olivier BEGRO · Fondateur de Legalis Africa, concepteur de Sankofa One' },
+    { title: 'Olivier BEGRO · Fondateur de Legalis Africa, concepteur de SANKOFA ONE' },
     { name: 'description', content: 'Juriste d’affaires, directeur juridique, fiscal et conformité. Plus de 20 ans d’expérience en droit OHADA, fiscalité, gouvernance et LegalTech en Côte d’Ivoire.' },
-    { property: 'og:title', content: 'Olivier BEGRO · Fondateur de Legalis Africa et concepteur de Sankofa One' },
+    { property: 'og:title', content: 'Olivier BEGRO · Fondateur de Legalis Africa et concepteur de SANKOFA ONE' },
     { property: 'og:description', content: 'Droit des affaires OHADA, fiscalité, conformité et transformation digitale : le parcours du fondateur de Legalis Africa.' },
     { property: 'og:type', content: 'profile' }, { name: 'twitter:card', content: 'summary' },
   ] }),
@@ -19,7 +19,7 @@ export const Route = createFileRoute('/olivier-begro')({
 });
 
 const CAREER = [
-  ['Depuis 2026', 'LEGALIS AFRICA', 'Fondateur et Gérant', 'Conseil juridique, fiscal et stratégique ; structuration OHADA, conformité, contrats et solutions LegalTech et TaxTech, dont Sankofa One.'],
+  ['Depuis 2026', 'LEGALIS AFRICA', 'Fondateur et Gérant', 'Conseil juridique, fiscal et stratégique ; structuration OHADA, conformité, contrats et solutions LegalTech et TaxTech, dont SANKOFA ONE.'],
   ['Depuis 2026', 'MECATRONIX', 'Gérant', 'Solutions GovTech et développement de Market Link pour la digitalisation des recettes territoriales.'],
   ['2024 – 2026', 'Groupe AZALAÏ Hotels', 'Chef de département des Affaires juridiques', 'Contrats hôteliers, financements, gouvernance et conformité des filiales dans plusieurs pays.'],
   ['2023 – 2024', 'CCTA CI · Projet NSIIV · IBRAMEX', 'Consultant', 'Analyses juridiques, structuration et accompagnement stratégique et opérationnel.'],
@@ -61,7 +61,7 @@ function Profile() {
     <section className="pg-hero pg-founder">
       <img src={portrait} alt="Portrait d’Olivier BEGRO" width={768} height={1008} />
       <div>
-        <p className="c5-eyebrow">{L('Fondateur du cabinet juridique numérique LEGALIS AFRICA · Concepteur de Sankofa et Sankofa One')}</p>
+        <p className="c5-eyebrow">{L('Fondateur du cabinet juridique numérique LEGALIS AFRICA · Concepteur de Sankofa et SANKOFA ONE')}</p>
         <h1>Olivier <em>BEGRO</em></h1>
         <p><strong>{L('Juriste d’affaires · Directeur juridique, fiscal et conformité')}</strong><br />LegalTech · TaxTech · GovTech · {L('Gouvernance')} · {L('Conformité')} · {L('Transformation')}</p>
         <ul className="pg-facts">

@@ -41,7 +41,7 @@ export function financeChecklist(input: TrajectoireInput, now = new Date()): Cri
     { id: 'acc-docs', area: 'accounting', label: 'Pièces comptables rangées', met: hasCategory(documents, ['Financier', 'Comptabilité']) || journal.some(e => Boolean(e.documentId)),
       rule: 'Un relevé, un bilan ou une pièce jointe à une écriture existe.', fix: 'Ajoute tes relevés bancaires ou ton dernier bilan.', horizon: 30, target: 'documents' },
     { id: 'flows-sales', area: 'flows', label: 'Ventes régulières', met: sales >= 3,
-      rule: 'Des factures dans au moins 3 des 6 derniers mois.', fix: 'Fais tes factures dans Sankofa One.', horizon: 90, target: 'invoices' },
+      rule: 'Des factures dans au moins 3 des 6 derniers mois.', fix: 'Fais tes factures dans SANKOFA ONE.', horizon: 90, target: 'invoices' },
     { id: 'flows-unpaid', area: 'flows', label: 'Peu d’impayés en retard', met: rec.total > 0 ? rec.overdueTotal <= rec.total * 0.3 : sales > 0,
       rule: 'Les factures impayées en retard font au plus 30 % de ce qui reste à encaisser.', fix: 'Relance tes clients en retard.', horizon: 30, target: 'invoices' },
     { id: 'evidence-id', area: 'evidence', label: 'Pièce d’identité du dirigeant', met: hasCategory(documents, ['Identité']),

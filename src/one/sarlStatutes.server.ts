@@ -5,7 +5,7 @@ import { NIGER_CREATION_SOURCES, nigerTemplatesAllowed } from './nigerCreation';
 
 export type StatuteParagraph = { text: string; heading?: boolean; title?: boolean };
 const DOTS = '…………………………………………';
-export const STATUTE_LEGAL_STATUS = 'MODÈLE VALIDÉ PAR BEGRO Olivier (Legalis Africa) le 24/11/2026 — PROJET NON OFFICIEL : ni certifié, ni enregistré, ni déposé ; à compléter, signer puis déposer au guichet officiel. Aucune preuve bancaire n’est produite par Sankofa One.';
+export const STATUTE_LEGAL_STATUS = 'MODÈLE VALIDÉ PAR BEGRO Olivier (Legalis Africa) le 24/11/2026 — PROJET NON OFFICIEL : ni certifié, ni enregistré, ni déposé ; à compléter, signer puis déposer au guichet officiel. Aucune preuve bancaire n’est produite par SANKOFA ONE.';
 
 type Pack = { republic: string; allowed: () => boolean; basis: string; source: string; capital: string[]; deposit: string; after: string };
 const PACKS: Record<string, Pack> = {

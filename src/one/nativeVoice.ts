@@ -31,7 +31,7 @@ export const VOICE_INTENTS = [
   { id: 'tax_deadline', label: 'Échéances fiscales' },
   { id: 'contract', label: 'Contrat ou bail' },
   { id: 'financing', label: 'Trouver un financement' },
-  { id: 'subscription', label: 'Abonnement Sankofa One' },
+  { id: 'subscription', label: 'Abonnement SANKOFA ONE' },
   { id: 'expert', label: 'Parler à un conseiller' },
   { id: 'confirm_values', label: 'Confirmer un montant ou une date' },
   { id: 'not_understood', label: 'Je n’ai pas compris, répète' },
@@ -158,7 +158,7 @@ export function phraseStatus(p: PhraseRow, recordings: RecordingRow[], validatio
   if (!v) return none('TO_VALIDATE', rec);
   if (v.decision === 'CHANGES_REQUESTED') return none('CHANGES_REQUESTED', rec);
   if (v.decision === 'REJECTED') return none('REJECTED', rec);
-  // Sankofa One est un service commercial : la voix n'est jouée qu'avec l'accord d'exploitation commerciale et de diffusion.
+  // SANKOFA ONE est un service commercial : la voix n'est jouée qu'avec l'accord d'exploitation commerciale et de diffusion.
   const blocker = !sp.consent_play_app ? 'Le locuteur n’a pas autorisé la diffusion dans l’application.' : !sp.consent_commercial ? 'Le locuteur n’a pas autorisé l’exploitation commerciale.' : null;
   const usableInApp = !blocker;
   return { state: 'VALIDATED', recording: rec, usableInApp, usableOnWhatsapp: usableInApp && sp.consent_whatsapp && WHATSAPP_AUDIO_MIMES.includes(rec.mime), blocker };
@@ -202,7 +202,7 @@ export function testJourney(d: JourneyInput): { steps: JourneyStep[]; next: Jour
   const proven = validated.filter(p => active.find(s => s.id === p.currentSpeakerId)?.hasEvidence);
   const heard = validated.filter(p => p.previewHeard);
   const steps: JourneyStep[] = [
-    { id: 'consent', label: 'Consentement du locuteur', done: playable.length > 0, hint: active.length && !playable.length ? 'Le locuteur enregistré n’a pas autorisé la diffusion dans Sankofa One ou l’exploitation commerciale : sa voix ne pourra pas être jouée.' : 'Le locuteur, majeur, lit ou entend le formulaire dans sa langue puis coche lui-même ses autorisations.' },
+    { id: 'consent', label: 'Consentement du locuteur', done: playable.length > 0, hint: active.length && !playable.length ? 'Le locuteur enregistré n’a pas autorisé la diffusion dans SANKOFA ONE ou l’exploitation commerciale : sa voix ne pourra pas être jouée.' : 'Le locuteur, majeur, lit ou entend le formulaire dans sa langue puis coche lui-même ses autorisations.' },
     { id: 'evidence', label: 'Preuve du consentement jointe', done: playable.some(s => s.hasEvidence), hint: 'Photo ou PDF du formulaire signé, ou enregistrement de l’accord oral. Obligatoire avant l’ouverture aux clients.' },
     { id: 'phrase', label: 'Phrase « Djeli parle » saisie', done: phrases.length > 0, hint: 'Transcription écrite par le locuteur ou le linguiste, traduction française faite par eux. Jamais une traduction automatique.' },
     { id: 'recording', label: 'Voix enregistrée par ce locuteur', done: recorded.length > 0, hint: 'Au micro du téléphone, dans un endroit calme, ou import d’un fichier WAV ou MP3 enregistré par lui.' },
@@ -217,7 +217,7 @@ export function testJourney(d: JourneyInput): { steps: JourneyStep[]; next: Jour
 export const CONSENT_FORM_AUTHORISATIONS = [
   ['consentRecord', 'Enregistrer ma voix'],
   ['consentStore', 'Conserver mes enregistrements'],
-  ['consentPlayApp', 'Faire entendre ma voix dans Sankofa One'],
+  ['consentPlayApp', 'Faire entendre ma voix dans SANKOFA ONE'],
   ['consentWhatsapp', 'Envoyer ma voix sur WhatsApp'],
   ['consentCommercial', 'Exploitation commerciale par Legalis Africa'],
   ['consentTraining', 'Entraîner un moteur vocal'],

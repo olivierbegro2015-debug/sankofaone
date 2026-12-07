@@ -66,9 +66,9 @@ export const whatsappAdminTestSend = createServerFn({ method: 'POST' })
     if (error) return { ok: false, message: 'Lecture impossible pour le moment.' };
     if (!own) return { ok: false, message: 'Relie d’abord ton propre numéro (Paramètres → WhatsApp).' };
     if (own.opted_out_at) return { ok: false, message: 'Ton numéro a écrit STOP : aucun envoi.' };
-    if (!insideServiceWindow(own.last_inbound_at as string | null)) return { ok: false, message: 'Écris d’abord « bonjour » au numéro Sankofa One depuis ton téléphone (fenêtre de 24 h).' };
+    if (!insideServiceWindow(own.last_inbound_at as string | null)) return { ok: false, message: 'Écris d’abord « bonjour » au numéro SANKOFA ONE depuis ton téléphone (fenêtre de 24 h).' };
     const { sendWhatsAppText } = await import('./whatsapp.server');
-    const sent = await sendWhatsAppText(own.wa_id, 'Test Sankofa One : l’envoi depuis l’application fonctionne. Écris MENU pour utiliser l’assistant.');
+    const sent = await sendWhatsAppText(own.wa_id, 'Test SANKOFA ONE : l’envoi depuis l’application fonctionne. Écris MENU pour utiliser l’assistant.');
     return sent.sent ? { ok: true, message: `Message envoyé au ${maskWa(own.wa_id)}.` } : { ok: false, message: `Meta a refusé l’envoi (${sent.code}).` };
   });
 

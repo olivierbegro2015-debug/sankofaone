@@ -8,9 +8,9 @@ import { cnpsCi, compareOffers, itsCi, parseLines, reconcile, type Offer } from 
 
 export const Route = createFileRoute('/outils-gestion')({
   head: () => ({ meta: [
-    { title: 'Outils de gestion · Sankofa One' },
+    { title: 'Outils de gestion · SANKOFA ONE' },
     { name: 'description', content: 'Rapprochement bancaire et Mobile Money, comparateur de financements et calcul de paie en Côte d’Ivoire.' },
-    { property: 'og:title', content: 'Outils de gestion · Sankofa One' },
+    { property: 'og:title', content: 'Outils de gestion · SANKOFA ONE' },
     { property: 'og:description', content: 'Rapprochement bancaire et Mobile Money, comparateur de financements et calcul de paie en Côte d’Ivoire.' },
     { property: 'og:type', content: 'website' },
     { name: 'twitter:card', content: 'summary' },

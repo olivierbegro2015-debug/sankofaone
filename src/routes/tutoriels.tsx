@@ -14,9 +14,9 @@ import diasporaPhoto from '@/assets/tutorials/diaspora-entrepreneur.jpg';
 
 export const Route = createFileRoute('/tutoriels')({
   head: () => ({ links: [{ rel: 'preload', as: 'image', href: poster.url, fetchpriority: 'high' }], meta: [
-    { title: 'Tutoriel vidéo et guide WhatsApp sans IA · Sankofa One' },
-    { name: 'description', content: 'Tutoriel public Sankofa One : fonctionnalités, WhatsApp sans IA, Côte d’Ivoire puis expansion progressive vers 53 autres pays et création à distance pour la diaspora.' },
-    { property: 'og:title', content: 'Sankofa One : tutoriel vidéo et guide multicanal' },
+    { title: 'Tutoriel vidéo et guide WhatsApp sans IA · SANKOFA ONE' },
+    { name: 'description', content: 'Tutoriel public SANKOFA ONE : fonctionnalités, WhatsApp sans IA, Côte d’Ivoire puis expansion progressive vers 53 autres pays et création à distance pour la diaspora.' },
+    { property: 'og:title', content: 'SANKOFA ONE : tutoriel vidéo et guide multicanal' },
     { property: 'og:description', content: 'Créer, sécuriser, gérer et développer, avec WhatsApp sans IA ; guide public pour entrepreneurs et diaspora, sans parties privées.' },
     { property: 'og:type', content: 'website' },
     { name: 'twitter:card', content: 'summary_large_image' },
@@ -29,8 +29,8 @@ function Tutorials() {
   return <PublicShell active="tutorials"><div className="tutorial-page">
     <header className="tutorial-heading">
       <p className="c5-eyebrow">{L('Édition du 6 décembre 2026')}</p>
-      <h1>{L('Tutoriels Sankofa One')}</h1>
-      <p>{L('Créer, gérer, sécuriser et développer ton entreprise, sur les différents canaux de Sankofa One.')}</p>
+      <h1>{L('Tutoriels SANKOFA ONE')}</h1>
+      <p>{L('Créer, gérer, sécuriser et développer ton entreprise, sur les différents canaux de SANKOFA ONE.')}</p>
       <p className="tutorial-meta">{L('54 pays prévus, avec un déploiement progressif. La diaspora peut préparer et suivre une création à distance, selon les formalités du pays.')}</p>
     </header>
     {[

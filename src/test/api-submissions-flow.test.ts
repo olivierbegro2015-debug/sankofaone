@@ -89,7 +89,7 @@ describe('Envoi de prospects et de dossiers par une application partenaire', () 
     const sent = (await res.json() as any).data;
     expect(sent).toMatchObject({ status: 'RECEIVED', kind: 'DOSSIER' });
     expect(sent.claimUrl).toMatch(/^https:\/\/sankofaone\.lovable\.app\/reprise\/[A-Za-z0-9_-]{43}$/);
-    expect(tables['businesses']).toHaveLength(0); // rien dans Sankofa One avant l'accord
+    expect(tables['businesses']).toHaveLength(0); // rien dans SANKOFA ONE avant l'accord
     expect(JSON.stringify(tables['api_submissions'])).not.toContain(tokenOf(sent.claimUrl)); // le lien n'est stocké que haché
     expect((await call(apiKey, 'POST', '/submissions', dossier())).status).toBe(409); // même référence refusée
 

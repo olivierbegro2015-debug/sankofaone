@@ -28,7 +28,7 @@ const strip = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 
 export function menuText(): string {
   return [
-    '👋 Bonjour ! Ici l’assistant Sankofa One (Legalis Africa). Ravi de te voir !',
+    '👋 Bonjour ! Ici l’assistant SANKOFA ONE (Legalis Africa). Ravi de te voir !',
     '👉 Envoie simplement le chiffre de ton choix :',
     '1 · Je crée mon entreprise',
     '2 · Suivre mon dossier',
@@ -112,13 +112,13 @@ export function botTurn(prev: BotState, input: string, publicUrl: string | null 
   const text = input.trim().slice(0, 500);
   const word = strip(text);
   const state: BotState = { step: prev.step, country: prev.country, answers: { ...prev.answers } };
-  if (word === 'stop' || word === 'arret' || word === 'desabonner') return { state: { ...INITIAL_STATE }, replies: ['C’est noté : tu ne recevras plus de messages de Sankofa One. Écris START pour revenir.'], action: 'optout' };
+  if (word === 'stop' || word === 'arret' || word === 'desabonner') return { state: { ...INITIAL_STATE }, replies: ['C’est noté : tu ne recevras plus de messages de SANKOFA ONE. Écris START pour revenir.'], action: 'optout' };
   if (word === 'start' || word === 'menu' || word === 'bonjour' || word === 'salut' || word === 'hello' || word === 'aide' || word === '0') {
     return { state: { ...INITIAL_STATE, country: prev.country }, replies: [menuText()], action: word === 'start' ? 'optin' : 'none' };
   }
   const linkCode = parseLinkCode(text);
   if (linkCode) return { state, replies: [], action: 'link', linkCode };
-  if (/^\s*(lier|link)\b/i.test(text)) return { state, replies: ['Code invalide. Ouvre Sankofa One › Paramètres › WhatsApp, puis envoie : LIER suivi du code à 8 caractères.'], action: 'none' };
+  if (/^\s*(lier|link)\b/i.test(text)) return { state, replies: ['Code invalide. Ouvre SANKOFA ONE › Paramètres › WhatsApp, puis envoie : LIER suivi du code à 8 caractères.'], action: 'none' };
 
   if (state.step === 'menu') {
     if (word === '1') { state.step = 'q_intent'; state.country = null; state.answers = {}; return { state, replies: [intentQuestion()], action: 'none' }; }
@@ -132,7 +132,7 @@ export function botTurn(prev: BotState, input: string, publicUrl: string | null 
     const intent = INTENT_ANSWERS[n - 1]!;
     if (intent === 'ALREADY_REGISTERED') {
       const link = publicUrl ? ` : ${publicUrl}/simulateur?intention=enregistree` : '';
-      return { state: { ...INITIAL_STATE }, replies: [`Ajoute ton entreprise dans ton espace Sankofa One${link}. L’équipe vérifie ton RCCM ou ton certificat avant de confirmer ton entreprise. Ne m’envoie pas ta pièce ici.\nÉcris MENU pour revenir au menu.`], action: 'none' };
+      return { state: { ...INITIAL_STATE }, replies: [`Ajoute ton entreprise dans ton espace SANKOFA ONE${link}. L’équipe vérifie ton RCCM ou ton certificat avant de confirmer ton entreprise. Ne m’envoie pas ta pièce ici.\nÉcris MENU pour revenir au menu.`], action: 'none' };
     }
     state.answers = { intent }; state.step = 'q_country';
     return { state, replies: [countryQuestion()], action: 'none' };
@@ -170,5 +170,5 @@ export const maskWa = (wa: string) => (wa.length > 4 ? `•••• ${wa.slice(
 export function trackingText(items: { name: string; status: string }[]): string {
   if (!items.length) return 'Aucun dossier n’est encore rattaché à ton compte. Écris 1 pour commencer.';
   const label: Record<string, string> = { DRAFT: 'brouillon', PENDING: 'en préparation', IN_REVIEW: 'en revue', ACTIVE: 'actif', REGISTERED: 'immatriculé' };
-  return ['Tes dossiers :', ...items.slice(0, 5).map(i => `• ${i.name.slice(0, 60)} — ${label[i.status] ?? i.status.toLowerCase()}`), 'Le détail et les documents sont dans ton espace Sankofa One.'].join('\n');
+  return ['Tes dossiers :', ...items.slice(0, 5).map(i => `• ${i.name.slice(0, 60)} — ${label[i.status] ?? i.status.toLowerCase()}`), 'Le détail et les documents sont dans ton espace SANKOFA ONE.'].join('\n');
 }

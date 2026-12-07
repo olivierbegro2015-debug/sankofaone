@@ -35,7 +35,7 @@ export function FneCard({ item, businessName, businessId, isOwner }: { item: Rec
   const { ready, checks } = fneReadiness(data);
   const reference = String(data['reference'] ?? item.id);
   const download = () => {
-    const body = JSON.stringify({ format: 'DGI FNE — POST /external/invoices/sign', source: FNE_SOURCE.apiGuide, preparedBy: 'Sankofa One', business: businessName, invoice: toFnePayload(data, reference) }, null, 2);
+    const body = JSON.stringify({ format: 'DGI FNE — POST /external/invoices/sign', source: FNE_SOURCE.apiGuide, preparedBy: 'SANKOFA ONE', business: businessName, invoice: toFnePayload(data, reference) }, null, 2);
     const url = URL.createObjectURL(new Blob([body], { type: 'application/json;charset=utf-8' }));
     const a = document.createElement('a'); a.href = url; a.download = `FNE-${reference}.json`; a.click(); URL.revokeObjectURL(url);
   };

@@ -18,9 +18,9 @@ import '@/one/testModeTerms';
 
 export const Route = createFileRoute('/partenaires')({
   head: () => ({ meta: [
-    { title: 'Devenir partenaire · Sankofa One' },
-    { name: 'description', content: 'Notaires, avocats, experts-comptables, banques, fintechs, éditeurs de logiciels, agences de voyages, FENACCI, UCCI, courtiers et marketplaces : rejoins Sankofa One en 5 étapes guidées.' },
-    { property: 'og:title', content: 'Deviens partenaire de Sankofa One' },
+    { title: 'Devenir partenaire · SANKOFA ONE' },
+    { name: 'description', content: 'Notaires, avocats, experts-comptables, banques, fintechs, éditeurs de logiciels, agences de voyages, FENACCI, UCCI, courtiers et marketplaces : rejoins SANKOFA ONE en 5 étapes guidées.' },
+    { property: 'og:title', content: 'Deviens partenaire de SANKOFA ONE' },
     { property: 'og:description', content: 'Parcours partenaire guidé : compte, profession, cabinet, envoi, vérification par Legalis Africa.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
@@ -30,8 +30,8 @@ export const Route = createFileRoute('/partenaires')({
 const PROFILES = [
   { key: 'notaire', icon: FileSignature, role: 'Actes authentiques', text: 'Statuts notariés, déclarations de souscription et de versement, cessions de parts : reçois des dossiers déjà préparés.' },
   { key: 'avocat', icon: Scale, role: 'Conseil et contentieux', text: 'Forme juridique, pactes d’associés, contrats OHADA : propose tes services aux entrepreneurs suivis.' },
-  { key: 'conseiller_juridique', icon: Briefcase, role: 'Formalités et conformité', text: 'Créations et modifications d’entreprises avec les modèles et contrôles Sankofa One.' },
-  { key: 'cabinet_juridique_fiscal_comptable', icon: Briefcase, role: 'Droit, fiscalité et comptabilité', text: 'Création d’entreprise, conseil juridique et fiscal, tenue comptable : accompagne tes clients de la création à la gestion avec Sankofa One.' },
+  { key: 'conseiller_juridique', icon: Briefcase, role: 'Formalités et conformité', text: 'Créations et modifications d’entreprises avec les modèles et contrôles SANKOFA ONE.' },
+  { key: 'cabinet_juridique_fiscal_comptable', icon: Briefcase, role: 'Droit, fiscalité et comptabilité', text: 'Création d’entreprise, conseil juridique et fiscal, tenue comptable : accompagne tes clients de la création à la gestion avec SANKOFA ONE.' },
   { key: 'commissaire_justice', icon: Gavel, role: 'Constats et significations', text: 'Constats, significations et recouvrement à partir de pièces centralisées et horodatées.' },
   { key: 'expert_comptable', icon: Calculator, role: 'Comptabilité et fiscalité', text: 'Tenue comptable, déclarations fiscales et sociales : factures et échéances de tes clients au même endroit.' },
   { key: 'cabinet_gestion', icon: Landmark, role: 'Gestion des TPE et PME', text: 'Accompagne la gestion courante des petites entreprises avec leur tableau de bord.' },
@@ -39,13 +39,13 @@ const PROFILES = [
   { key: 'courtier_assurance', icon: ShieldCheck, role: 'Protection de l’activité', text: 'Responsabilité civile, multirisque, santé : des garanties dès la création.' },
   { key: 'banque', icon: Banknote, role: 'Comptes et financement', text: 'Ouverture de compte, dépôt du capital et financement : reçois, avec l’accord de l’entrepreneur, un dossier d’entreprise déjà constitué.' },
   { key: 'agence_voyage', icon: Plane, role: 'Billets pour les missions', text: 'Reçois les demandes de billets d’avion des entreprises de ton pays, envoie ton devis et indique la référence du billet émis.' },
-  { key: 'carte_jeunes', icon: BadgeCheck, role: 'Programme Carte Jeunes CIV', text: 'Agent habilité Business Pro : vérifie la Carte Jeune des entrepreneurs pour leur ouvrir les avantages Sankofa One.' },
+  { key: 'carte_jeunes', icon: BadgeCheck, role: 'Programme Carte Jeunes CIV', text: 'Agent habilité Business Pro : vérifie la Carte Jeune des entrepreneurs pour leur ouvrir les avantages SANKOFA ONE.' },
   { key: 'fenacci', icon: Users, role: 'Organisation des acteurs du commerce', text: 'Accompagne les commerçants membres de la FENACCI vers la formalisation et la gestion de leur entreprise.' },
   { key: 'ucci', icon: Users, role: 'Union des commerçants', text: 'Accompagne les commerçants membres de l’UCCI vers la formalisation et la gestion de leur entreprise.' },
-  { key: 'gude_pme', icon: Landmark, role: 'Guichet numérique', text: 'Formalise et préformalise les entrepreneurs et le secteur informel avec le guichet numérique Sankofa One.' },
-  { key: 'cepici', icon: Landmark, role: 'Guichet numérique', text: 'Guichet unique de création d’entreprise : formalise et préformalise les entrepreneurs avec le guichet numérique Sankofa One.' },
+  { key: 'gude_pme', icon: Landmark, role: 'Guichet numérique', text: 'Formalise et préformalise les entrepreneurs et le secteur informel avec le guichet numérique SANKOFA ONE.' },
+  { key: 'cepici', icon: Landmark, role: 'Guichet numérique', text: 'Guichet unique de création d’entreprise : formalise et préformalise les entrepreneurs avec le guichet numérique SANKOFA ONE.' },
   { key: 'agence_pme', icon: Landmark, role: 'Guichet numérique', text: 'Agence de formalisation ou de développement des PME : formalise et préformalise les entrepreneurs avec le guichet numérique de ton pays.' },
-  { key: 'administration', icon: Landmark, role: 'Guichet numérique de l’État', text: 'Offre aux habitants de ton pays la création d’entreprise en ligne : Sankofa One reçoit les dossiers, ton administration les valide et délivre les documents officiels.' },
+  { key: 'administration', icon: Landmark, role: 'Guichet numérique de l’État', text: 'Offre aux habitants de ton pays la création d’entreprise en ligne : SANKOFA ONE reçoit les dossiers, ton administration les valide et délivre les documents officiels.' },
   { key: 'editeur_logiciel', icon: Code, role: 'Logiciels et applications', text: 'Propose aux entreprises suivies tes logiciels de gestion, de caisse ou de facturation, avec leur accord.' },
   { key: 'services_numeriques', icon: Cpu, role: 'Services numériques', text: 'Sites internet, informatique, hébergement et maintenance : accompagne les entreprises dans leur passage au numérique.' },
   { key: 'prestataire_confiance', icon: KeyRound, role: 'Signature électronique', text: 'Signature électronique, cachet et horodatage : propose tes services de confiance sous ton propre agrément.' },
@@ -142,7 +142,7 @@ function Partners() {
   function restartTest() { setTestRun(null); setCertified(false); setErrors([]); setD(x => ({ ...x, organization: '', registrationNumber: '', phone: '', message: '' })); setStep(preset && preset === d.profession ? 2 : 1); }
   // Return address after sign-up or sign-in, keeping the agency choice (and the test mode is never carried over).
   const back = encodeURIComponent(preset ? `/partenaires?profession=${preset}&pays=${(CI_ONLY_PROFESSIONS.includes(preset) ? 'CI' : country).toLowerCase()}` : '/partenaires');
-  const mail = `mailto:${COMPANY.email}?subject=${encodeURIComponent('Candidature partenaire Sankofa One')}`;
+  const mail = `mailto:${COMPANY.email}?subject=${encodeURIComponent('Candidature partenaire SANKOFA ONE')}`;
 
   // An agency arriving from its country's digital desk gets a short, focused page.
   const agencyFlow = PUBLIC_DESK_PROFESSIONS.includes(preset);
@@ -155,7 +155,7 @@ function Partners() {
         <p>{preset === 'administration' ? L('Ton compte, ton administration, puis la vérification par Legalis Africa. Ensuite, tu reçois les dossiers.') : L('Ton compte, ton agence, puis la vérification par Legalis Africa. Ensuite, tu inscris les entrepreneurs.')}</p>
       </> : <>
       <p className="c5-eyebrow">{L('Réseau de partenaires')}</p>
-      <h1>{L('Deviens')} <em>{L('partenaire')}</em> {L('de Sankofa One')}</h1>
+      <h1>{L('Deviens')} <em>{L('partenaire')}</em> {L('de SANKOFA ONE')}</h1>
       <p>{L('Un parcours réservé aux professionnels, distinct de celui des clients : ton compte, ta profession, ton cabinet, puis la vérification de ton agrément par Legalis Africa.')}</p>
       </>}
       <div className="v31-hero-actions"><a href={mail} className="v31-cta secondary"><Mail size={18} />{L('Nous écrire')}</a><a href={COMPANY.whatsapp} target="_blank" rel="noreferrer" className="v31-cta secondary"><MessageCircle size={18} />WhatsApp</a></div>
@@ -180,7 +180,7 @@ function Partners() {
         </>
 
         : step === 0 ? <>
-          <p className="c5-note">{L('Ton accès partenaire est rattaché à ton compte personnel Sankofa One. Crée-le ou connecte-toi : tu reviens ensuite directement ici.')}</p>
+          <p className="c5-note">{L('Ton accès partenaire est rattaché à ton compte personnel SANKOFA ONE. Crée-le ou connecte-toi : tu reviens ensuite directement ici.')}</p>
           <div className="c5-actions"><a className="c5-btn" href={loginHref(CI_ONLY_PROFESSIONS.includes(preset) ? 'CI' : country, 'signup', { next: decodeURIComponent(back) })}>{L('Créer mon compte partenaire')} →</a><a className="c5-btn secondary" href={loginHref(CI_ONLY_PROFESSIONS.includes(preset) ? 'CI' : country, 'signin', { next: decodeURIComponent(back) })}>{L('J’ai déjà un compte')}</a></div>
         </>
 

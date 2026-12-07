@@ -20,7 +20,7 @@ function database(admin: boolean) {
       let inserted: any;
       const orders: { key: string; ascending: boolean }[] = [];
       const query: any = {
-        select: () => query, order: (key: string, options?: { ascending?: boolean }) => { orders.push({ key, ascending: options?.ascending ?? true }); return query; }, limit: () => query,
+        select: () => query, order: (key: string, options?: { ascending?: boolean }) => { orders.push({ key, ascending: options?.ascending ?? true }); return query; }, limit: () => query, range: () => query,
         eq: (key: string, value: unknown) => { filters.push(row => row[key] === value); return query; },
         neq: (key: string, value: unknown) => { filters.push(row => row[key] !== value); return query; },
         in: (key: string, values: unknown[]) => { filters.push(row => values.includes(row[key])); return query; },

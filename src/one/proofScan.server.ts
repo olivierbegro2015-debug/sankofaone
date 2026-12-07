@@ -9,7 +9,7 @@ import { atStateDesk } from './stateDesk';
 type Db = SupabaseClient<any>;
 type Row = any;
 export const PROOF_LIMITS = { perRun: 3, page: 200, leaseMs: 180_000, budgetMs: 45_000 };
-export const SYSTEM_ACTOR = { id: '00000000-0000-0000-0000-000000000000', name: 'Contrôle automatique Sankofa One', email: '' };
+export const SYSTEM_ACTOR = { id: '00000000-0000-0000-0000-000000000000', name: 'Contrôle automatique SANKOFA ONE', email: '' };
 
 /** Proof document waiting to be read for this dossier, or null (already read, or not at the proof step). */
 export function pendingProofDocument(r: { status: string; data: Record<string, unknown> }): string | null {

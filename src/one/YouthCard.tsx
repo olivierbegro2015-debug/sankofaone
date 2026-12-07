@@ -40,7 +40,7 @@ export function ClientYouthCard() {
     {info.status === 'pending' && <p>{L('Présente ta carte physique ou son QR code officiel à l’opérateur Carte Jeunes quand il te contacte. Une photo ou un numéro seul ne suffit pas.')}</p>}
     {info.canAskAgain && info.status !== 'pending' && info.status !== 'verified' && <div className="pv-form">
       <label>{L('Numéro de ta Carte Jeune')}<input value={card} maxLength={30} autoComplete="off" onChange={e => setCard(e.target.value)} /></label>
-      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> <span>{L('J’accepte qu’un opérateur Carte Jeunes habilité vérifie ma carte. Sankofa One garde seulement les 4 derniers caractères.')}</span></label>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> <span>{L('J’accepte qu’un opérateur Carte Jeunes habilité vérifie ma carte. SANKOFA ONE garde seulement les 4 derniers caractères.')}</span></label>
       <Button type="button" disabled={busy || !consent || !card.trim()} onClick={() => void send()}>{busy ? L('Envoi…') : L('J’ai une Carte Jeune')}</Button>
     </div>}
     <p><a href={YOUTH_CARD_PORTAL} target="_blank" rel="noopener noreferrer">{L('Découvrir le programme Carte Jeunes CIV')} <ExternalLink size={12} aria-hidden /></a></p>

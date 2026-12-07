@@ -1,6 +1,6 @@
 // Fingerprint / face sign-in (WebAuthn passkeys): browser-safe rules shared by the server functions,
 // the sign-in button and the « Mon compte » card. The fingerprint or face never leaves the phone:
-// Sankofa One only stores a public key, and every attempt uses a single-use challenge.
+// SANKOFA ONE only stores a public key, and every attempt uses a single-use challenge.
 
 /** A challenge lives 5 minutes and can be used once. */
 export const PASSKEY_CHALLENGE_TTL_MS = 5 * 60_000;

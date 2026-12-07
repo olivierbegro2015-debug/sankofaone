@@ -11,10 +11,10 @@ import { PublicShell } from '@/one/v5/PublicShell';
 
 export const Route = createFileRoute('/annuaire')({
   head: () => ({ meta: [
-    { title: 'Annuaire des entreprises · Sankofa One' },
-    { name: 'description', content: 'Trouve les entreprises africaines présentes sur Sankofa One, avec le badge des entreprises vérifiées.' },
-    { property: 'og:title', content: 'Annuaire des entreprises · Sankofa One' },
-    { property: 'og:description', content: 'Les entreprises du guichet numérique Sankofa One, avec badge de vérification.' },
+    { title: 'Annuaire des entreprises · SANKOFA ONE' },
+    { name: 'description', content: 'Trouve les entreprises africaines présentes sur SANKOFA ONE, avec le badge des entreprises vérifiées.' },
+    { property: 'og:title', content: 'Annuaire des entreprises · SANKOFA ONE' },
+    { property: 'og:description', content: 'Les entreprises du guichet numérique SANKOFA ONE, avec badge de vérification.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
   // First page rendered by the server: visitors see the list at once, without a second round trip.
@@ -31,7 +31,7 @@ function Directory() {
   const first = useRef(initial !== null);
   useEffect(() => { if (first.current) { first.current = false; return; } const t = setTimeout(() => { listDirectory({ data: { q: q || undefined, country: country || undefined } }).then(l => { setFailed(false); setList(l); }).catch(() => { setFailed(true); setList([]); }); }, 250); return () => clearTimeout(t); }, [q, country]);
   return <PublicShell>
-    <C5Head eyebrow="Sankofa One" title={L('Annuaire des entreprises')} sub={L('Les entreprises qui ont choisi d’être visibles sur Sankofa One. Le badge signale une entreprise dont la preuve officielle a été contrôlée par Legalis Africa.')} />
+    <C5Head eyebrow="SANKOFA ONE" title={L('Annuaire des entreprises')} sub={L('Les entreprises qui ont choisi d’être visibles sur SANKOFA ONE. Le badge signale une entreprise dont la preuve officielle a été contrôlée par Legalis Africa.')} />
     <section className="c5-panel"><div className="c5-form">
       <label className="c5-field"><span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><Search size={14} />{L('Rechercher')}</span><input placeholder={L('Nom, activité, ville…')} value={q} onChange={e => setQ(e.target.value)} /></label>
       <label className="c5-field">{L('Pays')}<CountrySearchSelect kind="filter" label={L('Pays')} allLabel={L('Tous les pays')} value={country} onChange={setCountry} /></label>

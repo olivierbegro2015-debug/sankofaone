@@ -108,7 +108,7 @@ export function quizScore(answers: (number | null)[], quiz = PNRI_QUIZ) {
 /** PNRI-094/095/096 — targeted tracks: the same 9 steps, with the steps to open first and the points to check. */
 export const PNRI_TRACKS = {
   FEMMES: { label: 'Femmes entrepreneures', first: [1, 6, 8], points: ['Séparer ton argent personnel de celui du commerce', 'Demander les programmes réservés aux femmes auprès de ton guichet ou de ta microfinance (conditions propres à chaque programme)', 'Protéger ta famille avec la CMU'] },
-  JEUNES: { label: 'Jeunes entrepreneurs', first: [2, 4, 8], points: ['Vérifier si ta Carte Jeunes donne droit à une remise sur Sankofa One', 'Commencer par une forme simple (entreprenant ou EI)', 'Préparer un petit plan de remboursement avant tout crédit'] },
+  JEUNES: { label: 'Jeunes entrepreneurs', first: [2, 4, 8], points: ['Vérifier si ta Carte Jeunes donne droit à une remise sur SANKOFA ONE', 'Commencer par une forme simple (entreprenant ou EI)', 'Préparer un petit plan de remboursement avant tout crédit'] },
   ARTISANS: { label: 'Artisans et coopératives', first: [4, 6, 9], points: ['Regarder la coopérative simplifiée (SCOOPS) si vous travaillez à plusieurs', 'Calculer le coût de revient de chaque pièce', 'Tenir un stock des matières premières'] },
 } as const;
 export type PnriTrack = keyof typeof PNRI_TRACKS;

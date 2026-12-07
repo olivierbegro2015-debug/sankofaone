@@ -69,11 +69,11 @@ addTranslations({
 "La declaración de actividad del emprendedor prevista por el Acto Uniforme OHADA es gratuita (art. 62).",
 "التصريح بنشاط المقاول الذاتي المنصوص عليه في القانون الموحد OHADA مجاني (art. 62)."
 ],
-"Le plafond de chiffre d’affaires (art. 30, système minimal de trésorerie) est vérifié par un juriste : Sankofa One n’applique aucun montant non validé.": [
-"The turnover threshold (art. 30, minimal cash accounting system) is checked by a legal professional: Sankofa One does not apply any unvalidated amount.",
-"O limite do volume de negócios (art. 30, sistema mínimo de tesouraria) é verificado por um jurista: a Sankofa One não aplica nenhum montante não validado.",
-"Un jurista verifica el límite de facturación (art. 30, sistema mínimo de tesorería): Sankofa One no aplica ningún importe sin validar.",
-"يتحقق مختص قانوني من سقف رقم الأعمال (art. 30، نظام الخزينة المبسط): لا تعتمد Sankofa One أي مبلغ لم يتم التحقق منه."
+"Le plafond de chiffre d’affaires (art. 30, système minimal de trésorerie) est vérifié par un juriste : SANKOFA ONE n’applique aucun montant non validé.": [
+"The turnover threshold (art. 30, minimal cash accounting system) is checked by a legal professional: SANKOFA ONE does not apply any unvalidated amount.",
+"O limite do volume de negócios (art. 30, sistema mínimo de tesouraria) é verificado por um jurista: a SANKOFA ONE não aplica nenhum montante não validado.",
+"Un jurista verifica el límite de facturación (art. 30, sistema mínimo de tesorería): SANKOFA ONE no aplica ningún importe sin validar.",
+"يتحقق مختص قانوني من سقف رقم الأعمال (art. 30، نظام الخزينة المبسط): لا تعتمد SANKOFA ONE أي مبلغ لم يتم التحقق منه."
 ],
 "Le régime fiscal est distinct du statut juridique.": [
 "The tax regime is separate from the legal status.",
@@ -129,11 +129,11 @@ addTranslations({
 "Hay que contemplar otra forma jurídica",
 "ينبغي اختيار شكل قانوني آخر"
 ],
-"Dans ton pays, Sankofa One t’oriente vers les formes prévues par le droit local.": [
-"In your country, Sankofa One guides you towards the legal forms available under local law.",
-"No teu país, a Sankofa One orienta-te para as formas jurídicas previstas pelo direito local.",
-"En tu país, Sankofa One te orienta hacia las formas jurídicas previstas por el derecho local.",
-"توجّهك Sankofa One إلى الأشكال القانونية المنصوص عليها في القانون المحلي لبلدك."
+"Dans ton pays, SANKOFA ONE t’oriente vers les formes prévues par le droit local.": [
+"In your country, SANKOFA ONE guides you towards the legal forms available under local law.",
+"No teu país, a SANKOFA ONE orienta-te para as formas jurídicas previstas pelo direito local.",
+"En tu país, SANKOFA ONE te orienta hacia las formas jurídicas previstas por el derecho local.",
+"توجّهك SANKOFA ONE إلى الأشكال القانونية المنصوص عليها في القانون المحلي لبلدك."
 ],
 "Entreprise individuelle selon le droit local": [
 "Sole proprietorship under local law",
@@ -147,11 +147,11 @@ addTranslations({
 "Estatuto previsto, trámite aún no disponible",
 "الصفة منصوص عليها، لكن الإجراءات لم تجهز بعد"
 ],
-"Le statut d’entreprenant existe dans ton pays, mais Sankofa One n’a pas encore validé la démarche nationale.": [
-"Entreprenant status exists in your country, but Sankofa One has not yet validated the national process.",
-"O estatuto de empreendedor existe no teu país, mas a Sankofa One ainda não validou o procedimento nacional.",
-"El estatuto de emprendedor existe en tu país, pero Sankofa One aún no ha validado el trámite nacional.",
-"صفة المقاول الذاتي موجودة في بلدك، لكن Sankofa One لم تعتمد الإجراءات الوطنية بعد."
+"Le statut d’entreprenant existe dans ton pays, mais SANKOFA ONE n’a pas encore validé la démarche nationale.": [
+"Entreprenant status exists in your country, but SANKOFA ONE has not yet validated the national process.",
+"O estatuto de empreendedor existe no teu país, mas a SANKOFA ONE ainda não validou o procedimento nacional.",
+"El estatuto de emprendedor existe en tu país, pero SANKOFA ONE aún no ha validado el trámite nacional.",
+"صفة المقاول الذاتي موجودة في بلدك، لكن SANKOFA ONE لم تعتمد الإجراءات الوطنية بعد."
 ],
 "Statut d’entreprenant — vérification nécessaire": [
 "Entreprenant status — verification needed",
@@ -585,11 +585,11 @@ addTranslations({
 "Sin coste",
 "دون رسوم"
 ],
-"Préparation par Sankofa One": [
-"Preparation by Sankofa One",
-"Preparação pela Sankofa One",
-"Preparación por Sankofa One",
-"الإعداد بواسطة Sankofa One"
+"Préparation par SANKOFA ONE": [
+"Preparation by SANKOFA ONE",
+"Preparação pela SANKOFA ONE",
+"Preparación por SANKOFA ONE",
+"الإعداد بواسطة SANKOFA ONE"
 ],
 "Récapitulatif et liste des pièces": [
 "Summary and document checklist",
@@ -717,11 +717,11 @@ addTranslations({
 "La declaración de actividad del emprendedor prevista por el Acto Uniforme OHADA es gratuita. Los servicios de asistencia de SANKOFA ONE, cuando se ofrecen, son opcionales, independientes y tienen tarifas transparentes.",
 "التصريح بنشاط المقاول الفردي المنصوص عليه في القانون الموحد OHADA مجاني. خدمات المساعدة التي تقدمها SANKOFA ONE، عند توفرها، اختيارية ومنفصلة وبأسعار شفافة."
 ],
-"Sankofa One prépare ton dossier et t’oriente ; seule l’autorité compétente délivre ton numéro de déclaration.": [
-"Sankofa One prepares your application and guides you; only the competent authority issues your declaration number.",
-"A Sankofa One prepara o teu processo e orienta-te; só a autoridade competente emite o teu número de declaração.",
-"Sankofa One prepara tu expediente y te orienta; solo la autoridad competente emite tu número de declaración.",
-"تُعدّ Sankofa One ملفك وترشدك؛ وحدها السلطة المختصة تصدر رقم تصريحك."
+"SANKOFA ONE prépare ton dossier et t’oriente ; seule l’autorité compétente délivre ton numéro de déclaration.": [
+"SANKOFA ONE prepares your application and guides you; only the competent authority issues your declaration number.",
+"A SANKOFA ONE prepara o teu processo e orienta-te; só a autoridade competente emite o teu número de declaração.",
+"SANKOFA ONE prepara tu expediente y te orienta; solo la autoridad competente emite tu número de declaración.",
+"تُعدّ SANKOFA ONE ملفك وترشدك؛ وحدها السلطة المختصة تصدر رقم تصريحك."
 ],
 "Sources": [
 "Sources",
@@ -768,8 +768,8 @@ addTranslations({
 "Statut d’entreprenant": ["Entreprenant status", "Estatuto de empreendedor (entreprenant)", "Estatuto de emprendedor (entreprenant)", "صفة المقاول الفردي (entreprenant)"],
 "Déclare ton activité sur e-Entreprenant": ["Declare your activity on e-Entreprenant", "Declara a tua atividade no e-Entreprenant", "Declara tu actividad en e-Entreprenant", "صرّح بنشاطك على e-Entreprenant"],
 "La déclaration est gratuite et se fait directement sur la plateforme de Côte d’Ivoire PME, qui te délivre ton attestation.": ["The declaration is free and is made directly on the Côte d’Ivoire PME platform, which issues your certificate.", "A declaração é gratuita e faz-se diretamente na plataforma da Côte d’Ivoire PME, que te emite o teu certificado.", "La declaración es gratuita y se hace directamente en la plataforma de Côte d’Ivoire PME, que te expide tu certificado.", "التصريح مجاني ويتم مباشرة على منصة Côte d’Ivoire PME التي تسلّمك شهادتك."],
-"Tu te déclares toi-même, gratuitement, sur e-Entreprenant. Sankofa One t’y emmène et répond à tes questions.": ["You declare yourself, free of charge, on e-Entreprenant. Sankofa One takes you there and answers your questions.", "Declaras-te tu próprio, gratuitamente, no e-Entreprenant. A Sankofa One leva-te lá e responde às tuas perguntas.", "Te declaras tú mismo, gratis, en e-Entreprenant. Sankofa One te lleva allí y responde a tus preguntas.", "تصرّح بنفسك مجانًا على e-Entreprenant. يوصلك Sankofa One إليها ويجيب عن أسئلتك."],
-"Sankofa One ne prépare pas de dossier pour ce statut : il t’oriente vers e-Entreprenant (pde.ci), qui te délivre ta carte d’entreprenant.": ["Sankofa One does not prepare a file for this status: it directs you to e-Entreprenant (pde.ci), which issues your entreprenant card.", "A Sankofa One não prepara processo para este estatuto: orienta-te para o e-Entreprenant (pde.ci), que te emite o teu cartão de entreprenant.", "Sankofa One no prepara expediente para este estatuto: te orienta hacia e-Entreprenant (pde.ci), que te expide tu tarjeta de entreprenant.", "لا يُعدّ Sankofa One ملفًا لهذه الصفة: بل يوجّهك إلى e-Entreprenant (pde.ci) التي تسلّمك بطاقة المقاول."],
+"Tu te déclares toi-même, gratuitement, sur e-Entreprenant. SANKOFA ONE t’y emmène et répond à tes questions.": ["You declare yourself, free of charge, on e-Entreprenant. SANKOFA ONE takes you there and answers your questions.", "Declaras-te tu próprio, gratuitamente, no e-Entreprenant. A SANKOFA ONE leva-te lá e responde às tuas perguntas.", "Te declaras tú mismo, gratis, en e-Entreprenant. SANKOFA ONE te lleva allí y responde a tus preguntas.", "تصرّح بنفسك مجانًا على e-Entreprenant. يوصلك SANKOFA ONE إليها ويجيب عن أسئلتك."],
+"SANKOFA ONE ne prépare pas de dossier pour ce statut : il t’oriente vers e-Entreprenant (pde.ci), qui te délivre ta carte d’entreprenant.": ["SANKOFA ONE does not prepare a file for this status: it directs you to e-Entreprenant (pde.ci), which issues your entreprenant card.", "A SANKOFA ONE não prepara processo para este estatuto: orienta-te para o e-Entreprenant (pde.ci), que te emite o teu cartão de entreprenant.", "SANKOFA ONE no prepara expediente para este estatuto: te orienta hacia e-Entreprenant (pde.ci), que te expide tu tarjeta de entreprenant.", "لا يُعدّ SANKOFA ONE ملفًا لهذه الصفة: بل يوجّهك إلى e-Entreprenant (pde.ci) التي تسلّمك بطاقة المقاول."],
 "Une question avant d’y aller ?": ["A question before you go?", "Uma pergunta antes de ires?", "¿Una pregunta antes de ir?", "سؤال قبل أن تذهب؟"],
 "te répond.": ["answers you.", "responde-te.", "te responde.", "يجيبك."],
 "Le statut d’entreprenant est-il fait pour moi ?": ["Is the entreprenant status right for me?", "O estatuto de entreprenant é para mim?", "¿El estatuto de entreprenant es para mí?", "هل صفة المقاول الفردي مناسبة لي؟"],
@@ -784,6 +784,6 @@ addTranslations({
 "Envoyer": ["Send", "Enviar", "Enviar", "إرسال"],
 "Pour la suite, va sur e-Entreprenant ou parle à un conseiller.": ["To continue, go to e-Entreprenant or talk to an adviser.", "Para continuar, vai ao e-Entreprenant ou fala com um conselheiro.", "Para continuar, ve a e-Entreprenant o habla con un asesor.", "للمتابعة، انتقل إلى e-Entreprenant أو تحدّث مع مستشار."],
 "Le guide est momentanément indisponible. Tu peux aller directement sur e-Entreprenant.": ["The guide is temporarily unavailable. You can go straight to e-Entreprenant.", "O guia está temporariamente indisponível. Podes ir diretamente ao e-Entreprenant.", "La guía no está disponible por el momento. Puedes ir directamente a e-Entreprenant.", "الدليل غير متاح مؤقتًا. يمكنك الانتقال مباشرة إلى e-Entreprenant."],
-"L’inscription se fait sur pde.ci, la plateforme des entreprenants de Côte d’Ivoire, qui délivre la carte d’entreprenant. Les pièces exactes demandées sont à confirmer auprès de Côte d’Ivoire PME. Aucune API n’est ouverte à Sankofa One.": ["Registration takes place on pde.ci, the platform for entreprenants in Côte d’Ivoire, which issues the entreprenant card. The exact documents required are to be confirmed with Côte d’Ivoire PME. No API is open to Sankofa One.", "A inscrição faz-se em pde.ci, a plataforma dos entreprenants da Côte d’Ivoire, que emite o cartão de entreprenant. Os documentos exatos exigidos devem ser confirmados junto da Côte d’Ivoire PME. Nenhuma API está aberta à Sankofa One.", "La inscripción se hace en pde.ci, la plataforma de los entreprenants de Côte d’Ivoire, que expide la tarjeta de entreprenant. Los documentos exactos exigidos deben confirmarse con Côte d’Ivoire PME. Ninguna API está abierta a Sankofa One.", "يتم التسجيل على pde.ci، منصة المقاولين الأفراد في كوت ديفوار، التي تصدر بطاقة المقاول. ويجب التأكد من الوثائق المطلوبة بدقة لدى Côte d’Ivoire PME. لا توجد أي واجهة API مفتوحة لـ Sankofa One."],
-"Déclare gratuitement ton activité d’entreprenant sur e-Entreprenant, guidé par l’IA Sankofa One.": ["Declare your entreprenant activity for free on e-Entreprenant, guided by Sankofa One AI.", "Declara gratuitamente a tua atividade de entreprenant no e-Entreprenant, com a ajuda da IA Sankofa One.", "Declara gratis tu actividad de entreprenant en e-Entreprenant, guiado por la IA Sankofa One.", "صرّح مجانًا بنشاطك كمقاول فردي على e-Entreprenant بمساعدة ذكاء Sankofa One الاصطناعي."],
+"L’inscription se fait sur pde.ci, la plateforme des entreprenants de Côte d’Ivoire, qui délivre la carte d’entreprenant. Les pièces exactes demandées sont à confirmer auprès de Côte d’Ivoire PME. Aucune API n’est ouverte à SANKOFA ONE.": ["Registration takes place on pde.ci, the platform for entreprenants in Côte d’Ivoire, which issues the entreprenant card. The exact documents required are to be confirmed with Côte d’Ivoire PME. No API is open to SANKOFA ONE.", "A inscrição faz-se em pde.ci, a plataforma dos entreprenants da Côte d’Ivoire, que emite o cartão de entreprenant. Os documentos exatos exigidos devem ser confirmados junto da Côte d’Ivoire PME. Nenhuma API está aberta à SANKOFA ONE.", "La inscripción se hace en pde.ci, la plataforma de los entreprenants de Côte d’Ivoire, que expide la tarjeta de entreprenant. Los documentos exactos exigidos deben confirmarse con Côte d’Ivoire PME. Ninguna API está abierta a SANKOFA ONE.", "يتم التسجيل على pde.ci، منصة المقاولين الأفراد في كوت ديفوار، التي تصدر بطاقة المقاول. ويجب التأكد من الوثائق المطلوبة بدقة لدى Côte d’Ivoire PME. لا توجد أي واجهة API مفتوحة لـ SANKOFA ONE."],
+"Déclare gratuitement ton activité d’entreprenant sur e-Entreprenant, guidé par l’IA SANKOFA ONE.": ["Declare your entreprenant activity for free on e-Entreprenant, guided by SANKOFA ONE AI.", "Declara gratuitamente a tua atividade de entreprenant no e-Entreprenant, com a ajuda da IA SANKOFA ONE.", "Declara gratis tu actividad de entreprenant en e-Entreprenant, guiado por la IA SANKOFA ONE.", "صرّح مجانًا بنشاطك كمقاول فردي على e-Entreprenant بمساعدة ذكاء SANKOFA ONE الاصطناعي."],
 });

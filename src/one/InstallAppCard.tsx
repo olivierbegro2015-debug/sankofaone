@@ -6,16 +6,16 @@ import { Button } from '@/components/ui/button';
 import { useInstallApp } from './installApp';
 import './omniLot1Terms';
 
-/** Settings › Hors connexion: install Sankofa One as an app, without any store. */
+/** Settings › Hors connexion: install SANKOFA ONE as an app, without any store. */
 export function InstallAppCard() {
   const { state, install } = useInstallApp();
   const [msg, setMsg] = useState('');
   if (!state) return null;
   return <div className="aux-panel aux-padded" style={{ marginBottom: 14 }}>
     <div className="aux-section-title"><Smartphone size={20} /><h3>{L('Installer l’appli')}</h3></div>
-    {state === 'installed' && <p className="aux-body-copy">{L('Sankofa One est déjà installée sur cet appareil.')}</p>}
+    {state === 'installed' && <p className="aux-body-copy">{L('SANKOFA ONE est déjà installée sur cet appareil.')}</p>}
     {state === 'prompt' && <>
-      <p className="aux-body-copy">{L('Ajoute Sankofa One à ton écran d’accueil, sans passer par une boutique.')}</p>
+      <p className="aux-body-copy">{L('Ajoute SANKOFA ONE à ton écran d’accueil, sans passer par une boutique.')}</p>
       <Button type="button" onClick={() => { void install().then(ok => setMsg(ok ? L('C’est installé.') : L('Installation annulée.'))); }}><Download size={16} />{L('Installer l’appli')}</Button>
     </>}
     {state === 'ios' && <p className="aux-body-copy">{L('Sur iPhone : touche « Partager », puis « Sur l’écran d’accueil ».')}</p>}
@@ -45,7 +45,7 @@ export function InstallAppButton({ variant = 'icon', onDone }: { variant?: 'icon
       : <button type="button" className="c5-link" onClick={tap}><Smartphone size={17} />{L('Installer l’appli')}</button>}
     <Dialog open={help} onOpenChange={setHelp}>
       <DialogContent>
-        <DialogHeader><DialogTitle>{L('Installer l’appli')}</DialogTitle><DialogDescription>{L('Ajoute Sankofa One à ton écran d’accueil, sans passer par une boutique.')}</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{L('Installer l’appli')}</DialogTitle><DialogDescription>{L('Ajoute SANKOFA ONE à ton écran d’accueil, sans passer par une boutique.')}</DialogDescription></DialogHeader>
         {state === 'ios'
           ? <ol className="c5-install-steps"><li>{L('Ouvre cette page dans Safari.')}</li><li>{L('Touche « Partager » (le carré avec une flèche).')}</li><li>{L('Choisis « Sur l’écran d’accueil », puis « Ajouter ».')}</li></ol>
           : <ol className="c5-install-steps"><li>{L('Ouvre le menu de ton navigateur (⋮ ou ☰).')}</li><li>{L('Choisis « Installer l’appli » ou « Ajouter à l’écran d’accueil ».')}</li></ol>}

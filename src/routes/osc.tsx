@@ -14,7 +14,7 @@ import { useVisitorPrefs } from '@/one/visitorPrefs';
 
 export const Route = createFileRoute('/osc')({
   head: () => ({ meta: [
-    { title: 'Créer une association, ONG ou fondation · Sankofa One' },
+    { title: 'Créer une association, ONG ou fondation · SANKOFA ONE' },
     { name: 'description', content: 'Parcours guidé en 4 étapes pour créer ton association ou ton ONG dans les pays de l’OHADA : contrôles automatiques et dossier Word et PDF adapté à ton pays.' },
     { property: 'og:title', content: 'Association, ONG, fondation : ton dossier OSC automatique' },
     { property: 'og:description', content: 'Choisis ton organisation, remplis tes infos et tes membres : Sankofa vérifie et prépare ton dossier.' },
@@ -78,7 +78,7 @@ function OscPage() {
       const bin = atob(r.zipBase64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       const url = URL.createObjectURL(new Blob([u8], { type: 'application/zip' })); const a = document.createElement('a'); a.href = url; a.download = `Dossier_OSC_${(f.denomination ?? 'projet').replace(/[^\p{L}\p{N}]+/gu, '_')}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
       setMsg(`${r.files.length} ${L('documents générés en Word modifiable et en PDF, téléchargés dans un fichier ZIP. Complète les champs « ____ » restants avant signature.')}`);
-    } catch { setErrors([L('Connecte-toi à ton espace Sankofa One pour générer les documents.')]); } finally { setBusy(false); }
+    } catch { setErrors([L('Connecte-toi à ton espace SANKOFA ONE pour générer les documents.')]); } finally { setBusy(false); }
   }
 
   const T = (k: Key, label: string, opts: { area?: boolean; ph?: string; span?: boolean; type?: string } = {}) => <label className={`c5-field${opts.span ? ' c5-span' : ''}`}>{L(label)}{opts.area

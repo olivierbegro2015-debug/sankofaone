@@ -42,7 +42,7 @@ export function FormalizationJourney({ business, item, documents, onContinue }: 
       <ol>{FORMALIZATION_STAGES.map((stage, index) => { const state = index < cur ? 'done' : index === cur ? 'now' : 'next'; return <li key={stage} className={state} aria-current={state === 'now' ? 'step' : undefined}><span className="dot">{state === 'done' ? <Check size={14} /> : index + 1}</span><span className="lbl">{L(formalizationStageLabels[stage] ?? stage)}</span>{state === 'now' && <small>{L("Étape en cours")} · {L(stageEstimate(item.status, item.data, business.country))}</small>}</li>; })}</ol>
       <p className="one-tracker-pct"><b>{Math.round((cur / (FORMALIZATION_STAGES.length - 1)) * 100)} %</b> {cur < FORMALIZATION_STAGES.length - 1 ? <>· {L("Prochaine étape")} : {L(formalizationStageLabels[FORMALIZATION_STAGES[cur + 1] ?? ""] ?? "")}</> : <>· {L("Dossier terminé")}</>}</p>
     </div>; })()}
-    <p className="one-journey-note">{L("Contrôles de préparation Sankofa One, non exhaustifs. Le droit OHADA commun ne remplace pas les exigences nationales, sectorielles ou liées à ton situation.")}</p>
+    <p className="one-journey-note">{L("Contrôles de préparation SANKOFA ONE, non exhaustifs. Le droit OHADA commun ne remplace pas les exigences nationales, sectorielles ou liées à ton situation.")}</p>
     <ul className="one-journey-checks">{checks.map(check => <li key={check.key}>{check.ok ? <Check size={16} /> : <Circle size={16} />}<span>{check.label}</span></li>)}</ul>
     <p>Monnaie du pays : {countryPack(business.country)?.currency}. Organisme : {NATIONAL_FORMALIZATION[business.country]?.authority}.</p>
     {(() => { const reqs = regulatedRequirements(String(item.data['activity'] ?? business.activity ?? ''), business.country, String(item.data['legalForm'] ?? business.legalForm ?? '')); return reqs.length > 0 && <section className="c5-national-req" aria-label={L('Pièces pour activité réglementée')}>
@@ -55,7 +55,7 @@ export function FormalizationJourney({ business, item, documents, onContinue }: 
     {!ci && offered && <section className="one-library-pack" aria-label={L("Pack de création automatique")}>
       <h3>{L("Pack de création automatique")}</h3>
       <p className="one-journey-note">{L("Autorité :")} {NATIONAL_FORMALIZATION[business.country]?.authority}. {L(countryPack(business.country)?.ohada ? "Actes préparés selon le droit OHADA et les textes nationaux du pays." : "Actes préparés selon la loi nationale du pays.")}</p>
-      {nationalActs.length > 0 ? <div><h4>{L("Actes préparés par Sankofa One")}</h4><ul>{nationalActs.map(d => <li key={d.id}>{d.name.replace(/^Projet non officiel — /, '').replace(/ — [^—]*\.pdf$/, '')}<Check size={14} /></li>)}</ul></div> : <p className="one-journey-note">{L("Les actes de création de ton pays sont préparés dès que tu demandes le contrôle de ton dossier.")}</p>}
+      {nationalActs.length > 0 ? <div><h4>{L("Actes préparés par SANKOFA ONE")}</h4><ul>{nationalActs.map(d => <li key={d.id}>{d.name.replace(/^Projet non officiel — /, '').replace(/ — [^—]*\.pdf$/, '')}<Check size={14} /></li>)}</ul></div> : <p className="one-journey-note">{L("Les actes de création de ton pays sont préparés dès que tu demandes le contrôle de ton dossier.")}</p>}
       <p className="one-journey-note">{L("Ce sont des projets à signer, pas des documents officiels : seul l’organisme national délivre l’immatriculation.")}</p>
     </section>}
     {ci && (() => {
@@ -75,7 +75,7 @@ export function FormalizationJourney({ business, item, documents, onContinue }: 
             return <>
               {official.length > 0 && <div><h4>{L("Formulaires officiels CEPICI remplis avec ton dossier")}</h4><ul>{official.map(k => <li key={k}>{L(CEPICI_FORM_LABEL[k])}{done(CEPICI_FORM_LABEL[k])}</li>)}</ul></div>}
               {osc && <div><h4>{L("Formulaires OSC remplis avec ton dossier")}</h4><ul>{oscDocuments(osc).generate.map(g => <li key={g.code}>{g.title}{done(g.title)}</li>)}</ul></div>}
-              {acts.length > 0 && <div><h4>{L("Actes préparés par Sankofa One")}</h4><ul>{acts.map(stem => <li key={stem}>{templateTitle(stem)}{done(templateTitle(stem))}</li>)}</ul></div>}
+              {acts.length > 0 && <div><h4>{L("Actes préparés par SANKOFA ONE")}</h4><ul>{acts.map(stem => <li key={stem}>{templateTitle(stem)}{done(templateTitle(stem))}</li>)}</ul></div>}
             </>;
           })()}
         </> : <p className="one-journey-note">{L("Parcours documentaire à confirmer pour cette forme juridique.")}</p>}

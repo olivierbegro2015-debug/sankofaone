@@ -9,9 +9,9 @@ import '@/one/v5/aiTerms';
 
 export const Route = createFileRoute('/assistant-ia')({
   head: () => ({ meta: [
-    { title: 'Ce que fait l’assistant IA de Sankofa One' },
-    { name: 'description', content: 'L’assistant IA de Sankofa One explique, guide et prépare. Il ne décide pas à ta place, ne valide pas ton dossier et ne délivre aucun document officiel.' },
-    { property: 'og:title', content: 'L’assistant IA de Sankofa One : ce qu’il fait et ne fait pas' },
+    { title: 'Ce que fait l’assistant IA de SANKOFA ONE' },
+    { name: 'description', content: 'L’assistant IA de SANKOFA ONE explique, guide et prépare. Il ne décide pas à ta place, ne valide pas ton dossier et ne délivre aucun document officiel.' },
+    { property: 'og:title', content: 'L’assistant IA de SANKOFA ONE : ce qu’il fait et ne fait pas' },
     { property: 'og:description', content: 'Il t’aide dans ta langue pour créer et gérer ton entreprise. Les décisions et les documents officiels restent aux personnes et à l’administration.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),

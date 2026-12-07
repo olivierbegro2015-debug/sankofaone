@@ -8,7 +8,7 @@ export type UssdReply =
 
 export const USSD_ENABLED = false;
 
-const MAIN = 'Sankofa One\n1. Suivre mon dossier\n2. Les étapes de création\n3. Nous contacter';
+const MAIN = 'SANKOFA ONE\n1. Suivre mon dossier\n2. Les étapes de création\n3. Nous contacter';
 const STEPS = 'Étapes :\n1. Dossier enregistré\n2. Vérification Legalis Africa\n3. Dépôt\n4. Preuve officielle';
 const REF = /^[A-Z0-9-]{4,24}$/;
 
