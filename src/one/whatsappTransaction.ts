@@ -108,6 +108,11 @@ export function transactionNeedsNative(state: BotState, input: string): boolean 
   return Boolean(feature && NATIVE_FEATURES.some(f => f === feature.id));
 }
 
+function draftLabel(featureId: string, lang: WaLang): string {
+  const f = WA_FEATURES.find(x => x.id === featureId);
+  return f ? waLabel(f.labels, lang) : featureId;
+}
+
 /** Buttons/lists use their exact technical ID; never their translated title. */
 export function transactionTurn(prev: BotState, input: string, base: string | null, opts: { now?: number; workflowId?: string; native?: WaNativeContext } = {}): BotTurn {
   const now = opts.now ?? Date.now();
@@ -204,7 +209,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
   if (/^(ANNULER|CANCEL|CANCELAR)$/.test(word)) { delete state.answers[WA_DRAFT_KEY]; delete state.answers[PNRI_KEY]; state.step = 'menu'; tx.mode = 'transaction'; tx.section = null; tx.page = 0; tx.resume = null; return emit([waNativeMessage('cancelled', tx.lang), menu()]); }
   if (draft && opts.native && draft.userId === opts.native.userId && /^(CONTINUER|REPRENDRE|RESUME|CONTINUE|CONTINUAR|WA:CONTINUE)$/.test(word)) {
     state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: false }); tx.mode = 'transaction'; tx.expiresAt = 0;
-    return emit([nativePrompt(draft, tx.lang, opts.native.businesses)]);
+    return emit([`▶️ ${draftLabel(draft.feature, tx.lang)}\n${nativePrompt(draft, tx.lang, opts.native.businesses)}`]);
   }
   const pnriEmit = (t: PnriTurn): BotTurn => {
     if (t.data) state.answers[PNRI_KEY] = JSON.stringify(t.data); else delete state.answers[PNRI_KEY];
@@ -275,7 +280,13 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
         const accountUrl = security ? waFeatureUrl(security, base, state.country, tx.lang) : null;
         return emit([waNativeMessage('link', tx.lang), ...(accountUrl ? [accountUrl] : [])]);
       }
-      if (draft && draft.userId === opts.native.userId) return emit([waNativeMessage('pending', tx.lang)]);
+      if (draft && draft.userId === opts.native.userId) {
+        if (draft.feature === feature.id) return emit([waNativeMessage('pending', tx.lang)]);
+        // One unsent entry at a time: name the paused one so CONTINUER is never mistaken for the new choice.
+        const started = draftLabel(draft.feature, tx.lang);
+        const wanted = waLabel(feature.labels, tx.lang);
+        return emit([waLabel([`⏸️ Tu avais commencé « ${started} ». Envoie CONTINUER pour la reprendre, ou ANNULER pour l’effacer puis choisis à nouveau « ${wanted} ».`, `⏸️ You started « ${started} ». Send CONTINUE to resume it, or CANCEL to erase it and then choose « ${wanted} » again.`, `⏸️ Começaste « ${started} ». Envia CONTINUAR para retomar, ou CANCELAR para apagar e depois escolhe de novo « ${wanted} ».`, `⏸️ Empezaste « ${started} ». Envía CONTINUAR para retomarla, o CANCELAR para borrarla y luego elige otra vez « ${wanted} ».`, `⏸️ بدأت « ${started} ». أرسل CONTINUER للمتابعة، أو ANNULER لحذفها ثم اختر « ${wanted} » من جديد.`], tx.lang)]);
+      }
       if (!state.country) return emit([WORDS[tx.lang].country]);
       const next = startNative(feature.id, state.country, opts.native, now);
       if (!next) return emit([waNativeMessage('none', tx.lang)]);

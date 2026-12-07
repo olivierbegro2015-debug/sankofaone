@@ -39,6 +39,18 @@ describe('Accès à toutes les fonctions WhatsApp existantes', () => {
     const resumed = transactionTurn(module.state, 'CONTINUER', base, { native });
     expect(readWaDraft(resumed.state.answers)?.paused).toBe(false);
   });
+  it('nomme la démarche en pause quand on choisit une autre fonction, et la reprise annonce laquelle', () => {
+    const native = { userId: 'fiction', draftId: '11111111-1111-4111-8111-111111111111', businesses: [{ id: '22222222-2222-4222-8222-222222222222', name: 'Fiction', country: 'CI', legalForm: 'EI', activity: 'Commerce', city: 'Abidjan' }] };
+    let state = transactionTurn(initial, 'OUVRIR invoices', base, { native }).state;
+    state = transactionTurn(state, 'SECURISER', base, { native }).state;
+    const blocked = transactionTurn(state, '1', base, { native });
+    const text = blocked.replies.join('\n');
+    expect(text).toMatch(/Tu avais commencé « [^»]*[Ff]actur/);
+    expect(text).toContain('ANNULER');
+    expect(readWaDraft(blocked.state.answers)?.feature).toBe('invoices');
+    const resumed = transactionTurn(blocked.state, 'CONTINUER', base, { native });
+    expect(resumed.replies[0]).toMatch(/^▶️ .*[Ff]actur/);
+  });
   it('reprend PNRI à la question en attente sans perdre les réponses déjà saisies', () => {
     let state = transactionTurn(initial, 'PNRI', base).state;
     for (const answer of ['Awa', 'Couture', 'Abidjan', '25000']) state = transactionTurn(state, answer, base).state;
