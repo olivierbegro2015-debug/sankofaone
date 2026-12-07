@@ -65,8 +65,8 @@ async function setReplyStatus(db: Db, inboundId: string, next: string) {
 export async function applyReplyStatus(db: Db, providerId: string, incoming: string): Promise<void> {
   const { data: ob, error } = await db.from('whatsapp_reply_outbox').select('message_id').eq('provider_message_id', providerId.slice(0, 200)).maybeSingle();
   if (error) throw new Error(`whatsapp reply status lookup failed: ${error.code}`);
-  if (!ob) return; // pas une réponse de l'assistant, ou id pas encore enregistré (rattrapé après l'envoi)
-  const key = `reply:${String((ob as { message_id: string }).message_id).slice(0, 190)}`;
+  // Réponse de l'assistant (clé reply:<message reçu>) ou message d'un conseiller/média (clé = id Meta).
+  const key = ob ? `reply:${String((ob as { message_id: string }).message_id).slice(0, 190)}` : providerId.slice(0, 200);
   const { data: msg, error: mErr } = await db.from('whatsapp_messages').select('status').eq('meta_message_id', key).eq('direction', 'out').maybeSingle();
   if (mErr) throw new Error(`whatsapp reply status read failed: ${mErr.code}`);
   if (!msg) return;

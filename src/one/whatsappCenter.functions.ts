@@ -111,6 +111,7 @@ export const sendAdvisorMessage = createServerFn({ method: 'POST' })
     const r = await sendWhatsAppText(data.wa, data.body);
     const { error: lErr } = await db.from('whatsapp_messages').insert({ wa_id: data.wa, direction: 'out', author: 'advisor', author_user_id: context.userId, body: data.body, status: r.sent ? 'accepted' : `failed:${r.code}`.slice(0, 40), meta_message_id: r.sent && r.id ? r.id.slice(0, 200) : null });
     if (lErr) console.error('whatsapp advisor log failed', lErr.code);
+    else if (r.sent && r.id) { const { reconcileReplyStatuses } = await import('./whatsappReplies.server'); await reconcileReplyStatuses(db, r.id); }
     if (!r.sent) throw new Error(`Envoi refusé (${r.code}). Le message n’est pas parti.`);
     return { ok: true as const };
   });
@@ -198,6 +199,7 @@ export const sendAdvisorFile = createServerFn({ method: 'POST' })
     } catch { r = { sent: false, code: 'NETWORK' }; }
     const { error: lErr } = await db.from('whatsapp_messages').insert({ wa_id: data.wa, direction: 'out', author: 'advisor', kind: chk.kind, author_user_id: context.userId, body: caption ?? (chk.kind === 'document' ? filename : mediaLabel(chk.kind)), status: r.sent ? 'accepted' : `failed:${r.code}`.slice(0, 40), meta_message_id: r.sent && r.id ? r.id : null, mime, filename, storage_path: path, size_bytes: bytes.byteLength });
     if (lErr) console.error('whatsapp advisor file log failed', lErr.code);
+    else if (r.sent && r.id) { const { reconcileReplyStatuses } = await import('./whatsappReplies.server'); await reconcileReplyStatuses(db, r.id); }
     if (!r.sent) throw new Error(`Envoi refusé (${r.code}). Le fichier n’est pas parti.`);
     return { ok: true as const };
   });
