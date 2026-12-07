@@ -12,5 +12,5 @@
 .da-share li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; font-size: 13px; }
 .da-share span { overflow-wrap: anywhere; } .da-share i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--one-primary, #b8860b); display: block; }
 .da-empty { opacity: .7; margin: 0; }
-.da-kpis { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.da-kpis { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); }
 .da-kpis div { border-radius: 10px; padding: 10px; background: var(--one-soft, #f6f1e7); } .da-kpis b { display: block; font-size: 18px; } .da-kpis small { font-size: 12px; }
