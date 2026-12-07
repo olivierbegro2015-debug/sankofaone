@@ -1,4 +1,4 @@
-// Opens the hosted checkout for an already reserved payment, with JoonaPay or CinetPay (rules in cinetpay.ts pickProvider).
+// Opens the hosted checkout for an already reserved payment, with Wave Business, JoonaPay or CinetPay (rules in cinetpay.ts pickProvider).
 // The amount and transaction come from the database reservation; the browser never sends them.
 import { pickProvider } from './cinetpay';
 
@@ -13,13 +13,16 @@ export async function checkoutReadiness(admin: Db, user: UserDb, userId: string)
   // v1 sandbox is isolated from real checkout and business entitlement writes.
   const cinetpayReady = process.env['CINETPAY_ENVIRONMENT'] !== 'sandbox' && Boolean(cinetpayConfig());
   const cinetpaySwitch = cinetpayReady ? await switchOn(admin as never, 'cinetpay_payments') : false;
+  const { waveConfig } = await import('./wave.server');
+  const waveReady = Boolean(waveConfig());
+  const waveSwitch = waveReady ? await switchOn(admin as never, 'wave_payments') : false;
   let isAdmin = false;
-  if (cinetpayReady && !cinetpaySwitch) {
+  if ((cinetpayReady && !cinetpaySwitch) || (waveReady && !waveSwitch)) {
     // Role checked with the caller's own session (never with the service client).
     const { data } = await user.rpc('has_role', { _user_id: userId, _role: 'admin' });
     isAdmin = data === true;
   }
-  return { joonapayReady: Boolean(joonapayCollectionConfig()), cinetpayReady, cinetpaySwitch, isAdmin };
+  return { joonapayReady: Boolean(joonapayCollectionConfig()), cinetpayReady, cinetpaySwitch, waveReady, waveSwitch, isAdmin };
 }
 export type Readiness = Awaited<ReturnType<typeof checkoutReadiness>>;
 export const anyProvider = (r: Readiness) => pickProvider(r) !== null;
@@ -29,6 +32,15 @@ export type ReturnHash = '' | '#support' | '#documents';
 
 export async function openCheckout(db: Db, r: Readiness, p: { transactionId: string; amount: number; label: string; base: string; hash: ReturnHash }): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
   const provider = pickProvider({ ...r, amount: p.amount });
+  if (provider === 'wave') {
+    const { waveConfig, waveInit, rememberWaveReference } = await import('./wave.server');
+    const cfg = waveConfig();
+    if (!cfg) return { ok: false, message: NO_PROVIDER_MESSAGE };
+    const init = await waveInit(cfg, p);
+    if (!init) return { ok: false, message: 'Le service de paiement n’a pas répondu. Réessaie.' };
+    await rememberWaveReference(db, p.transactionId, init);
+    return { ok: true, url: init.url };
+  }
   if (provider === 'cinetpay') {
     const { cinetpayConfig, cinetpayInit, rememberCinetpayReference } = await import('./cinetpay.server');
     if (process.env['CINETPAY_ENVIRONMENT'] === 'sandbox') return { ok: false, message: 'Les essais CinetPay restent réservés à l’administration.' };

@@ -27,12 +27,14 @@ export function cinetpayStatus(c: CinetpayCheck | null, expectedAmount: number):
 export const CINETPAY_HMAC_FIELDS = ['cpm_site_id', 'cpm_trans_id', 'cpm_trans_date', 'cpm_amount', 'cpm_currency', 'signature', 'payment_method', 'cel_phone_num', 'cpm_phone_prefixe', 'cpm_language', 'cpm_version', 'cpm_payment_config', 'cpm_page_action', 'cpm_custom', 'cpm_designation', 'cpm_error_message'] as const;
 export const cinetpayHmacData = (form: Record<string, string | undefined>) => CINETPAY_HMAC_FIELDS.map(f => form[f] ?? '').join('');
 
-export type ProviderId = 'cinetpay' | 'joonapay';
+export type ProviderId = 'wave' | 'cinetpay' | 'joonapay';
 /**
  * Which provider opens the checkout. CinetPay only when its keys are set AND (its switch is on, or the payer is an
  * administrator testing it) AND the amount is accepted; otherwise JoonaPay when ready; otherwise none.
  */
-export function pickProvider(p: { cinetpayReady: boolean; cinetpaySwitch: boolean; isAdmin: boolean; joonapayReady: boolean; amount?: number }): ProviderId | null {
+export function pickProvider(p: { cinetpayReady: boolean; cinetpaySwitch: boolean; isAdmin: boolean; joonapayReady: boolean; amount?: number; waveReady?: boolean; waveSwitch?: boolean }): ProviderId | null {
+  // Wave Business first when its keys are set AND (switch on, or administrator test) AND the amount is accepted.
+  if (p.waveReady && (p.waveSwitch || p.isAdmin) && (p.amount === undefined || (Number.isSafeInteger(p.amount) && p.amount >= 100))) return 'wave';
   const cinetpayAllowed = p.cinetpayReady && (p.cinetpaySwitch || p.isAdmin) && (p.amount === undefined || cinetpayAmountOk(p.amount));
   if (cinetpayAllowed) return 'cinetpay';
   if (p.joonapayReady) return 'joonapay';

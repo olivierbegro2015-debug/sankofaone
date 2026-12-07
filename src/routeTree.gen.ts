@@ -49,6 +49,7 @@ import { Route as VerifierTokenRouteImport } from './routes/verifier.$token'
 import { Route as ApiPublicCinetpayReturnRouteImport } from './routes/api/public/cinetpay-return'
 import { Route as ApiPublicCinetpayWebhookRouteImport } from './routes/api/public/cinetpay-webhook'
 import { Route as ApiPublicJoonapayWebhookRouteImport } from './routes/api/public/joonapay-webhook'
+import { Route as ApiPublicWaveWebhookRouteImport } from './routes/api/public/wave-webhook'
 import { Route as ApiPublicEtribcomWebhookRouteImport } from './routes/api/public/etribcom/webhook'
 import { Route as ApiPublicJobsActivityEmailsRouteImport } from './routes/api/public/jobs/activity-emails'
 import { Route as ApiPublicJobsApiWebhooksRouteImport } from './routes/api/public/jobs/api-webhooks'
@@ -266,6 +267,11 @@ const ApiPublicJoonapayWebhookRoute =
     path: '/api/public/joonapay-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicWaveWebhookRoute = ApiPublicWaveWebhookRouteImport.update({
+  id: '/api/public/wave-webhook',
+  path: '/api/public/wave-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicEtribcomWebhookRoute =
   ApiPublicEtribcomWebhookRouteImport.update({
     id: '/api/public/etribcom/webhook',
@@ -386,6 +392,7 @@ export interface FileRoutesByFullPath {
   '/api/public/cinetpay-return': typeof ApiPublicCinetpayReturnRoute
   '/api/public/cinetpay-webhook': typeof ApiPublicCinetpayWebhookRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
+  '/api/public/wave-webhook': typeof ApiPublicWaveWebhookRoute
   '/api/public/etribcom/webhook': typeof ApiPublicEtribcomWebhookRoute
   '/api/public/jobs/activity-emails': typeof ApiPublicJobsActivityEmailsRoute
   '/api/public/jobs/api-webhooks': typeof ApiPublicJobsApiWebhooksRoute
@@ -442,6 +449,7 @@ export interface FileRoutesByTo {
   '/api/public/cinetpay-return': typeof ApiPublicCinetpayReturnRoute
   '/api/public/cinetpay-webhook': typeof ApiPublicCinetpayWebhookRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
+  '/api/public/wave-webhook': typeof ApiPublicWaveWebhookRoute
   '/api/public/etribcom/webhook': typeof ApiPublicEtribcomWebhookRoute
   '/api/public/jobs/activity-emails': typeof ApiPublicJobsActivityEmailsRoute
   '/api/public/jobs/api-webhooks': typeof ApiPublicJobsApiWebhooksRoute
@@ -499,6 +507,7 @@ export interface FileRoutesById {
   '/api/public/cinetpay-return': typeof ApiPublicCinetpayReturnRoute
   '/api/public/cinetpay-webhook': typeof ApiPublicCinetpayWebhookRoute
   '/api/public/joonapay-webhook': typeof ApiPublicJoonapayWebhookRoute
+  '/api/public/wave-webhook': typeof ApiPublicWaveWebhookRoute
   '/api/public/etribcom/webhook': typeof ApiPublicEtribcomWebhookRoute
   '/api/public/jobs/activity-emails': typeof ApiPublicJobsActivityEmailsRoute
   '/api/public/jobs/api-webhooks': typeof ApiPublicJobsApiWebhooksRoute
@@ -557,6 +566,7 @@ export interface FileRouteTypes {
     | '/api/public/cinetpay-return'
     | '/api/public/cinetpay-webhook'
     | '/api/public/joonapay-webhook'
+    | '/api/public/wave-webhook'
     | '/api/public/etribcom/webhook'
     | '/api/public/jobs/activity-emails'
     | '/api/public/jobs/api-webhooks'
@@ -613,6 +623,7 @@ export interface FileRouteTypes {
     | '/api/public/cinetpay-return'
     | '/api/public/cinetpay-webhook'
     | '/api/public/joonapay-webhook'
+    | '/api/public/wave-webhook'
     | '/api/public/etribcom/webhook'
     | '/api/public/jobs/activity-emails'
     | '/api/public/jobs/api-webhooks'
@@ -669,6 +680,7 @@ export interface FileRouteTypes {
     | '/api/public/cinetpay-return'
     | '/api/public/cinetpay-webhook'
     | '/api/public/joonapay-webhook'
+    | '/api/public/wave-webhook'
     | '/api/public/etribcom/webhook'
     | '/api/public/jobs/activity-emails'
     | '/api/public/jobs/api-webhooks'
@@ -726,6 +738,7 @@ export interface RootRouteChildren {
   ApiPublicCinetpayReturnRoute: typeof ApiPublicCinetpayReturnRoute
   ApiPublicCinetpayWebhookRoute: typeof ApiPublicCinetpayWebhookRoute
   ApiPublicJoonapayWebhookRoute: typeof ApiPublicJoonapayWebhookRoute
+  ApiPublicWaveWebhookRoute: typeof ApiPublicWaveWebhookRoute
   ApiPublicEtribcomWebhookRoute: typeof ApiPublicEtribcomWebhookRoute
   ApiPublicJobsActivityEmailsRoute: typeof ApiPublicJobsActivityEmailsRoute
   ApiPublicJobsApiWebhooksRoute: typeof ApiPublicJobsApiWebhooksRoute
@@ -1024,6 +1037,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJoonapayWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/wave-webhook': {
+      id: '/api/public/wave-webhook'
+      path: '/api/public/wave-webhook'
+      fullPath: '/api/public/wave-webhook'
+      preLoaderRoute: typeof ApiPublicWaveWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/etribcom/webhook': {
       id: '/api/public/etribcom/webhook'
       path: '/api/public/etribcom/webhook'
@@ -1166,6 +1186,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCinetpayReturnRoute: ApiPublicCinetpayReturnRoute,
   ApiPublicCinetpayWebhookRoute: ApiPublicCinetpayWebhookRoute,
   ApiPublicJoonapayWebhookRoute: ApiPublicJoonapayWebhookRoute,
+  ApiPublicWaveWebhookRoute: ApiPublicWaveWebhookRoute,
   ApiPublicEtribcomWebhookRoute: ApiPublicEtribcomWebhookRoute,
   ApiPublicJobsActivityEmailsRoute: ApiPublicJobsActivityEmailsRoute,
   ApiPublicJobsApiWebhooksRoute: ApiPublicJobsApiWebhooksRoute,
