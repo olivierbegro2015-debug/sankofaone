@@ -1,6 +1,7 @@
 import { createFileRoute, ClientOnly } from '@tanstack/react-router';
 import { lazy, Suspense, useEffect } from 'react';
 import logo from '@/assets/sankofa-one-logo-bright.webp';
+import { countryTheme } from '@/one/countryTheme';
 import { getVisitorCountry } from '@/one/geo.functions';
 import { COUNTRY_CHOICE_KEY } from '@/one/countryChoice';
 import { COUNTRIES } from '@/one/countries';
@@ -41,10 +42,11 @@ export function homeRedirectScript(geo: string | null): string {
 function Boot() {
   const { geo } = Route.useLoaderData();
   // Frame of the client space (top bar + menu + content placeholders) shown while its code downloads.
-  return <div className="c5 c5-boot" role="status" aria-label="Sankofa One" aria-busy="true" style={{ minHeight: '100vh', display: 'grid', gridTemplateRows: '64px 1fr' }}>
+  return <div className="c5 c5-boot" role="status" aria-label="Sankofa One" aria-busy="true" style={{ minHeight: '100vh', display: 'grid', gridTemplateRows: '64px 1fr', placeContent: 'stretch', justifyItems: 'stretch' }}>
     <script dangerouslySetInnerHTML={{ __html: homeRedirectScript(geo) }} />
-    <header style={{ display: 'flex', alignItems: 'center', padding: '0 20px', borderBottom: '1px solid rgba(0,0,0,.08)' }}>
-      <img src={logo} alt="Sankofa One" width={1146} height={226} style={{ width: 150, height: 'auto' }} />
+    {/* Same dark country band and logo size as the real top bar, so the logo does not jump or vanish on white. */}
+    <header style={{ ...countryTheme(geo && /^[A-Z]{2}$/.test(geo) ? geo : 'CI'), display: 'flex', alignItems: 'center', padding: '0 20px', background: 'var(--c5-top)' }}>
+      <img src={logo} alt="Sankofa One, par Legalis Africa" width={1146} height={226} style={{ height: 40, width: 'auto', maxWidth: '60vw' }} />
     </header>
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,220px) minmax(0,1fr)', gap: 20, padding: 20 }}>
       <nav aria-hidden="true" style={{ display: 'grid', gap: 12, alignContent: 'start' }}>

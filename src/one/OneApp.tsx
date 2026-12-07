@@ -68,7 +68,7 @@ const ReviewerSpace = lazy(() => import('./ReviewerSpace').then(m => ({ default:
 import { TaxPortalLinks } from './TaxPortalLinks';
 import './one.css';
 import './africa.css';
-import sidebarLogo from '@/assets/sankofa-one-logo-bright.webp';
+import { BootScreen } from './v5/BootScreen';
 import { useNavigate } from '@tanstack/react-router';
 import { COUNTRIES, countryName, countryPack } from './countries';
 import { flagBand } from './flags';
@@ -293,9 +293,9 @@ export default function OneApp() {
     } catch (e) { setError((e as Error).message); }
   }
 
-  if (initializing) return <div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>;
-  if (waGate !== null) return <Suspense fallback={<div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>}><WhatsAppGate phone={waGate.phone} onLogout={() => { setWaGate(null); void supabase.auth.signOut(); }} onDone={() => { setWaGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} /></Suspense>;
-  if (!session) return <Suspense fallback={<div className="c5 c5-boot" role="status" aria-label="Sankofa One"><img src={sidebarLogo} alt="Sankofa One" width={1146} height={226} /></div>}><Welcome /></Suspense>;
+  if (initializing) return <BootScreen country={visitCountry} />;
+  if (waGate !== null) return <Suspense fallback={<BootScreen country={visitCountry} />}><WhatsAppGate phone={waGate.phone} onLogout={() => { setWaGate(null); void supabase.auth.signOut(); }} onDone={() => { setWaGate(null); setInitializing(true); void loadSession().catch(() => setSession(null)).finally(() => setInitializing(false)); }} /></Suspense>;
+  if (!session) return <Suspense fallback={<BootScreen country={visitCountry} />}><Welcome /></Suspense>;
 
   const toNav: Partial<Record<Space, C5Nav>> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', documents: 'dossiers', countries: 'countries', admin: 'backoffice', settings: 'settings', activity: 'settings', partner: 'partner', support: 'grow' };
   const fromNav: Record<C5Nav, Space> = { home: 'home', create: 'create', manage: 'manage', secure: 'secure', grow: 'grow', djeli: 'djeli', dossiers: 'documents', countries: 'countries', backoffice: 'admin', partner: 'partner', settings: 'settings' };

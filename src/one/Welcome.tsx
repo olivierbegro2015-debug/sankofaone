@@ -14,7 +14,6 @@ import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
 import './welcome.css';
-import logoImage from '@/assets/sankofa-one-logo-bright.webp';
 import { HONEYPOT_FIELD, looksAutomated, MIN_FILL_MS, waitForMinimumFillTime } from './antiSpam';
 import './siteTools.css';
 import { COUNTRIES, NATIONAL_FORMALIZATION } from './countries';
