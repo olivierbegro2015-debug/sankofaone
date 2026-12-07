@@ -10,7 +10,7 @@ type Secrets = { apiKey: string; webhookSecret: string | null; publicId: string;
 
 export function AdminLegalisLink({ onCreated }: { onCreated: () => void }) {
   const [step, setStep] = useState(1);
-  const [form, setForm] = useState({ contactEmail: '', webhookUrl: '', teamAlerts: true });
+  const [form, setForm] = useState({ contactEmail: '', webhookUrl: 'https://dfe.legalisafrica1.com', teamAlerts: true });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState<Record<string, boolean>>({});

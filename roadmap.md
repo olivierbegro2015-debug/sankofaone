@@ -27,3 +27,4 @@
 - [ ] Autres fonctions dans la conversation réelle : contrôle du 7 décembre après la demande de 08:53 UTC, aucune commande supplémentaire depuis RECHERCHE stock ; réponses précédentes envoyées/lues sans erreur, compte lié, aucun STOP ni transfert conseiller. Attend OUVRIR tutorials, OUVRIR invoices, OUVRIR documents, OUVRIR partner et les clics d’Olivier ; poursuivre les autres fonctions ensuite, sans paiement, dépôt ou activation réelle.
 - Écart WhatsApp 09:25 : aucune commande reçue par le serveur après 08:46 UTC ; attend une capture ou un nouvel envoi de « FONCTIONS » par Olivier.
 - [x] Liaison Legalis Africa / e-DFE : procédure guidée au back-office (Intégrations), 3 voies ; attend la création réelle de la clé par Olivier et l’adresse e-DFE.
+- [ ] Créer la clé Legalis Africa au back-office (adresse e-DFE pré-remplie) et la coller dans e-DFE ; e-DFE doit accepter les envois signés à son adresse.
