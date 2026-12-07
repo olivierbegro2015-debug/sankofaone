@@ -15,6 +15,7 @@ import { AdminSubscriptions } from './AdminSubscriptions';
 import { OUTBOUND } from './outbound';
 import { CountrySearchSelect } from './CountrySearchSelect';
 import { AdminLegalisLink } from './AdminLegalisLink';
+import { AdminWaveGuide } from './AdminWaveGuide';
 
 type Client = { id: string; publicId: string; name: string; family: string; contactEmail: string; countries: string[]; scopes: string[]; keyPrefix: string; agreementReference: string; status: string; createdAt: string; lastUsedAt: string | null; grants: number; webhooks: number; submissions?: Record<string, number> };
 const FAMILY = Object.fromEntries(API_FAMILIES) as Record<string, string>;
@@ -96,6 +97,7 @@ export function AdminIntegrations() {
       </form>}
     </section>
 
+    <AdminWaveGuide />
     <AdminLegalisLink onCreated={load} />
     <section className="c5-panel">
       <h2 className="c5-panel-title">{L('Applications partenaires (API Sankofa One)')}</h2>

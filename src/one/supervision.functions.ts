@@ -38,3 +38,14 @@ export const integrationStatus = createServerFn({ method: 'POST' })
     rows.splice(rows.findIndex(r => r.id === 'cinetpay') + 1, 0, { id: 'cinetpay_live', label: 'Connexion CinetPay testée', ready: cp.ok, needs: cpWhy });
     return rows;
   });
+
+// Wave Business setup: only says whether each secret is present (never its value). Global admins only.
+export const waveSetupStatus = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: isAdmin, error } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
+    if (error || isAdmin !== true) throw new Error('Accès réservé à l’administration.');
+    const { assertGlobalAdmin } = await import('./adminScope');
+    await assertGlobalAdmin(context.supabase as never, context.userId);
+    return { apiKey: Boolean(process.env['WAVE_API_KEY']?.trim()), webhookSecret: Boolean(process.env['WAVE_WEBHOOK_SECRET']?.trim()) };
+  });
