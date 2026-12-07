@@ -423,6 +423,7 @@ export async function processWebhook(db: Db, payload: WebhookPayload): Promise<v
         if (await claimEvent(db, 'status', key, s.status)) {
           await trackOtpDelivery(db, s.id, s.status, s.errors?.[0]?.code != null ? String(s.errors[0].code) : null);
           { const { applyAlertStatus } = await import('./notify.server'); await applyAlertStatus(db, s.id, s.status); }
+          { const { applyReplyStatus } = await import('./whatsappReplies.server'); await applyReplyStatus(db, s.id, s.status); }
           await finishEvent(db, 'status', key, 'logged', s.errors?.[0]?.code != null ? String(s.errors[0].code) : null);
         }
       }

@@ -1,6 +1,6 @@
 // File durable des réponses WhatsApp (serveur). Voir les règles dans whatsappReplies.ts.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { replyExpired, replyOutcome, replyRetryDelayMs } from './whatsappReplies';
+import { nextReplyStatus, replyExpired, replyOutcome, replyRetryDelayMs } from './whatsappReplies';
 
 type Db = SupabaseClient<any>;
 type Row = { message_id: string; wa_id: string; body: string; status: string; attempts: number; created_at: string };
@@ -32,6 +32,11 @@ export async function sendQueuedReply(db: Db, messageId: string, send: Sender): 
     ...(status === 'FAILED' ? { next_attempt_at: new Date(Date.now() + replyRetryDelayMs(attempts)).toISOString() } : {}),
     ...(status === 'EXPIRED' ? { body: '' } : {}),
   });
+  // Historique vérifiable : la réponse passe de « queued » à « accepted » (ou échec), puis suit les statuts Meta.
+  try {
+    await setReplyStatus(db, row.message_id, r.sent ? 'accepted' : status === 'UNKNOWN' ? 'unknown' : `failed:${r.code}`.slice(0, 40));
+    if (r.sent && r.id) await reconcileReplyStatuses(db, r.id);
+  } catch { /* historique informatif : l'envoi déjà enregistré ne doit pas être rejoué */ }
   return status;
 }
 
@@ -49,4 +54,33 @@ export async function processDueReplies(db: Db, send: Sender, limit = 5): Promis
     try { if ((await sendQueuedReply(db, r.message_id, send)) === 'SENT') sent++; } catch { /* reprise suivante */ }
   }
   return sent;
+}
+
+async function setReplyStatus(db: Db, inboundId: string, next: string) {
+  const { error } = await db.from('whatsapp_messages').update({ status: next }).eq('meta_message_id', `reply:${inboundId.slice(0, 190)}`).eq('direction', 'out');
+  if (error) console.error('whatsapp reply history status failed', error.code); // informatif : l'envoi est déjà fait
+}
+
+/** Applique un statut Meta (sent/delivered/read/failed) à la réponse correspondante de l'historique. */
+export async function applyReplyStatus(db: Db, providerId: string, incoming: string): Promise<void> {
+  const { data: ob, error } = await db.from('whatsapp_reply_outbox').select('message_id').eq('provider_message_id', providerId.slice(0, 200)).maybeSingle();
+  if (error) throw new Error(`whatsapp reply status lookup failed: ${error.code}`);
+  if (!ob) return; // pas une réponse de l'assistant, ou id pas encore enregistré (rattrapé après l'envoi)
+  const key = `reply:${String((ob as { message_id: string }).message_id).slice(0, 190)}`;
+  const { data: msg, error: mErr } = await db.from('whatsapp_messages').select('status').eq('meta_message_id', key).eq('direction', 'out').maybeSingle();
+  if (mErr) throw new Error(`whatsapp reply status read failed: ${mErr.code}`);
+  if (!msg) return;
+  const next = nextReplyStatus((msg as { status: string | null }).status, incoming);
+  if (!next) return;
+  const { error: uErr } = await db.from('whatsapp_messages').update({ status: next }).eq('meta_message_id', key).eq('direction', 'out');
+  if (uErr) throw new Error(`whatsapp reply status update failed: ${uErr.code}`);
+}
+
+/** Un statut peut arriver avant l'enregistrement de l'id d'envoi : on rejoue ceux déjà reçus. */
+export async function reconcileReplyStatuses(db: Db, providerId: string): Promise<void> {
+  const { data, error } = await db.from('whatsapp_events').select('external_id').eq('kind', 'status').like('external_id', `${providerId.replace(/[%_]/g, '')}:%`).limit(10);
+  if (error) { console.error('whatsapp reply early statuses', error.code); return; }
+  for (const e of (data ?? []) as { external_id: string }[]) {
+    try { await applyReplyStatus(db, providerId, e.external_id.split(':').pop() ?? ''); } catch { /* un statut suivant corrigera */ }
+  }
 }

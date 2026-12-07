@@ -32,3 +32,7 @@ Les autres fonctions attendent leurs essais en conversation réelle. L’accès 
 Une question demande ces quatre essais séparés et le résultat des clics. Aucun blocage nouveau démontré et aucune modification de code effectuée à ce stade ; les autres accès ne sont pas déclarés validés.
 ## 09:07 UTC — Confirmation d'Olivier
 Olivier indique que les liens Tutoriels, factures, documents et partenaires s'ouvrent tous. Aucune nouvelle livraison WhatsApp enregistrée après 08:46 UTC, toutes traitées sans erreur.
+
+## Analyse de l'écart (09:33 UTC)
+- Côté Sankofa One, le dernier échange enregistré date de 08:46 UTC (« Recherche stock »). Le serveur n'a reçu aucun appel WhatsApp après 08:46:13 UTC : ni message, ni statut, ni refus de signature. Les commandes envoyées vers 09:25 ne sont donc jamais arrivées jusqu'à l'application. Causes possibles hors du code : un autre numéro destinataire, un autre projet choisi dans le réglage des messages entrants, ou le routage des conversations Meta.
+- Correction du suivi : dans l'historique, les réponses restaient sur « queued » même une fois lues. Elles passent maintenant à « accepted » à l'envoi, puis à sent, delivered, read ou failed, sans jamais revenir en arrière. Les statuts arrivés en avance sont rattrapés.

@@ -22,3 +22,15 @@ export function inboundReplyTime(timestamp: unknown, now = Date.now()): string |
   if (ms <= 0 || ms > now || now - ms >= REPLY_WINDOW_MS) return null;
   return new Date(ms).toISOString();
 }
+
+/** Statut visible d'une réponse dans l'historique : jamais de retour en arrière (un « sent » tardif n'efface pas « read »). */
+const DELIVERY_RANK: Record<string, number> = { queued: 0, accepted: 1, sent: 2, delivered: 3, read: 4 };
+export function nextReplyStatus(current: string | null | undefined, incoming: string): string | null {
+  const cur = current ?? 'queued';
+  if (incoming === 'failed') return cur === 'delivered' || cur === 'read' ? null : 'failed';
+  const inRank = DELIVERY_RANK[incoming];
+  if (inRank === undefined) return null;
+  if (cur === 'failed' || cur.startsWith('failed:')) return inRank >= 2 ? incoming : null;
+  const curRank = DELIVERY_RANK[cur] ?? 0;
+  return inRank > curRank ? incoming : null;
+}
