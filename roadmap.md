@@ -28,6 +28,6 @@
 - Écart WhatsApp 09:25 : aucune commande reçue par le serveur après 08:46 UTC ; attend une capture ou un nouvel envoi de « FONCTIONS » par Olivier.
 - [x] Liaison Legalis Africa / e-DFE : procédure guidée au back-office (Intégrations), 3 voies ; attend la création réelle de la clé par Olivier et l’adresse e-DFE.
 - [ ] Créer la clé Legalis Africa au back-office (adresse e-DFE pré-remplie) et la coller dans e-DFE ; e-DFE doit accepter les envois signés à son adresse.
-- [ ] Wave : chaque paiement client enregistré, confirmé (webhook signé ou secret partagé, revérification quotidienne et depuis « Mon abonnement ») et rattaché au bon abonnement.
-- [ ] Logos Sankofa One : corriger les apparitions du logo (sans modifier le logo lui-même).
-- [ ] Corriger les erreurs restantes de l’application et renforcer la sécurité (analyse rapide + correction des points relevés).
+- [x] Wave : chaque paiement client enregistré, confirmé (webhook signé ou secret partagé, revérification quotidienne et depuis « Mon abonnement ») et rattaché au bon abonnement.
+- [x] Logos Sankofa One : écrans de chargement avec logo or sur le bandeau du pays (plus de logo or sur blanc) ; attend la précision d’Olivier sur ce qu’il voit.
+- [ ] Corriger les erreurs restantes et renforcer la sécurité : analyse rapide propre, aucune erreur dans l’aperçu ; analyse approfondie et tests complets en cours.
