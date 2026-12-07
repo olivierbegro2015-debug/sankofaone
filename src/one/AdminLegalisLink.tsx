@@ -10,7 +10,7 @@ type Secrets = { apiKey: string; webhookSecret: string | null; publicId: string;
 
 export function AdminLegalisLink({ onCreated }: { onCreated: () => void }) {
   const [step, setStep] = useState(1);
-  const [form, setForm] = useState({ agreementReference: '', contactEmail: '', webhookUrl: '', teamAlerts: true });
+  const [form, setForm] = useState({ contactEmail: '', webhookUrl: '', teamAlerts: true });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState<Record<string, boolean>>({});
@@ -40,14 +40,14 @@ export function AdminLegalisLink({ onCreated }: { onCreated: () => void }) {
   return <section className="c5-panel" aria-labelledby="legalis-link-title">
     <h2 id="legalis-link-title" className="c5-panel-title">{L('Relier Legalis Africa (e-DFE)')}</h2>
     <ol className="c5-steps" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', listStyle: 'none', padding: 0 }}>
-      {[L('Convention'), L('Site e-DFE'), L('Alertes équipe'), L('Clé')].map((t, i) => <li key={t}><span className={`c5-badge ${step === i + 1 ? '' : 'warm'}`}>{i + 1}. {t}</span></li>)}
+      {[L('Propriétaire'), L('Site e-DFE'), L('Alertes équipe'), L('Clé')].map((t, i) => <li key={t}><span className={`c5-badge ${step === i + 1 ? '' : 'warm'}`}>{i + 1}. {t}</span></li>)}
     </ol>
     {error && <p role="alert" className="c5-note">{error}</p>}
 
     {step === 1 && <div className="c5-form">
-      <label className="c5-field">{L('Référence de la convention Legalis Africa')}<input required maxLength={160} value={form.agreementReference} onChange={e => setForm({ ...form, agreementReference: e.target.value })} /></label>
+      <p className="c5-span">{L('Sankofa One et Legalis Africa ont le même propriétaire : aucune convention n’est nécessaire, la liaison l’enregistre ainsi.')}</p>
       <label className="c5-field">{L('E-mail technique Legalis Africa')}<input type="email" maxLength={160} value={form.contactEmail} onChange={e => setForm({ ...form, contactEmail: e.target.value })} /></label>
-      <div className="c5-actions c5-span"><Button type="button" disabled={form.agreementReference.trim().length < 3} onClick={() => setStep(2)}>{L('Suivant')}</Button></div>
+      <div className="c5-actions c5-span"><Button type="button" onClick={() => setStep(2)}>{L('Suivant')}</Button></div>
     </div>}
 
     {step === 2 && <div className="c5-form">

@@ -161,11 +161,13 @@ describe('API Sankofa One pour les applications partenaires', () => {
 
 describe('Liaison guidée Legalis Africa (e-DFE)', () => {
   const setup = (body: Record<string, unknown>) => createEngine(database(true) as never, staff).handle('POST', '/v2/admin/api-clients/legalis-setup', body) as Promise<any>;
-  it('exige la référence de convention', async () => {
-    await expect(setup({ agreementReference: '' })).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+  it('enregistre le même propriétaire au lieu d’une convention', async () => {
+    const r = await setup({});
+    expect(tables['api_clients']!.find(c => c.id === r.client.id).agreement_reference).toMatch(/Même propriétaire/);
   });
   it('crée une seule clé active, ne garde que son empreinte, et active les alertes équipe', async () => {
-    const r = await setup({ agreementReference: 'CONV-LEGALIS-01', teamAlerts: true });
+    tables['api_clients'] = [];
+    const r = await setup({ teamAlerts: true });
     expect(r.apiKey).toMatch(/^sk1_/);
     expect(r.client.scopes).toEqual(['catalog:read', 'dossiers:read', 'documents:read', 'webhooks:manage', 'leads:write', 'dossiers:write']);
     const row = tables['api_clients']!.find(c => c.id === r.client.id);
