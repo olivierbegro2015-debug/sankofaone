@@ -27,6 +27,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { isPrivateNav, isPublicNav } from './navAccess';
 import { rememberCountryChoice } from '../countryChoice';
 import '../tutorialTerms';
+import '../offersTerms';
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'partner' | 'settings';

@@ -10,6 +10,7 @@ import { L, appLang } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
 import { OFFERS_2027, SERVICES_2027, offerPrice, type Tier2027 } from '@/one/pricing2027';
 import { COMPANY } from '@/one/legal';
+import '@/one/offersTerms';
 
 export const Route = createFileRoute('/offres')({
   head: () => ({ meta: [
