@@ -6,7 +6,7 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
-import { termPacks } from "./build/termPacks";
+import { termPacks } from "./tools/termPacks";
 
 export default defineConfig({
   tanstackStart: {

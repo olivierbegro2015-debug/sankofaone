@@ -462,7 +462,7 @@ export function addTranslations(rows: Record<string, [string, string, string, st
 }
 export const currentAppLang = (): UiLang => current;
 
-// Browser only: curated rows of one language arrive as a pack (build/termPacks.ts) instead of every language at once.
+// Browser only: curated rows of one language arrive as a pack (tools/termPacks.ts) instead of every language at once.
 type PackHost = { __SK_TERMS?: Partial<Record<UiLang, Record<string, string>>> };
 const applied = new Set<UiLang>(['fr']);
 function applyPack(lang: UiLang): boolean {
