@@ -3,5 +3,15 @@ services:
     image: legalisafrica/sankofaone:latest
     container_name: sankofaone
     restart: unless-stopped
-    ports:
-      - "8083:80"
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.sankofaone.rule=Host(`sankofaone.com`)
+      - traefik.http.routers.sankofaone.entrypoints=websecure
+      - traefik.http.routers.sankofaone.tls.certresolver=letsencrypt
+      - traefik.http.services.sankofaone.loadbalancer.server.port=80
+    networks:
+      - traefik-proxy
+
+networks:
+  traefik-proxy:
+    external: true
