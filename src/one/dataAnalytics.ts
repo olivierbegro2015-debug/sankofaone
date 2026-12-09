@@ -47,3 +47,61 @@ export function businessAnalysis(journal: readonly LedgerEntry[], records: reado
 }
 
 export const toCsv = (rows: (string | number | null)[][]) => rows.map(r => r.map(c => { const s = c === null ? '' : String(c); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(';')).join('\n');
+
+const nameKey = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+export type ProductMargin = { label: string; sales: number; quantity: number; cost: number | null; margin: number | null; marginPct: number | null };
+/**
+ * Point 37 — profitability per product or service, over issued invoices (12 months). The cost is known only when an
+ * invoice line matches a stock item by name (unit cost × quantity); otherwise it stays unknown, never guessed.
+ */
+export function productMargins(records: readonly RecordItem[], now = new Date()): ProductMargin[] {
+  const since = new Date(now); since.setUTCMonth(since.getUTCMonth() - 12);
+  const stock = new Map<string, number>();
+  for (const r of records) if (r.kind === 'registry' && r.data['entryType'] === 'STOCK' && Number(r.data['unitCost']) > 0) stock.set(nameKey(String(r.data['name'] ?? r.title)), Number(r.data['unitCost']));
+  const rows = new Map<string, ProductMargin>();
+  for (const r of records) {
+    if (!issuedInvoice(r) || new Date(r.createdAt) < since) continue;
+    const label = String(r.data['description'] ?? '').trim().split('\n')[0]!.slice(0, 80) || 'Sans description';
+    const key = nameKey(label);
+    const qty = Number(r.data['quantity'] || 0) || 1;
+    const row = rows.get(key) ?? { label, sales: 0, quantity: 0, cost: stock.has(key) ? 0 : null, margin: null, marginPct: null };
+    row.sales += invoiceAmount(r); row.quantity += qty;
+    if (row.cost !== null) row.cost += qty * stock.get(key)!;
+    rows.set(key, row);
+  }
+  return [...rows.values()].map(p => p.cost === null ? p : { ...p, margin: p.sales - p.cost, marginPct: p.sales ? Math.round(((p.sales - p.cost) / p.sales) * 1000) / 10 : null })
+    .sort((a, b) => b.sales - a.sales).slice(0, 10);
+}
+
+export type MonthlyReport = { month: string; income: number; expenses: number; margin: number; overdueTotal: number; overdueCount: number; dueSoon: number; lowStock: string[]; points: string[] };
+/**
+ * Point 45 — monthly management and compliance report from the workspace data (last full month). Indicative:
+ * never a financial statement nor a compliance certificate.
+ */
+export function monthlyReport(input: { months: { month: string; income: number; expenses: number; margin: number }[]; receivables: { items: { overdue?: boolean; daysLate?: number; amount?: number }[]; overdueTotal: number }; deadlines: { dueDate: string }[]; lowStock: string[] }, now = new Date()): MonthlyReport {
+  const last = input.months[input.months.length - 2] ?? input.months[input.months.length - 1] ?? { month: '', income: 0, expenses: 0, margin: 0 };
+  const overdueCount = input.receivables.items.filter(i => i.overdue || (i.daysLate ?? 0) > 0).length;
+  const in30 = now.getTime() + 30 * 864e5;
+  const dueSoon = input.deadlines.filter(d => { const t = Date.parse(d.dueDate); return t >= now.getTime() - 864e5 && t <= in30; }).length;
+  const points: string[] = [];
+  if (last.margin < 0) points.push('Tes dépenses ont dépassé tes recettes : regarde tes plus grosses dépenses.');
+  if (overdueCount) points.push(`${overdueCount} facture(s) en retard de paiement : envoie une relance.`);
+  if (dueSoon) points.push(`${dueSoon} échéance(s) dans les 30 prochains jours.`);
+  if (input.lowStock.length) points.push(`Stock bas : ${input.lowStock.slice(0, 5).join(', ')}.`);
+  if (!points.length) points.push('Rien d’urgent ce mois-ci.');
+  return { month: last.month, income: last.income, expenses: last.expenses, margin: last.margin, overdueTotal: input.receivables.overdueTotal, overdueCount, dueSoon, lowStock: input.lowStock, points };
+}
+
+/**
+ * Point 70 — indicative repayment capacity: at most a third of the average monthly margin of the last 6 months
+ * (a usual prudence ratio, not a bank decision), and the monthly instalment of a loan at a constant rate.
+ */
+export function repaymentCapacity(months: readonly { margin: number }[], loan?: { amount: number; annualRatePct: number; termMonths: number }) {
+  const recent = months.slice(-6);
+  const avgMargin = recent.length ? Math.round(recent.reduce((s, m) => s + m.margin, 0) / recent.length) : 0;
+  const maxInstalment = Math.max(0, Math.floor(avgMargin / 3));
+  if (!loan || loan.amount <= 0 || loan.termMonths <= 0) return { avgMargin, maxInstalment, instalment: null, affordable: null };
+  const r = loan.annualRatePct / 1200;
+  const instalment = Math.ceil(r ? (loan.amount * r) / (1 - (1 + r) ** -loan.termMonths) : loan.amount / loan.termMonths);
+  return { avgMargin, maxInstalment, instalment, affordable: instalment <= maxInstalment };
+}

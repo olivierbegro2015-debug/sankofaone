@@ -14,3 +14,11 @@
 .da-empty { opacity: .7; margin: 0; }
 .da-kpis { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); }
 .da-kpis div { border-radius: 10px; padding: 10px; background: var(--one-soft, #f6f1e7); } .da-kpis b { display: block; font-size: 18px; } .da-kpis small { font-size: 12px; }
+.da-report { margin-top: 1rem; }
+.da-report h3 { font-weight: 700; margin-bottom: .5rem; }
+.da-report ul { display: grid; gap: .35rem; padding-left: 1.1rem; list-style: disc; }
+.da-products { list-style: none !important; padding-left: 0 !important; }
+.da-products li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .75rem; padding: .5rem 0; border-bottom: 1px solid var(--border); }
+.da-products li span { min-width: 0; overflow-wrap: anywhere; }
+.da-products li small { grid-column: 1 / -1; opacity: .75; }
+.da-loan { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; margin: .5rem 0; }
