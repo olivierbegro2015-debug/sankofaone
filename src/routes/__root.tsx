@@ -1,7 +1,10 @@
 import { lastCountryHome } from "@/one/countryChoice";
 import { BackButton } from '@/one/BackButton';
 import { canonicalUrl } from "@/lib/seo";
-import { setAppLang, L } from '@/one/appI18n';
+import { setAppLang, L, setTermPackUrls, ensureTermPack, termPackReady } from '@/one/appI18n';
+import termPackUrls from 'virtual:term-pack-urls';
+
+setTermPackUrls(termPackUrls);
 import { useUiLang } from '@/one/useUiLang';
 import { officialUiLang } from '@/one/i18n';
 import { TR_WAIT_ATTR, TR_WAIT_SCRIPT, useDomTranslation, waitsForDomTranslation } from '@/one/domTranslate';
@@ -157,6 +160,8 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang={lang} dir={dir} suppressHydrationWarning {...flags}>
       <head>
         {wait && <script dangerouslySetInnerHTML={{ __html: TR_WAIT_SCRIPT }} />}
+        {/* Curated translations of this page's language only; French pages download none. */}
+        {lang !== 'fr' && <script src={termPackUrls[lang]} />}
         <script dangerouslySetInnerHTML={{ __html: FONT_LOADER }} />
         <noscript><link rel="stylesheet" href={FONT_CSS} /></noscript>
         <HeadContent />
@@ -192,6 +197,8 @@ function RootComponent() {
   const pageLang = usePageLang();
   const first = useRef(true);
   if (typeof window === 'undefined' || first.current) { setAppLang(pageLang); first.current = false; }
+  // Navigating to a country page in another language: fetch that language's pack, then let texts re-render.
+  useEffect(() => { if (!termPackReady(pageLang)) void ensureTermPack(pageLang).then(() => dispatchEvent(new CustomEvent('sankofa-lang-change', { detail: pageLang }))); }, [pageLang]);
 
   return (
     <QueryClientProvider client={queryClient}>

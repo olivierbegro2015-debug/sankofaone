@@ -6,6 +6,7 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
+import { termPacks } from "./build/termPacks";
 
 export default defineConfig({
   tanstackStart: {
@@ -17,6 +18,7 @@ export default defineConfig({
     // No source maps in production: the published site never exposes the original source files.
     build: { sourcemap: false },
     plugins: [
+      termPacks(),
       VitePWA({
         strategies: "generateSW",
         registerType: "autoUpdate",
@@ -27,7 +29,7 @@ export default defineConfig({
         workbox: {
           globPatterns: ["**/*.{js,css,woff2,png,jpg,svg,webmanifest}", "offline.html"],
           // Social share images (public/og, one per country) are for link previews only: never downloaded for offline use.
-          globIgnores: ["**/og/**"],
+          globIgnores: ["**/og/**", "**/terms-*.js"],
           // V5.4 : supprime les caches des anciennes versions (dont les pages privées mises en cache par la V5.3).
           cleanupOutdatedCaches: true,
           navigateFallback: null,

@@ -2,7 +2,7 @@
 import type { UiLang } from './i18n';
 
 let current: UiLang = 'fr';
-export const setAppLang = (l: UiLang) => { current = l; };
+export const setAppLang = (l: UiLang) => { current = l; if (typeof window !== 'undefined') applyPack(l); };
 /** Current interface language. */
 export const appLang = (): UiLang => current;
 /** Translate a French interface string into the client's chosen language. */
@@ -461,6 +461,40 @@ export function addTranslations(rows: Record<string, [string, string, string, st
   for (const [fr, [en, pt, es, ar]] of Object.entries(rows)) if (!T[fr]) T[fr] = r(en, pt, es, ar);
 }
 export const currentAppLang = (): UiLang => current;
+
+// Browser only: curated rows of one language arrive as a pack (build/termPacks.ts) instead of every language at once.
+type PackHost = { __SK_TERMS?: Partial<Record<UiLang, Record<string, string>>> };
+const applied = new Set<UiLang>(['fr']);
+function applyPack(lang: UiLang): boolean {
+  if (applied.has(lang)) return true;
+  const rows = typeof self === 'undefined' ? undefined : (self as unknown as PackHost).__SK_TERMS?.[lang];
+  if (!rows) return false;
+  for (const [fr, text] of Object.entries(rows)) {
+    const row = T[fr];
+    if (!row) T[fr] = { [lang]: text } as Row; else if (!row[lang as Exclude<UiLang, 'fr'>]) row[lang as Exclude<UiLang, 'fr'>] = text;
+  }
+  applied.add(lang);
+  return true;
+}
+let packUrls: Partial<Record<UiLang, string>> = {};
+/** Set once by the root with the hashed pack addresses. */
+export function setTermPackUrls(urls: Partial<Record<UiLang, string>>): void { packUrls = urls; }
+/** True when this language's curated rows are usable now (always on the server, where every module is loaded). */
+export function termPackReady(lang: UiLang): boolean { return typeof window === 'undefined' || applyPack(lang) || !packUrls[lang]; }
+const pending: Partial<Record<UiLang, Promise<void>>> = {};
+/** Loads a language's pack once (no-op for French and on the server); never rejects, untranslated text stays French. */
+export function ensureTermPack(lang: UiLang): Promise<void> {
+  if (termPackReady(lang)) return Promise.resolve();
+  const url = packUrls[lang];
+  if (!url) return Promise.resolve();
+  return (pending[lang] ??= new Promise<void>(done => {
+    const s = document.createElement('script');
+    s.src = url; s.async = true;
+    s.onload = () => { applyPack(lang); done(); };
+    s.onerror = () => { delete pending[lang]; done(); };
+    document.head.appendChild(s);
+  }));
+}
 /** Curated translation of a French reference text in `lang`, or null (used by the page-text translation layer). */
 export function curatedText(lang: UiLang, fr: string): string | null {
   if (lang === 'fr') return null;
