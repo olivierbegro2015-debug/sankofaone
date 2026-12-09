@@ -1,6 +1,6 @@
 services:
   sankofaone:
-    build: .
+    image: ghcr.io/olivierbegro2015-debug/sankofaone:latest
     container_name: sankofaone
     restart: unless-stopped
     ports:
