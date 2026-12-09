@@ -81,7 +81,7 @@ describe('export agrégé filtré', () => {
   it('exporte les séries, répartitions et totaux du même pays et de la même période', () => {
     const d = buildAdminAnalytics(raw, { ...f, country: 'CI' }, global, now);
     const csv = adminAnalyticsCsv(d);
-    expect(csv).toContain('Série;Encaissements;2026-12;5000;FCFA');
+    expect(csv).toContain('Série;Encaissements en FCFA;2026-12;5000;FCFA');
     expect(csv).toContain('Répartition;Encaissements par offre;TPE;5000;FCFA;100');
     expect(csv).toContain('2026-12-01;2026-12-07;CI;ALL;2026-12-07T15:02:00.000Z');
     expect(csv).not.toContain('PME'); expect(csv).not.toContain('15000');
@@ -89,7 +89,7 @@ describe('export agrégé filtré', () => {
   });
   it('n’exporte pas de faux zéros pour les indicateurs sans canal connu', () => {
     const csv = adminAnalyticsCsv(buildAdminAnalytics(raw, { ...f, channel: 'web' }, global, now));
-    expect(csv).not.toContain('Série;Encaissements;'); expect(csv).toContain('Non ventilable;Encaissements;;;');
+    expect(csv).not.toContain('Série;Encaissements;'); expect(csv).toContain('Non ventilable;Encaissements en FCFA;;;');
   });
   it('neutralise les formules et conserve tous les groupes, au-delà des dix visibles', () => {
     const ai = Array.from({ length: 15 }, (_, i) => ({ country: 'CI', channel: 'web', feature: i === 0 ? '=1+1' : `feature-${i}`, created_at: '2026-12-01' }));
@@ -97,5 +97,22 @@ describe('export agrégé filtré', () => {
     expect(d.aiByFeature).toHaveLength(15);
     const csv = adminAnalyticsCsv(d);
     expect(csv).toContain(";'=1+1;1;"); expect(csv).toContain(';feature-14;1;');
+  });
+});
+import { buildAdminAnalytics as build2, parseAnalyticsFilters as parse2 } from '@/one/adminAnalyticsRules';
+describe('admin analytics money and proof dates', () => {
+  const f = parse2({ start: '2026-01-01', end: '2026-03-31' }, new Date('2026-04-01T00:00:00Z'));
+  const empty = { businesses: [], profiles: [], records: [], proofs: [], payments: [], wa: [], ai: [], funnel: [], census: [] };
+  it('never adds amounts of different currencies together', () => {
+    const d = build2({ ...empty, payments: [
+      { id: 1, status: 'PAID', amount: 5000, currency: 'XOF', paid_at: '2026-02-01T00:00:00Z', created_at: '2026-02-01T00:00:00Z' },
+      { id: 2, status: 'PAID', amount: 100, currency: 'NGN', paid_at: '2026-02-02T00:00:00Z', created_at: '2026-02-02T00:00:00Z' },
+    ] }, f, { global: true, countries: [] });
+    expect(d.series.revenue.find(p => p.month === '2026-02')?.value).toBe(5000);
+    expect(d.revenueByCurrency.map(s => s.key).sort()).toEqual(['NGN', 'XOF']);
+  });
+  it('dates an official proof by its recording date, not the last change', () => {
+    const d = build2({ ...empty, proofs: [{ id: 1, kind: 'formalizations', status: 'OFFICIAL_PROOF_RECORDED', official_recorded_at: '2026-01-10T00:00:00Z', updated_at: '2026-05-01T00:00:00Z' }] }, f, { global: true, countries: [] });
+    expect(d.series.proofs.find(p => p.month === '2026-01')?.value).toBe(1);
   });
 });

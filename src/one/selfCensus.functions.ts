@@ -46,8 +46,13 @@ export const listSelfCensusForDesk = createServerFn({ method: 'GET' })
     if (!allowed) throw new Error('Réservé au guichet GUDE-PME et à l’administration.');
     const totals = await db.rpc('self_census_demographic_totals');
     if (totals.error || !totals.data) throw new Error('Lecture des statistiques impossible.');
-    const { data, error } = await db.from('informal_self_census').select('answers,commune,orientation,channel,consent_share,created_at').eq('country', 'CI').order('created_at', { ascending: false }).limit(5000);
-    if (error) throw new Error('Lecture impossible.');
+    // Every row is counted (pages of 1000), not only the latest 5000.
+    const data: any[] = [];
+    for (let from = 0; ; from += 1000) {
+      const page = await db.from('informal_self_census').select('answers,commune,orientation,channel,consent_share,created_at').eq('country', 'CI').order('created_at', { ascending: false }).order('id').range(from, from + 999);
+      if (page.error) throw new Error('Lecture impossible.');
+      data.push(...(page.data ?? [])); if ((page.data ?? []).length < 1000) break;
+    }
     const count = (keys: string[]) => { const m = new Map<string, number>(); for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
     const rows = data ?? [];
     const label = (r: (typeof rows)[number]) => (r.orientation as { labels?: string[] })?.labels?.[0] ?? '';

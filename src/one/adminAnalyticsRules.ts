@@ -41,22 +41,26 @@ export function analyticsChannel(value: unknown): string {
   return ['web', 'whatsapp', 'assistant'].includes(v) ? v : 'unknown';
 }
 type Row = Record<string, unknown>;
+/** Amounts are never summed across currencies; a missing currency is the historical FCFA default. */
+export const paymentCurrency = (r: Row) => String(r['currency'] || 'XOF').toUpperCase();
+/** Real recording date of the official proof; updated_at only for older rows without it. */
+export const proofDate = (r: Row) => r['official_recorded_at'] || r['updated_at'];
 export type AnalyticsRows = { businesses: Row[]; profiles: Row[]; records: Row[]; proofs: Row[]; payments: Row[]; wa: Row[]; ai: Row[]; funnel: Row[]; census: Row[] };
 type Pt = { month: string; value: number };
 type Share = { key: string; value: number; pct: number }[];
 export type AdminAnalytics = {
   generatedAt: string; scope: string; filters: AnalyticsFilters; allowedCountries: string[]; unavailable: string[];
   series: { signups: Pt[]; businesses: Pt[]; dossiers: Pt[]; proofs: Pt[]; revenue: Pt[]; payments: Pt[]; waIn: Pt[]; waOut: Pt[]; ai: Pt[]; funnel: Pt[]; selfCensus: Pt[] };
-  byCountry: Share; revenueByProduct: Share; aiByFeature: Share; aiByChannel: Share; funnelByEvent: Share; funnelByChannel: Share; dossierStatus: Share; paymentStatus: Share;
+  byCountry: Share; revenueByCurrency: Share; revenueByProduct: Share; aiByFeature: Share; aiByChannel: Share; funnelByEvent: Share; funnelByChannel: Share; dossierStatus: Share; paymentStatus: Share;
   waFailed: number; conversion: { businesses: number; withDossier: number; withProof: number; paying: number } | null;
 };
 export const ANALYTICS_SERIES: [keyof AdminAnalytics['series'], string, string?][] = [
   ['signups', 'Inscriptions'], ['businesses', 'Entreprises créées dans l’appli'], ['dossiers', 'Dossiers de création ouverts'], ['proofs', 'Preuves officielles enregistrées'],
-  ['revenue', 'Encaissements', 'FCFA'], ['payments', 'Paiements réussis'], ['waIn', 'Messages WhatsApp reçus'], ['waOut', 'Messages WhatsApp envoyés'],
+  ['revenue', 'Encaissements en FCFA', 'FCFA'], ['payments', 'Paiements réussis'], ['waIn', 'Messages WhatsApp reçus'], ['waOut', 'Messages WhatsApp envoyés'],
   ['ai', 'Questions à l’IA'], ['funnel', 'Étapes du parcours public'], ['selfCensus', 'Auto-recensements informels (CI)'],
 ];
-export const ANALYTICS_SHARES: [keyof Pick<AdminAnalytics, 'byCountry' | 'revenueByProduct' | 'aiByFeature' | 'aiByChannel' | 'funnelByEvent' | 'funnelByChannel' | 'dossierStatus' | 'paymentStatus'>, string, string?][] = [
-  ['byCountry', 'Entreprises par pays'], ['revenueByProduct', 'Encaissements par offre', 'FCFA'], ['dossierStatus', 'Dossiers par étape'], ['paymentStatus', 'Paiements par statut'],
+export const ANALYTICS_SHARES: [keyof Pick<AdminAnalytics, 'byCountry' | 'revenueByCurrency' | 'revenueByProduct' | 'aiByFeature' | 'aiByChannel' | 'funnelByEvent' | 'funnelByChannel' | 'dossierStatus' | 'paymentStatus'>, string, string?][] = [
+  ['byCountry', 'Entreprises par pays'], ['revenueByCurrency', 'Encaissements par devise (montants non convertis)'], ['revenueByProduct', 'Encaissements par offre', 'FCFA'], ['dossierStatus', 'Dossiers par étape'], ['paymentStatus', 'Paiements par statut'],
   ['aiByFeature', 'IA : usages'], ['aiByChannel', 'IA : canal'], ['funnelByEvent', 'Parcours public : étapes'], ['funnelByChannel', 'Parcours public : canaux'],
 ];
 
@@ -74,7 +78,7 @@ export function buildAdminAnalytics(raw: AnalyticsRows, f: AnalyticsFilters, sco
   const biz = untracked ? knownBusinesses.filter(period) : [];
   const profiles = globalRows && untracked ? raw.profiles.filter(period) : [];
   const rec = untracked ? raw.records.filter(r => own(r) && period(r) && r['kind'] === 'formalizations') : [];
-  const proofs = untracked ? raw.proofs.filter(r => own(r) && r['kind'] === 'formalizations' && r['status'] === 'OFFICIAL_PROOF_RECORDED' && inAnalyticsPeriod(r['updated_at'], f)) : [];
+  const proofs = untracked ? raw.proofs.filter(r => own(r) && r['kind'] === 'formalizations' && r['status'] === 'OFFICIAL_PROOF_RECORDED' && inAnalyticsPeriod(proofDate(r), f)) : [];
   const pay = untracked ? raw.payments.filter(r => own(r) && period(r)) : [];
   const paid = untracked ? raw.payments.filter(r => own(r) && r['status'] === 'PAID' && inAnalyticsPeriod(r['paid_at'] ?? r['created_at'], f)) : [];
   const wa = globalRows && ['ALL', 'whatsapp'].includes(f.channel) ? raw.wa.filter(period) : [];
@@ -85,14 +89,15 @@ export function buildAdminAnalytics(raw: AnalyticsRows, f: AnalyticsFilters, sco
   const months: string[] = [];
   for (let t = new Date(start); t <= end; t.setUTCMonth(t.getUTCMonth() + 1)) months.push(t.toISOString().slice(0, 7));
   const series = (rows: Row[], date = 'created_at', val: (r: Row) => number = () => 1): Pt[] => months.map(month => ({ month, value: rows.filter(r => String(r[date] ?? '').slice(0, 7) === month).reduce((s, r) => s + val(r), 0) }));
-  const paidRows = paid.map(r => ({ ...r, paid_date: r['paid_at'] ?? r['created_at'] }));
+  const paidXof = paid.filter(r => paymentCurrency(r) === 'XOF');
+  const paidRows = paidXof.map(r => ({ ...r, paid_date: r['paid_at'] ?? r['created_at'] }));
   const cohort = new Set(biz.map(r => String(r['id'])));
   const countCohort = (rows: Row[]) => new Set(rows.map(r => String(r['business_id'])).filter(id => cohort.has(id))).size;
   return {
     generatedAt: now.toISOString(), scope: countries === null ? 'ALL' : countries.join(', '), filters: f,
     allowedCountries: scope.global ? COUNTRIES.map(c => c.code) : scope.countries, unavailable: [...new Set(unavailable)],
-    series: { signups: series(profiles), businesses: series(biz), dossiers: series(rec), proofs: series(proofs, 'updated_at'), revenue: series(paidRows, 'paid_date', r => Number(r['amount']) || 0), payments: series(paidRows, 'paid_date'), waIn: series(wa.filter(r => r['direction'] === 'in')), waOut: series(wa.filter(r => r['direction'] === 'out')), ai: series(ai), funnel: series(funnel), selfCensus: series(census) },
-    byCountry: shareBy(biz, r => String(r['country'])), revenueByProduct: shareBy(paid, r => String(r['product'] ?? ''), r => Number(r['amount']) || 0),
+    series: { signups: series(profiles), businesses: series(biz), dossiers: series(rec), proofs: series(proofs.map(r => ({ ...r, proof_date: proofDate(r) })), 'proof_date'), revenue: series(paidRows, 'paid_date', r => Number(r['amount']) || 0), payments: series(paid.map(r => ({ ...r, paid_date: r['paid_at'] ?? r['created_at'] })), 'paid_date'), waIn: series(wa.filter(r => r['direction'] === 'in')), waOut: series(wa.filter(r => r['direction'] === 'out')), ai: series(ai), funnel: series(funnel), selfCensus: series(census) },
+    byCountry: shareBy(biz, r => String(r['country'])), revenueByCurrency: shareBy(paid, paymentCurrency, r => Number(r['amount']) || 0), revenueByProduct: shareBy(paidXof, r => String(r['product'] ?? ''), r => Number(r['amount']) || 0),
     aiByFeature: shareBy(ai, r => String(r['feature'] ?? '')), aiByChannel: shareBy(ai, r => analyticsChannel(r['channel'])), funnelByEvent: shareBy(funnel, r => String(r['event'] ?? '')), funnelByChannel: shareBy(funnel, r => analyticsChannel(r['channel'])), dossierStatus: shareBy(rec, r => String(r['status'] ?? '')), paymentStatus: shareBy(pay, r => String(r['status'] ?? '')),
     waFailed: wa.filter(r => r['status'] === 'failed').length, conversion: untracked ? { businesses: biz.length, withDossier: countCohort(rec), withProof: countCohort(proofs), paying: countCohort(paid) } : null,
   };

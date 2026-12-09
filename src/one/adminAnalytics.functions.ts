@@ -17,13 +17,13 @@ export const adminAnalytics = createServerFn({ method: 'GET' })
     const countries = analyticsCountryScope(scope, filters);
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const start = `${filters.start}T00:00:00Z`, end = new Date(Date.parse(`${filters.end}T00:00:00Z`) + 86400000).toISOString();
-    const all = async (table: string, cols: string, date: string | null = 'created_at', countryColumn = false, businessScope = false) => {
+    const all = async (table: string, cols: string, date: string | null = 'created_at', countryColumn = false, businessScope = false, openEnded = false) => {
       const out: Record<string, unknown>[] = [];
       for (let from = 0; ; from += 1000) {
         if (from >= 100000) throw new Error('Trop de résultats : choisis une période plus courte.');
         const projection = businessScope && countries !== null ? `${cols},businesses!inner(country)` : cols;
         let q: any = db.from(table as never).select(projection).order('id').range(from, from + 999);
-        if (date) q = q.gte(date, start).lt(date, end);
+        if (date) { q = q.gte(date, start); if (!openEnded) q = q.lt(date, end); }
         if (countryColumn && countries !== null) q = q.in('country', countries);
         if (businessScope && countries !== null) q = q.in('businesses.country', countries);
         const { data, error } = await q;
@@ -39,9 +39,10 @@ export const adminAnalytics = createServerFn({ method: 'GET' })
       untracked ? all('businesses', 'id,country,created_at', null, true) : empty(),
       globalRows && untracked ? all('profiles', 'id,created_at') : empty(),
       untracked ? all('records', 'id,business_id,kind,status,created_at,updated_at', 'created_at', false, true) : empty(),
-      untracked ? all('records', 'id,business_id,kind,status,created_at,updated_at', 'updated_at', false, true) : empty(),
-      untracked ? all('payments', 'id,business_id,product,amount,status,created_at,paid_at', 'created_at', false, true) : empty(),
-      untracked ? all('payments', 'id,business_id,product,amount,status,created_at,paid_at', 'paid_at', false, true) : empty(),
+      // A proof recorded in the period may have been touched later: read from the start, then filter on officialRecordedAt.
+      untracked ? all('records', 'id,business_id,kind,status,created_at,updated_at,official_recorded_at:data->>officialRecordedAt', 'updated_at', false, true, true) : empty(),
+      untracked ? all('payments', 'id,business_id,product,amount,currency,status,created_at,paid_at', 'created_at', false, true) : empty(),
+      untracked ? all('payments', 'id,business_id,product,amount,currency,status,created_at,paid_at', 'paid_at', false, true) : empty(),
       globalRows && ['ALL', 'whatsapp'].includes(filters.channel) ? all('whatsapp_messages', 'id,direction,status,created_at') : empty(),
       all('ai_interactions', 'id,business_id,feature,channel,country,created_at', 'created_at', true),
       all('funnel_events', 'id,event,channel,country,created_at', 'created_at', true),
