@@ -105,3 +105,55 @@ export function repaymentCapacity(months: readonly { margin: number }[], loan?: 
   const instalment = Math.ceil(r ? (loan.amount * r) / (1 - (1 + r) ** -loan.termMonths) : loan.amount / loan.termMonths);
   return { avgMargin, maxInstalment, instalment, affordable: instalment <= maxInstalment };
 }
+
+export type MaturityLevel = 1 | 2 | 3 | 4 | 5;
+export const MATURITY_LABELS: Record<MaturityLevel, string> = { 1: 'Je démarre', 2: 'Entreprise immatriculée', 3: 'Activité suivie', 4: 'Gestion organisée', 5: 'Prête à demander un financement' };
+/**
+ * Point 66 — entrepreneurial maturity from what the workspace actually holds. Each level needs the previous one;
+ * the missing criteria of the next level are the advice. Internal indicator, never a rating or a certification.
+ */
+export function maturityDiagnostic(input: { formed: boolean; invoices: number; postedEntries: number; months: readonly { income: number; expenses: number; margin: number }[]; documents: number; stockItems: number }) {
+  const active = input.months.filter(m => m.income > 0 || m.expenses > 0).length;
+  const lastSix = input.months.slice(-6);
+  const positive = lastSix.filter(m => m.margin > 0).length;
+  const criteria: { level: MaturityLevel; label: string; ok: boolean }[] = [
+    { level: 2, label: 'Preuve officielle d’immatriculation enregistrée', ok: input.formed },
+    { level: 3, label: 'Au moins 3 factures émises', ok: input.invoices >= 3 },
+    { level: 3, label: 'Dépenses enregistrées dans le journal', ok: input.postedEntries > 0 },
+    { level: 4, label: 'Au moins 6 mois d’activité enregistrés', ok: active >= 6 },
+    { level: 4, label: 'Stock ou pièces justificatives classés', ok: input.stockItems > 0 || input.documents >= 5 },
+    { level: 5, label: 'Marge positive au moins 4 des 6 derniers mois', ok: positive >= 4 },
+    { level: 5, label: 'Au moins 12 mois d’activité enregistrés', ok: active >= 12 },
+  ];
+  let level: MaturityLevel = 1;
+  for (const l of [2, 3, 4, 5] as MaturityLevel[]) { if (criteria.filter(c => c.level === l).every(c => c.ok)) level = l; else break; }
+  const next = level < 5 ? criteria.filter(c => c.level === level + 1 && !c.ok).map(c => c.label) : [];
+  return { level, label: MATURITY_LABELS[level], criteria, next };
+}
+
+/**
+ * Point 72 — working capital need (BFR) from the data held: unpaid customer invoices + stock value − supplier debts
+ * (credit balance of accounts 40 in validated entries). Expressed also in days of sales.
+ */
+export function workingCapital(input: { receivables: number; stockValue: number; journal: readonly LedgerEntry[]; months: readonly { income: number }[] }) {
+  const supplierDebt = Math.max(0, input.journal.filter(postedEntry).reduce((s, e) => s + e.lines.filter(l => l.account.startsWith('40')).reduce((t, l) => t + l.credit - l.debit, 0), 0));
+  const need = input.receivables + input.stockValue - supplierDebt;
+  const recent = input.months.slice(-3);
+  const dailySales = recent.length ? recent.reduce((s, m) => s + m.income, 0) / (recent.length * 30) : 0;
+  return { receivables: input.receivables, stockValue: input.stockValue, supplierDebt, need, days: dailySales > 0 ? Math.round(need / dailySales) : null };
+}
+
+/**
+ * Point 85 — economic results since the entrepreneur started using SANKOFA ONE: first 3 active months against the
+ * last 3 months (income, margin), and number of distinct customers invoiced.
+ */
+export function economicResults(months: readonly { month: string; income: number; margin: number }[], records: readonly RecordItem[]) {
+  const active = months.filter(m => m.income !== 0 || m.margin !== 0);
+  if (active.length < 4) return { enough: false as const, months: active.length };
+  const avg = (xs: readonly { income: number; margin: number }[], k: 'income' | 'margin') => Math.round(xs.reduce((s, m) => s + m[k], 0) / xs.length);
+  const first = active.slice(0, 3), last = active.slice(-3);
+  const change = (a: number, b: number) => a > 0 ? Math.round(((b - a) / a) * 1000) / 10 : null;
+  const clients = new Set(records.filter(issuedInvoice).map(r => String(r.data['client'] ?? '').trim().toLowerCase()).filter(Boolean)).size;
+  const fi = avg(first, 'income'), li = avg(last, 'income'), fm = avg(first, 'margin'), lm = avg(last, 'margin');
+  return { enough: true as const, from: first[0]!.month, to: last[last.length - 1]!.month, firstIncome: fi, lastIncome: li, incomeChange: change(fi, li), firstMargin: fm, lastMargin: lm, marginGain: lm - fm, clients };
+}

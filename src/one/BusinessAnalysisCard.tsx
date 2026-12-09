@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { L } from './appI18n';
 import type { Workspace } from './types';
-import { businessAnalysis, monthlyReport, productMargins, repaymentCapacity, toCsv } from './dataAnalytics';
+import { businessAnalysis, monthlyReport, productMargins, repaymentCapacity, maturityDiagnostic, workingCapital, economicResults, toCsv } from './dataAnalytics';
 import { deadlines, receivables } from './insights';
 import { stockSummary } from './businessTools';
+import { companyFormed } from './payments';
+import { postedEntry, issuedInvoice } from './insights';
 import { SeriesCard, ShareCard, daNumber } from './DataAnalysisCharts';
 import { saveCsv } from './desk/types';
 import './dataAnalysis.css';
@@ -14,6 +16,15 @@ export function BusinessAnalysisCard({ workspace }: { workspace: Workspace }) {
   const a = useMemo(() => businessAnalysis(workspace.journal ?? [], workspace.records), [workspace]);
   const products = useMemo(() => productMargins(workspace.records), [workspace]);
   const report = useMemo(() => monthlyReport({ months: a.months, receivables: receivables(workspace.records), deadlines: deadlines(workspace.records), lowStock: stockSummary(workspace.records.filter(r => r.kind === 'registry')).low.map(i => i.name) }), [a, workspace]);
+  const extra = useMemo(() => {
+    const stock = stockSummary(workspace.records.filter(r => r.kind === 'registry'));
+    const journal = workspace.journal ?? [];
+    return {
+      maturity: maturityDiagnostic({ formed: companyFormed(workspace.records), invoices: workspace.records.filter(issuedInvoice).length, postedEntries: journal.filter(postedEntry).length, months: a.months, documents: workspace.documents.length, stockItems: stock.items.length }),
+      bfr: workingCapital({ receivables: receivables(workspace.records).total, stockValue: stock.totalValue, journal, months: a.months }),
+      results: economicResults(a.months, workspace.records),
+    };
+  }, [a, workspace]);
   const [loan, setLoan] = useState({ amount: '', rate: '', term: '12' });
   const cap = repaymentCapacity(a.months, loan.amount ? { amount: Number(loan.amount), annualRatePct: Number(loan.rate) || 0, termMonths: Number(loan.term) || 0 } : undefined);
   const pct = (n: number | null) => n === null ? '—' : `${String(n).replace('.', ',')} %`;
@@ -48,6 +59,31 @@ export function BusinessAnalysisCard({ workspace }: { workspace: Workspace }) {
       <h3>{L('Ce qui me rapporte le plus')}</h3>
       <ul className="da-products">{products.map(p => <li key={p.label}><span>{p.label}</span><b>{daNumber(p.sales)} FCFA</b><small>{p.margin === null ? L('Marge inconnue : ajoute le prix d’achat dans ton stock') : `${L('Marge')} ${daNumber(p.margin)} FCFA · ${pct(p.marginPct)}`}</small></li>)}</ul>
     </div>}
+    <div className="da-report" data-testid="maturity">
+      <h3>{L('Où en est mon entreprise ?')}</h3>
+      <p><b>{L('Niveau')} {extra.maturity.level}/5 · {L(extra.maturity.label)}</b></p>
+      {extra.maturity.next.length > 0 && <><p>{L('Pour passer au niveau suivant :')}</p><ul>{extra.maturity.next.map(n => <li key={n}>{L(n)}</li>)}</ul></>}
+      <p className="da-empty">{L('Indicateur interne calculé sur mes données : ce n’est ni une note ni une certification.')}</p>
+    </div>
+    <div className="da-report" data-testid="working-capital">
+      <h3>{L('Argent bloqué dans mon activité')}</h3>
+      <div className="da-kpis">
+        <div><b>{daNumber(extra.bfr.receivables)} FCFA</b><small>{L('Factures pas encore payées')}</small></div>
+        <div><b>{daNumber(extra.bfr.stockValue)} FCFA</b><small>{L('Valeur du stock')}</small></div>
+        <div><b>{daNumber(extra.bfr.supplierDebt)} FCFA</b><small>{L('Dettes fournisseurs')}</small></div>
+        <div><b>{daNumber(extra.bfr.need)} FCFA</b><small>{L('Besoin en fonds de roulement')}{extra.bfr.days !== null ? ` · ${extra.bfr.days} ${L('jours de ventes')}` : ''}</small></div>
+      </div>
+    </div>
+    <div className="da-report" data-testid="economic-results">
+      <h3>{L('Mes progrès depuis le début')}</h3>
+      {extra.results.enough
+        ? <div className="da-kpis">
+            <div><b>{daNumber(extra.results.firstIncome)} → {daNumber(extra.results.lastIncome)} FCFA</b><small>{L('Recettes moyennes par mois')}{extra.results.incomeChange !== null ? ` · ${pct(extra.results.incomeChange)}` : ''}</small></div>
+            <div><b>{extra.results.marginGain >= 0 ? '+' : ''}{daNumber(extra.results.marginGain)} FCFA</b><small>{L('Évolution de la marge par mois')}</small></div>
+            <div><b>{extra.results.clients}</b><small>{L('Clients facturés')}</small></div>
+          </div>
+        : <p className="da-empty">{L('Il faut au moins 4 mois d’activité enregistrés pour mesurer tes progrès.')}</p>}
+    </div>
     <div className="da-report" data-testid="repayment-capacity">
       <h3>{L('Combien puis-je rembourser chaque mois ?')}</h3>
       <p><b>{daNumber(cap.maxInstalment)} FCFA</b> {L('par mois au maximum (un tiers de ma marge moyenne des 6 derniers mois).')}</p>
