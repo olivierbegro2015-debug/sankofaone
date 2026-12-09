@@ -1,0 +1,7 @@
+services:
+  sankofaone:
+    build: .
+    container_name: sankofaone
+    restart: unless-stopped
+    ports:
+      - "8083:80"
