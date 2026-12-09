@@ -23,7 +23,7 @@ export function subscriptionStats(list: readonly SubBusiness[], now = Date.now()
     if (st.state === 'PAUSED') out.paused++;
     for (const r of b.rows) {
       const t = Date.parse(r.paid_at ?? r.created_at);
-      if (r.status === 'PAID' && (SUBSCRIPTION_PRODUCTS as readonly string[]).includes(r.product) && t > now - 30 * DAY && t <= now) out.revenue30 += Number(r.amount ?? 0);
+      if (r.status === 'PAID' && (SUBSCRIPTION_PRODUCTS as readonly string[]).includes(r.product) && t > now - 30 * DAY && t <= now && String((r as { currency?: string }).currency || 'XOF').toUpperCase() === 'XOF') out.revenue30 += Number(r.amount ?? 0);
     }
     // Départ : la grâce s'est terminée dans les 30 derniers jours sans nouveau paiement.
     if (st.state === 'NONE' && st.finalExpiresAt) {

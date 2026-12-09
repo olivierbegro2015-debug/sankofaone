@@ -383,27 +383,30 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
       q(inIds(db.from('profiles').select('created_at'), 'id', scopedUsers)),
       q(inIds(db.from('businesses').select('country, created_at'), 'id', scopedIds)),
       q(inIds(db.from('records').select('id, title, kind, status, business_id, created_at, updated_at').eq('kind', 'formalizations'), 'business_id', scopedIds)),
-      q(inIds(db.from('payments').select('amount, product, status, created_at, business_id'), 'business_id', scopedIds)),
+      q(inIds(db.from('payments').select('amount, currency, product, status, created_at, business_id'), 'business_id', scopedIds)),
       q(inIds(db.from('business_passports').select('business_id, recipient_kind, expires_at, revoked_at, view_count').eq('purpose', 'FINANCING'), 'business_id', scopedIds)),
     ]) as [Row[], Row[], Row[], Row[], Row[]];
     const since = (days: number) => Date.now() - days * 864e5;
     const paid = payments.filter(p => p.status === 'PAID');
+    // FCFA totals never add amounts paid in another currency.
+    const isFcfa = (p: Row) => String(p.currency || 'XOF').toUpperCase() === 'XOF';
+    const paidFcfa = paid.filter(isFcfa);
     const tally = (rows: Row[], key: (r: Row) => string) => Object.entries(rows.reduce<Record<string, number>>((a, r) => { const k = key(r); a[k] = (a[k] ?? 0) + 1; return a; }, {})).map(([k, n]) => ({ key: k, count: n })).sort((a, b) => b.count - a.count);
     const months: { month: string; clients: number; revenue: number }[] = [];
-    for (let i = 5; i >= 0; i--) { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); const m = d.toISOString().slice(0, 7); months.push({ month: m, clients: profiles.filter(p => String(p.created_at).startsWith(m)).length, revenue: paid.filter(p => String(p.created_at).startsWith(m)).reduce((t, p) => t + Number(p.amount), 0) }); }
+    for (let i = 5; i >= 0; i--) { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); const m = d.toISOString().slice(0, 7); months.push({ month: m, clients: profiles.filter(p => String(p.created_at).startsWith(m)).length, revenue: paidFcfa.filter(p => String(p.created_at).startsWith(m)).reduce((t, p) => t + Number(p.amount), 0) }); }
     const bizCountry = new Map((await q(db.from('businesses').select('id, country')) as Row[]).map(b => [b.id, b.country]));
     return {
       clients: { total: profiles.length, last30: profiles.filter(p => Date.parse(p.created_at) >= since(30)).length },
       businesses: businesses.length,
-      revenue: { total: paid.reduce((t, p) => t + Number(p.amount), 0), last30: paid.filter(p => Date.parse(p.created_at) >= since(30)).reduce((t, p) => t + Number(p.amount), 0), pending: payments.filter(p => p.status === 'PENDING').length },
+      revenue: { total: paidFcfa.reduce((t, p) => t + Number(p.amount), 0), last30: paidFcfa.filter(p => Date.parse(p.created_at) >= since(30)).reduce((t, p) => t + Number(p.amount), 0), pending: payments.filter(p => p.status === 'PENDING').length },
       months,
       businessesByCountry: tally(businesses, b => b.country),
       dossiersByCountry: tally(records, r => bizCountry.get(r.business_id) ?? '??'),
       dossiersByStatus: tally(records, r => r.status),
-      steering: steeringStats(records, payments, bizCountry as Map<string, string>),
+      steering: steeringStats(records, payments.filter(isFcfa), bizCountry as Map<string, string>),
       // F10-06 : seulement des partages et des ouvertures ; aucune décision de crédit n'est connue ni déduite.
       financing: (() => { const rows = financingShares.map(r => ({ recipientKind: r.recipient_kind, expiresAt: r.expires_at, revokedAt: r.revoked_at, viewCount: Number(r.view_count) || 0, country: bizCountry.get(r.business_id) ?? '??' })); return { ...financingRequestStats(rows), byCountry: financingByCountry(rows) }; })(),
-      offers: Object.entries(paid.reduce<Record<string, { count: number; amount: number }>>((a, p) => { const x = a[p.product] ??= { count: 0, amount: 0 }; x.count++; x.amount += Number(p.amount); return a; }, {})).map(([product, v]) => ({ product, ...v })).sort((a, b) => b.count - a.count),
+      offers: Object.entries(paid.reduce<Record<string, { count: number; amount: number }>>((a, p) => { const x = a[p.product] ??= { count: 0, amount: 0 }; x.count++; if (isFcfa(p)) x.amount += Number(p.amount); return a; }, {})).map(([product, v]) => ({ product, ...v })).sort((a, b) => b.count - a.count),
     };
   }
   if (parts[1] === 'subscriptions' && !parts[2] && method === 'GET') {
@@ -412,7 +415,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const { subscriptionStats } = await import('./subscriptionStats');
     const { subscriptionOptions } = await import('./subscription.server');
     const [pays, events, tests] = await Promise.all([
-      readAll(() => inIds(db.from('payments').select('business_id, product, status, amount, created_at, paid_at').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('status', 'PAID').not('business_id', 'is', null), 'business_id', scopedIds), ['id'], 20000),
+      readAll(() => inIds(db.from('payments').select('business_id, product, status, amount, currency, created_at, paid_at').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('status', 'PAID').not('business_id', 'is', null), 'business_id', scopedIds), ['id'], 20000),
       readAll(() => inIds(db.from('subscription_events').select('business_id, kind, days, created_at'), 'business_id', scopedIds), ['id'], 20000),
       readAll(() => inIds(db.from('businesses').select('id').eq('is_test', true), 'id', scopedIds)),
     ]) as [Row[], Row[], Row[]];
