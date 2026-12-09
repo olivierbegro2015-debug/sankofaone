@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { sessionOf } from './sessionClaims';
-import { censusDemographics, normalizeSelfCensus, selfCensusError } from './selfCensus';
+import { censusDemographics, normalizeSelfCensus, selfCensusError, censusSeesIndividuals, maskSmallGroups } from './selfCensus';
 
 export type SelfCensusView = { answers: Record<string, string | number | boolean>; commune: string; orientation: { labels?: string[]; note?: string }; status: string; consentReminders: boolean; consentShare: boolean; updatedAt: string } | null;
 
@@ -34,13 +34,15 @@ export const listSelfCensusForDesk = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<SelfCensusDesk> => {
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
-    const { censusDeskInCI } = await import('./selfCensus.server');
-    let allowed = await censusDeskInCI(db, context.userId);
+    const { censusDeskRole } = await import('./selfCensus.server');
+    let role = await censusDeskRole(db, context.userId);
+    let allowed = role !== null;
     if (!allowed) {
       const admin = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
       if (admin.data) {
         const { data: scopes } = await context.supabase.from('admin_scopes').select('scope').eq('user_id', context.userId);
         allowed = (scopes ?? []).some(s => s.scope === 'ALL' || s.scope === 'CI');
+        if (allowed) role = 'ADMIN';
       }
     }
     if (!allowed) throw new Error('Réservé au guichet GUDE-PME et à l’administration.');
@@ -59,7 +61,7 @@ export const listSelfCensusForDesk = createServerFn({ method: 'GET' })
     return {
       demographics: totals.data as ReturnType<typeof censusDemographics>,
       total: rows.length, web: rows.filter(r => r.channel === 'WEB').length, whatsapp: rows.filter(r => r.channel === 'WHATSAPP').length,
-      byCommune: count(rows.map(r => r.commune || '—')).slice(0, 20), byPath: count(rows.map(label)), byIncome: count(rows.map(r => String((r.answers as Record<string, unknown>)['income'] ?? ''))),
-      shared: rows.filter(r => r.consent_share).slice(0, 200).map(r => { const a = r.answers as Record<string, string>; return { firstName: a['firstName'] ?? '', activity: a['activity'] ?? '', commune: r.commune, path: label(r), channel: r.channel, at: r.created_at }; }),
+      byCommune: maskSmallGroups(count(rows.map(r => r.commune || '—'))).slice(0, 21), byPath: maskSmallGroups(count(rows.map(label))), byIncome: maskSmallGroups(count(rows.map(r => String((r.answers as Record<string, unknown>)['income'] ?? '')))),
+      shared: !censusSeesIndividuals(role) ? [] : rows.filter(r => r.consent_share).slice(0, 200).map(r => { const a = r.answers as Record<string, string>; return { firstName: a['firstName'] ?? '', activity: a['activity'] ?? '', commune: r.commune, path: label(r), channel: r.channel, at: r.created_at }; }),
     };
   });
