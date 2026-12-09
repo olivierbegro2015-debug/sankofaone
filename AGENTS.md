@@ -59,4 +59,3 @@
 - 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
 - Partner features: partnerServices.ts (no fake API).
 - PNRI: CI only; /transition 9-step stepper (?etape=), step 4 create or →/entreprenant.
-- Named self-census rows (consent given) reach only the desk account, NATIONAL_ADMIN and CI/global admins (censusSeesIndividuals in selfCensus.ts); other desk roles get totals, groups under 5 merged. Why: self-census rows have no region/site to scope by.

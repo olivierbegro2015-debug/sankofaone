@@ -204,3 +204,4 @@
 
 - PNRI self-census (CI only): rules in src/one/selfCensus.ts (orientation reuses desk/census.ts), stored in informal_self_census via selfCensus.functions.ts (web) or the WhatsApp RECENSER sub-flow (action 'census'); desk sees counts, names only with consent_share; up to 3 in-app reminders via the daily reminders job only with consent. Why: self-declared, never a legal status.
 - Data analysis uses dataAnalytics.ts; adminAnalyticsRules.ts owns UTC filters, aggregates and formula-safe CSV. adminAnalytics.functions.ts checks roles before paginated scoped reads; untracked dimensions are unavailable, not zero. Why: reproducible analysis without scope widening or private-row exports.
+- Named self-census rows: only desk account, NATIONAL_ADMIN, CI/global admins (censusSeesIndividuals); others get totals, groups <5 merged. Why: rows have no region/site.
