@@ -154,6 +154,10 @@ interface ShellProps {
 }
 
 export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, partnerStatus, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass, deskNav, partnerOnly }: ShellProps) {
+  // The pick shows at once while its translations download; otherwise the browser's follow-up change event reads the
+  // previous value back and cancels the first switch.
+  const [shownLang, setShownLang] = useState<UiLang>(lang);
+  useEffect(() => { setShownLang(lang); }, [lang]);
   const router = useRouter();
   setAppLang(lang);
   useDomTranslation(lang);
@@ -209,8 +213,8 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
       </div>
       <div className="c5-top-right">
         <CountryMenu country={country} />
-        <select className="c5-select c5-hide-sm" aria-label={L('Langue / Language')} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
-        <select className="c5-select c5-lang-sm" aria-label={L('Langue / Language')} value={lang} onChange={e => { if (isUiLang(e.target.value)) setLang(e.target.value); }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c} label={c === 'ar' ? 'عربي' : c.toUpperCase()}>{l}</option>)}</select>
+        <select className="c5-select c5-hide-sm" aria-label={L('Langue / Language')} value={shownLang} onChange={e => { if (isUiLang(e.target.value)) { setShownLang(e.target.value); setLang(e.target.value); } }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
+        <select className="c5-select c5-lang-sm" aria-label={L('Langue / Language')} value={shownLang} onChange={e => { if (isUiLang(e.target.value)) { setShownLang(e.target.value); setLang(e.target.value); } }}>{UI_LANGS.map(([c, l]) => <option key={c} value={c} label={c === 'ar' ? 'عربي' : c.toUpperCase()}>{l}</option>)}</select>
         {topExtra}
         {/* Space kept from the first paint: the install icon appears only once the browser allows it, and must not push the header. */}
         <span className="c5-install-slot"><InstallAppButton /></span>

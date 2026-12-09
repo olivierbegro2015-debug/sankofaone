@@ -1,7 +1,7 @@
 import { lastCountryHome } from "@/one/countryChoice";
 import { BackButton } from '@/one/BackButton';
 import { canonicalUrl } from "@/lib/seo";
-import { setAppLang, L, setTermPackUrls, ensureTermPack, termPackReady } from '@/one/appI18n';
+import { setAppLang, L, setTermPackUrls, termPackReady, whenLangReady } from '@/one/appI18n';
 import termPackUrls from 'virtual:term-pack-urls';
 
 setTermPackUrls(termPackUrls);
@@ -198,7 +198,7 @@ function RootComponent() {
   const first = useRef(true);
   if (typeof window === 'undefined' || first.current) { setAppLang(pageLang); first.current = false; }
   // Navigating to a country page in another language: fetch that language's pack, then let texts re-render.
-  useEffect(() => { if (!termPackReady(pageLang)) void ensureTermPack(pageLang).then(() => dispatchEvent(new CustomEvent('sankofa-lang-change', { detail: pageLang }))); }, [pageLang]);
+  useEffect(() => { if (!termPackReady(pageLang)) whenLangReady(pageLang, () => dispatchEvent(new CustomEvent('sankofa-lang-change', { detail: pageLang }))); }, [pageLang]);
 
   return (
     <QueryClientProvider client={queryClient}>

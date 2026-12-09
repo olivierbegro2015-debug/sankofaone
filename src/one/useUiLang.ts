@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DICTS, isUiLang, officialUiLang, type UiLang } from './i18n';
-import { setAppLang, ensureTermPack, termPackReady } from './appI18n';
+import { setAppLang, whenLangReady } from './appI18n';
 import { useVisitorPrefs, writeVisitorPrefs, type VisitorPrefs } from './visitorPrefs';
 
 const LANG_KEY = 'sankofa-lang';
@@ -50,19 +50,19 @@ export function useUiLang(forced?: UiLang, country?: string, requested?: UiLang)
   const linkLang = c0 && officialUiLang(c0) === 'ar' ? undefined : requested;
   const [lang, setLangState] = useState<UiLang>(initialUiLang(forced, country, requested, visitor));
   useEffect(() => {
-    if (forced) { if (termPackReady(forced)) setLangState(forced); else void ensureTermPack(forced).then(() => setLangState(forced)); return; }
+    if (forced) { whenLangReady(forced, () => setLangState(forced)); return; }
     // A link chooses this display, not a permanent country preference. Only the visitor's selector persists it.
-    if (linkLang) { if (termPackReady(linkLang)) setLangState(linkLang); else void ensureTermPack(linkLang).then(() => setLangState(linkLang)); return; }
+    if (linkLang) { whenLangReady(linkLang, () => setLangState(linkLang)); return; }
     let s: string | null = null;
     try { s = localStorage.getItem(LANG_KEY); } catch { /* storage unavailable */ }
     const next = resolveUiLang(country, s, readByCountry(), visitor.lang);
-    if (termPackReady(next)) setLangState(next); else void ensureTermPack(next).then(() => setLangState(next));
+    whenLangReady(next, () => setLangState(next));
   }, [forced, country, requested]); // eslint-disable-line react-hooks/exhaustive-deps
   // Remember the country page's language for the next server-rendered page.
   useEffect(() => { const c = code(country); if (c && !forced && !linkLang) { const choice = readByCountry()[c]; writeVisitorPrefs(c, lang, isUiLang(choice) && choice === lang); } }, [country, lang, forced, linkLang]);
   useEffect(() => {
     if (forced) return;
-    const sync = (e: Event) => { const l = (e as CustomEvent<string>).detail; if (isUiLang(l)) { if (termPackReady(l)) setLangState(l); else void ensureTermPack(l).then(() => setLangState(l)); } };
+    const sync = (e: Event) => { const l = (e as CustomEvent<string>).detail; if (isUiLang(l)) whenLangReady(l, () => setLangState(l)); };
     addEventListener('sankofa-lang-change', sync);
     return () => removeEventListener('sankofa-lang-change', sync);
   }, [forced]);
@@ -81,7 +81,7 @@ export function useUiLang(forced?: UiLang, country?: string, requested?: UiLang)
       setAppLang(l); setLangState(l);
       if (!forced) dispatchEvent(new CustomEvent('sankofa-lang-change', { detail: l }));
     };
-    if (termPackReady(l)) apply(); else void ensureTermPack(l).then(apply);
+    whenLangReady(l, apply, true);
   };
   return { lang, setLang, t: DICTS[lang] };
 }

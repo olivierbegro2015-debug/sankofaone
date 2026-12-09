@@ -505,3 +505,21 @@ export function localCountryName(code: string, french: string): string {
   if (current === 'fr') return french;
   try { return new Intl.DisplayNames([current], { type: 'region' }).of(code) ?? french; } catch { return french; }
 }
+let langTicket = 0;
+let userLang: { lang: UiLang; path: string } | null = null;
+/**
+ * Applies a language once its pack is usable. Only the most recent request wins, and a background request (the page's
+ * own language, resolved on mount) never overrides a language the visitor picked on the same page, even just before it ran.
+ */
+export function whenLangReady(lang: UiLang, apply: () => void, byUser = false): void {
+  const path = typeof location === 'undefined' ? '' : location.pathname;
+  if (byUser) userLang = { lang, path };
+  else if (userLang && userLang.path === path && userLang.lang !== lang) return;
+  const ticket = ++langTicket;
+  // The visitor's pick is protected while its pack downloads and just after, against mount effects still settling.
+  const run = () => { apply(); if (byUser) { const mine = userLang; setTimeout(() => { if (userLang === mine) userLang = null; }, 3000); } };
+  if (termPackReady(lang)) { run(); return; }
+  void ensureTermPack(lang).then(() => { if (ticket === langTicket) run(); });
+}
+/** Forgets the visitor's last pick (tests and full resets). */
+export function resetLangPick(): void { userLang = null; }

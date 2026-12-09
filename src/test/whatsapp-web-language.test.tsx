@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 vi.mock('@/one/visitorPrefs', () => ({ useVisitorPrefs: () => ({ country: 'SN', lang: 'fr' }), writeVisitorPrefs: vi.fn() }));
 import { useUiLang } from '@/one/useUiLang';
-beforeEach(() => { localStorage.clear(); });
+import { resetLangPick } from '@/one/appI18n';
+beforeEach(() => { localStorage.clear(); resetLangPick(); });
 describe('WhatsApp → Web : langue choisie', () => {
   it('affiche EN depuis le lien sans le mémoriser, puis garde le changement manuel', () => {
     const hook = renderHook(() => useUiLang(undefined, 'SN', 'en'));
