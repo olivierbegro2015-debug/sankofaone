@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier } from './documents.server';
 import { type GenerationTrigger } from './dossierDocuments';
 import { EXISTING_ORIGIN } from './existingRegistration';
-import { runPrecheck, type PrecheckResult } from './v52/precheck';
+import { runPrecheck, companyNameKey, type DuplicateSignals, type PrecheckResult } from './v52/precheck';
 import { CONFLICTING_STATUSES, referenceKey } from './v52/existingCompany';
 import { EMPTY_TAX_PROFILE, type TaxProfile } from './v52/taxProfile';
 import { ENTREPRENANT_FORM, ENTREPRENANT_ORIGIN } from './entrepreneurStatus';
@@ -64,9 +64,25 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
   };
 
   /** V5.2 PreCheck run on the server copy of the dossier, stored for traceability (never an official status). */
+  /** Same-name companies in the country and other open creation dossiers of this company (counts only, nothing exposed). */
+  const duplicateSignals = async (business: Business, record: RecordItem): Promise<DuplicateSignals> => {
+    try {
+      const name = String(record.data['companyName'] ?? business.name ?? '');
+      const key = companyNameKey(name);
+      const words = key.split(' ').filter(w => w.length >= 3).sort((a, b) => b.length - a.length);
+      let sameNameElsewhere = 0;
+      if (key && words[0]) {
+        const others = await q(db.from('businesses').select('id, name').eq('country', business.country).neq('id', business.id).ilike('name', `%${words[0]}%`).limit(200)) as Row[];
+        sameNameElsewhere = others.filter(o => companyNameKey(String(o.name ?? '')) === key).length;
+      }
+      const open = await q(db.from('records').select('id, status').eq('business_id', business.id).eq('kind', 'formalizations').neq('id', record.id).not('status', 'in', '(DRAFT,REJECTED,CANCELLED,ARCHIVED,OFFICIAL_PROOF_RECORDED)').limit(10)) as Row[];
+      return { sameNameElsewhere, otherOpenDossiers: open.length };
+    } catch (e) { console.error('duplicate signals', (e as Error).message); return { sameNameElsewhere: 0, otherOpenDossiers: 0 }; }
+  };
   const storePrecheck = async (business: Business, record: RecordItem, trigger: 'MANUAL' | 'SUBMISSION' | 'EXPORT'): Promise<PrecheckResult> => {
     const documents = await q(db.from('documents').select('*').eq('business_id', business.id)) as Row[];
-    const result = runPrecheck({ record, businessLegalForm: business.legalForm, country: business.country, documents: documents.map(toDoc), actorRole: business.role });
+    const duplicates = await duplicateSignals(business, record);
+    const result = runPrecheck({ record, businessLegalForm: business.legalForm, country: business.country, documents: documents.map(toDoc), actorRole: business.role, duplicates });
     try { await q(db.from('precheck_runs').insert({ business_id: business.id, record_id: record.id, rules_version: result.version, state: result.state, anomalies: result.anomalies.slice(0, 100), trigger, created_by: actor.id })); }
     catch (e) { console.error('precheck store', (e as Error).message); }
     return result;

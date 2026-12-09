@@ -26,9 +26,17 @@ export const FORBIDDEN_WORDING = /valid[ée]+ (par le )?CEPICI|dossier validé C
 const filled = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
 const FIELD_LABEL: Record<string, string> = { companyName: 'Nom de l’entreprise', activity: 'Activité', address: 'Adresse du siège', manager: 'Dirigeant' };
 
-export type PrecheckInput = { record: RecordItem | undefined; businessLegalForm: string; country: string; documents: DocumentItem[]; actorRole?: string; today?: string };
+/** Counted by the engine (never by the browser): same company name in the same country, other open dossiers of this company. */
+export type DuplicateSignals = { sameNameElsewhere: number; otherOpenDossiers: number };
+export type PrecheckInput = { record: RecordItem | undefined; businessLegalForm: string; country: string; documents: DocumentItem[]; actorRole?: string; today?: string; duplicates?: DuplicateSignals };
+/** Name comparison key: case, accents, punctuation and legal-form words are ignored. */
+export function companyNameKey(name: string): string {
+  return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/\b(sarlu?|sasu?|sa|ei|snc|scs|gie|scoops?|ets|etablissements?|societe|ste|entreprise)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
 
-export function runPrecheck({ record, businessLegalForm, country, documents, actorRole = 'OWNER', today = new Date().toISOString().slice(0, 10) }: PrecheckInput): PrecheckResult {
+export function runPrecheck({ record, businessLegalForm, country, documents, actorRole = 'OWNER', today = new Date().toISOString().slice(0, 10), duplicates }: PrecheckInput): PrecheckResult {
   const anomalies: Anomaly[] = [];
   const satisfied: string[] = [];
   if (!record) return { version: PRECHECK_VERSION, state: 'DRAFT', anomalies, satisfied };
@@ -84,6 +92,9 @@ export function runPrecheck({ record, businessLegalForm, country, documents, act
   }
 
   if (!countryPack(country)) add({ ruleId: 'PC-COUNTRY', severity: 'MAJOR', zone: 'MANUAL', field: 'country', message: 'Pays sans règles vérifiées dans SANKOFA ONE.', fix: 'Un juriste vérifie le dossier avant tout envoi.' });
+  // Possible duplicates: never blocking (homonyms exist), always checked by a person before any filing.
+  if (duplicates && duplicates.sameNameElsewhere > 0) add({ ruleId: 'PC-DUP-NAME', severity: 'MAJOR', zone: 'MANUAL', field: 'companyName', message: 'Une autre entreprise inscrite sur SANKOFA ONE dans ce pays porte un nom très proche.', fix: 'L’équipe vérifie qu’il ne s’agit pas d’un doublon avant le dépôt. Tu peux aussi choisir un nom plus distinctif.' });
+  if (duplicates && duplicates.otherOpenDossiers > 0) add({ ruleId: 'PC-DUP-DOSSIER', severity: 'MAJOR', zone: 'MANUAL', field: 'dossier', message: 'Un autre dossier de création de cette entreprise est déjà en cours.', fix: 'L’équipe vérifie qu’un seul dossier est déposé. Tu peux annuler celui qui ne sert plus.' });
   add({ ruleId: 'PC-NAME-INFO', severity: 'INFO', zone: 'MANUAL', field: 'companyName', message: 'La disponibilité du nom n’est pas vérifiée par Sankofa.', fix: 'Seul le guichet officiel la confirme lors du dépôt.' });
 
   return { version: PRECHECK_VERSION, state: precheckState(anomalies, record), anomalies, satisfied };
