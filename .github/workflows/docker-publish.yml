@@ -21,4 +21,5 @@ jobs:
         with:
           context: .
           push: true
+          no-cache: true
           tags: legalisafrica/sankofaone:latest
