@@ -5964,6 +5964,8 @@ export type Database = {
           transaction_id: string
           updated_at: string
           user_id: string
+          vat_amount: number
+          vat_rate_bp: number
         }
         ComputedFields: never
         Insert: {
@@ -5983,6 +5985,8 @@ export type Database = {
           transaction_id: string
           updated_at?: string
           user_id: string
+          vat_amount?: number
+          vat_rate_bp?: number
         }
         Update: {
           amount?: number
@@ -6001,6 +6005,8 @@ export type Database = {
           transaction_id?: string
           updated_at?: string
           user_id?: string
+          vat_amount?: number
+          vat_rate_bp?: number
         }
         Relationships: [
           {
@@ -7751,6 +7757,28 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      vat_rates: {
+        Row: {
+          country: string
+          rate_bp: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          country: string
+          rate_bp?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          country?: string
+          rate_bp?: number
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
