@@ -1,4 +1,5 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
+import { publicCacheControl } from "./lib/publicCache";
 
 import { renderErrorPage } from "./lib/error-page";
 import { botAccess } from "./lib/botAccess";
@@ -42,6 +43,8 @@ const securityMiddleware = createMiddleware().server(async ({ next, request }) =
       h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
       h.set("X-Robots-Tag", "noai, noimageai");
       h.set("X-Permitted-Cross-Domain-Policies", "none");
+      const cache = publicCacheControl({ method: request.method, path: url.pathname, cookie: request.headers.get("cookie"), saveData: request.headers.get("save-data"), status: res.status, contentType: h.get("content-type"), setsCookie: h.has("set-cookie") });
+      if (cache) { h.set("Cache-Control", cache); h.set("Vary", "Cookie, Save-Data"); }
       h.set("Content-Security-Policy", "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev; object-src 'none'; base-uri 'self'; upgrade-insecure-requests");
     } catch { /* immutable headers on some responses */ }
   }

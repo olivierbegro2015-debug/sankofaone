@@ -1,3 +1,4 @@
+import './censusTerms';
 import { L, appLocale } from './appI18n';
 import { PAYABLE } from './payments';
 import { PRICE_HISTORY } from './priceHistory';

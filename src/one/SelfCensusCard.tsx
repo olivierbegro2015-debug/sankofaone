@@ -4,6 +4,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { ClipboardCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { L } from './appI18n';
+import './censusTerms';
 import { AGE_BANDS, DEMOGRAPHICS_CONSENT_TEXT, SEX_CHOICES, INCOME_BANDS, SINCE_CHOICES, normalizeSelfCensus, orientSelfCensus, selfCensusError } from './selfCensus';
 import { loadSelfCensus, submitSelfCensus, type SelfCensusView } from './selfCensus.functions';
 

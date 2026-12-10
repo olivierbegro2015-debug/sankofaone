@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button';
 import { PublicShell } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
 import { useLangRefresh } from '@/one/useUiLang';
-import tutorial from '@/assets/tutorials/tutorial-2026-12-06.mp4.asset.json';
-import guide from '@/assets/tutorials/guide-public-complet-2026-12-06.docx.asset.json';
-import poster from '@/assets/tutorials/poster-2026-12-06.webp.asset.json';
+import tutorial from '@/assets/tutorials/tutorial-2026-12-10.mp4.asset.json';
+import guide from '@/assets/tutorials/guide-public-complet-2026-12-10.docx.asset.json';
+import poster from '@/assets/tutorials/poster-2026-12-10.webp.asset.json';
 import '@/one/tutorialTerms';
 import '@/one/tutorials.css';
 import { TutorialCountries } from '@/one/TutorialCountries';
@@ -28,7 +28,7 @@ function Tutorials() {
   useLangRefresh();
   return <PublicShell active="tutorials"><div className="tutorial-page">
     <header className="tutorial-heading">
-      <p className="c5-eyebrow">{L('Édition du 6 décembre 2026')}</p>
+      <p className="c5-eyebrow">{L('Édition du 10 décembre 2026')}</p>
       <h1>{L('Tutoriels SANKOFA ONE')}</h1>
       <p>{L('Créer, gérer, sécuriser et développer ton entreprise, sur les différents canaux de SANKOFA ONE.')}</p>
       <p className="tutorial-meta">{L('54 pays prévus, avec un déploiement progressif. La diaspora peut préparer et suivre une création à distance, selon les formalités du pays.')}</p>
@@ -47,7 +47,7 @@ function Tutorials() {
     <section className="tutorial-section tutorial-guide" aria-label={L('Guide complet')}>
       <FileText size={32} aria-hidden />
       <div><h2>{L('Guide complet')}</h2>
-        <p className="tutorial-meta">{L('Français · 17 pages · Word')}</p>
+        <p className="tutorial-meta">{L('Français · 17 parcours · Word')}</p>
         <p>{L('Entrepreneurs, diaspora et agents de guichet.')}</p>
         <Button asChild className="tutorial-download"><a href={guide.url} download="sankofa-one-guide-complet.docx"><Download aria-hidden />{L('Télécharger le guide Word')}</a></Button>
       </div>
