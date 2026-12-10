@@ -23,6 +23,8 @@ export function AdminSubscriptions() {
         <div><dt>{L('Renouvellement arrêté')}</dt><dd>{n(data.stopping)}</dd></div>
         <div><dt>{L('Encaissé sur 30 jours')}</dt><dd>{n(data.revenue30)} FCFA</dd></div>
         <div><dt>{L('Départs sur 30 jours')}</dt><dd>{n(data.lost30)}</dd></div>
+        <div><dt>{L('Revenu récurrent mensuel')}</dt><dd>{n(data.mrr)} FCFA</dd></div>
+        <div><dt>{L('Taux de départ sur 30 jours')}</dt><dd>{data.churn30 === null ? '—' : `${data.churn30} %`}</dd></div>
         {data.retention.map(r => <div key={r.days}><dt>{L('Encore abonnés après')} {r.days} {L('jours')}</dt><dd>{r.rate === null ? '—' : `${r.rate} % (${n(r.kept)}/${n(r.cohort)})`}</dd></div>)}
       </dl>
       <p className="c5-note">{L('Entreprises de test exclues.')} {L('Périmètre')} : {data.scope === 'ALL' ? L('tous les pays') : data.scope} · {new Date(data.computedAt).toLocaleString(appLocale())}</p>

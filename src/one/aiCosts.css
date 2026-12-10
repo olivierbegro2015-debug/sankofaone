@@ -1,0 +1,9 @@
+.aicost-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.aicost-table th, .aicost-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--c5-line); vertical-align: middle; overflow-wrap: anywhere; }
+.aicost-cap { width: 7rem; max-width: 100%; min-height: 38px; padding: 6px 9px; border: 1px solid var(--c5-line); border-radius: 8px; background: var(--c5-paper); color: var(--c5-ink); font: inherit; }
+@media (max-width: 640px) {
+  .aicost-table thead { display: none; }
+  .aicost-table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--c5-line); }
+  .aicost-table td { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); gap: 8px; border: 0; padding: 4px 0; }
+  .aicost-table td::before { content: attr(data-label); font-weight: 700; color: var(--c5-muted); font-size: 12px; }
+}

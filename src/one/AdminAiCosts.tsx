@@ -4,26 +4,29 @@ import { Coins } from 'lucide-react';
 import { request } from './api';
 import { L } from './appI18n';
 import type { CostLine } from './aiCost';
+import './aiCosts.css';
 
-type Report = { month: string; truncated: boolean; rates: { inputPerMillion: number; outputPerMillion: number } | null; userCapUsd: number | null; featureCaps: Record<string, number>;
+export type AiCostReport = { month: string; truncated: boolean; rates: { inputPerMillion: number; outputPerMillion: number } | null; userCapUsd: number | null; featureCaps: Record<string, number>;
   byFeature: CostLine[]; byUser: (CostLine & { name: string })[]; users: number; total: { calls: number; input: number; output: number; costUsd: number | null }; alerts: number };
 
 const usd = (n: number | null) => n === null ? '—' : `${n.toLocaleString(undefined, { maximumFractionDigits: 2 })} USD`;
 const LEVEL: Record<CostLine['level'], string> = { OK: 'Sous le plafond', ALERT_80: 'Plus de 80 %', ALERT_100: 'Plafond dépassé', NO_CAP: 'Pas de plafond', UNKNOWN: 'Coût inconnu' };
 const levelClass = (l: CostLine['level']) => l === 'ALERT_100' ? 'c5-badge warm' : l === 'ALERT_80' ? 'c5-badge warm' : 'c5-badge';
 
-export function AdminAiCosts() {
-  const [r, setR] = useState<Report | null>(null);
+/** `preview` affiche un rapport fourni (contrôle visuel) sans appeler le serveur. */
+export function AdminAiCosts({ preview }: { preview?: AiCostReport } = {}) {
+  const [r, setR] = useState<AiCostReport | null>(null);
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
   const [f, setF] = useState({ input: '', output: '', userCap: '' });
   const [caps, setCaps] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const load = useCallback(() => { request<Report>('/v2/admin/ai-costs', { fresh: true }).then(x => {
+  const fill = useCallback((x: AiCostReport) => {
     setErr(''); setR(x);
     setF({ input: x.rates ? String(x.rates.inputPerMillion) : '', output: x.rates ? String(x.rates.outputPerMillion) : '', userCap: x.userCapUsd === null ? '' : String(x.userCapUsd) });
-    setCaps(Object.fromEntries(x.byFeature.map(l => [l.key, x.featureCaps[l.key] === undefined ? '' : String(x.featureCaps[l.key])]).concat(Object.entries(x.featureCaps).map(([k, v]) => [k, String(v)]))));
-  }).catch(e => setErr(e instanceof Error ? e.message : L('Chargement impossible.'))); }, []);
+    setCaps(Object.fromEntries([...x.byFeature.map(l => [l.key, ''] as const), ...Object.entries(x.featureCaps).map(([k, v]) => [k, String(v)] as const)]));
+  }, []);
+  const load = useCallback(() => { if (preview) { fill(preview); return; } request<AiCostReport>('/v2/admin/ai-costs', { fresh: true }).then(fill).catch(e => setErr(e instanceof Error ? e.message : L('Chargement impossible.'))); }, [preview, fill]);
   useEffect(load, [load]);
   async function save() {
     setBusy(true); setErr(''); setOk('');
@@ -44,14 +47,14 @@ export function AdminAiCosts() {
         <label className="c5-field">{L('Plafond mensuel par utilisateur (USD)')}<input inputMode="decimal" value={f.userCap} onChange={e => setF({ ...f, userCap: e.target.value })} /></label>
       </div>
       <h3>{L('Par fonctionnalité')}</h3>
-      <div className="c5-table-wrap"><table className="c5-usage"><thead><tr><th>{L('Fonctionnalité')}</th><th>{L('Appels')}</th><th>{L('Coût')}</th><th>{L('Plafond mensuel (USD)')}</th><th>{L('État')}</th></tr></thead><tbody>
+      <div className="c5-table-wrap"><table className="aicost-table"><thead><tr><th>{L('Fonctionnalité')}</th><th>{L('Appels')}</th><th>{L('Coût')}</th><th>{L('Plafond mensuel (USD)')}</th><th>{L('État')}</th></tr></thead><tbody>
         {r.byFeature.length === 0 && <tr><td colSpan={5}>{L('Aucun appel ce mois-ci.')}</td></tr>}
-        {r.byFeature.map(l => <tr key={l.key}><td>{l.key}</td><td>{l.calls}</td><td>{usd(l.costUsd)}</td><td><input aria-label={`${L('Plafond')} ${l.key}`} inputMode="decimal" style={{ width: '6rem' }} value={caps[l.key] ?? ''} onChange={e => setCaps({ ...caps, [l.key]: e.target.value })} /></td><td><span className={levelClass(l.level)}>{L(LEVEL[l.level])}</span></td></tr>)}
+        {r.byFeature.map(l => <tr key={l.key}><td data-label={L('Fonctionnalité')}>{l.key}</td><td data-label={L('Appels')}>{l.calls}</td><td data-label={L('Coût')}>{usd(l.costUsd)}</td><td data-label={L('Plafond mensuel (USD)')}><input className="aicost-cap" aria-label={`${L('Plafond')} ${l.key}`} inputMode="decimal" value={caps[l.key] ?? ''} onChange={e => setCaps({ ...caps, [l.key]: e.target.value })} /></td><td data-label={L('État')}><span className={levelClass(l.level)}>{L(LEVEL[l.level])}</span></td></tr>)}
       </tbody></table></div>
       <h3>{L('Par utilisateur')} ({r.users})</h3>
-      <div className="c5-table-wrap"><table className="c5-usage"><thead><tr><th>{L('Utilisateur')}</th><th>{L('Appels')}</th><th>{L('Coût')}</th><th>{L('État')}</th></tr></thead><tbody>
+      <div className="c5-table-wrap"><table className="aicost-table"><thead><tr><th>{L('Utilisateur')}</th><th>{L('Appels')}</th><th>{L('Coût')}</th><th>{L('État')}</th></tr></thead><tbody>
         {r.byUser.length === 0 && <tr><td colSpan={4}>{L('Aucun appel ce mois-ci.')}</td></tr>}
-        {r.byUser.map(l => <tr key={l.key}><td>{l.name}</td><td>{l.calls}</td><td>{usd(l.costUsd)}</td><td><span className={levelClass(l.level)}>{L(LEVEL[l.level])}</span></td></tr>)}
+        {r.byUser.map(l => <tr key={l.key}><td data-label={L('Utilisateur')}>{l.name}</td><td data-label={L('Appels')}>{l.calls}</td><td data-label={L('Coût')}>{usd(l.costUsd)}</td><td data-label={L('État')}><span className={levelClass(l.level)}>{L(LEVEL[l.level])}</span></td></tr>)}
       </tbody></table></div>
       <p className="c5-note">{L('Les plafonds déclenchent une alerte ; ils ne bloquent jamais l’IA.')}</p>
       <button type="button" className="c5-btn small" disabled={busy} onClick={() => void save()}>{L('Enregistrer les tarifs et plafonds')}</button>

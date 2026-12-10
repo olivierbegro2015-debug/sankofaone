@@ -472,7 +472,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const { subscriptionStats } = await import('./subscriptionStats');
     const { subscriptionOptions } = await import('./subscription.server');
     const [pays, events, tests] = await Promise.all([
-      readAll(() => inIds(db.from('payments').select('business_id, product, status, amount, currency, created_at, paid_at').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('status', 'PAID').not('business_id', 'is', null), 'business_id', scopedIds), ['id'], 20000),
+      readAll(() => inIds(db.from('payments').select('business_id, product, status, amount, vat_amount, currency, created_at, paid_at').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('status', 'PAID').not('business_id', 'is', null), 'business_id', scopedIds), ['id'], 20000),
       readAll(() => inIds(db.from('subscription_events').select('business_id, kind, days, created_at'), 'business_id', scopedIds), ['id'], 20000),
       readAll(() => inIds(db.from('businesses').select('id').eq('is_test', true), 'id', scopedIds)),
     ]) as [Row[], Row[], Row[]];
