@@ -4,7 +4,7 @@ import { Download, Filter, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { L } from './appI18n';
 import { adminAnalytics } from './adminAnalytics.functions';
-import { ANALYTICS_CHANNELS, ANALYTICS_SERIES, ANALYTICS_SHARES, adminAnalyticsCsv, defaultAnalyticsFilters, parseAnalyticsFilters, type AdminAnalytics, type AnalyticsFilters } from './adminAnalyticsRules';
+import { ANALYTICS_CHANNELS, ANALYTICS_SERIES, ANALYTICS_SHARES, adminAnalyticsCsv, adminQuarterlyCsv, defaultAnalyticsFilters, parseAnalyticsFilters, type AdminAnalytics, type AnalyticsFilters } from './adminAnalyticsRules';
 import { CountrySearchSelect } from './CountrySearchSelect';
 import { SeriesCard, ShareCard, daNumber } from './DataAnalysisCharts';
 import { saveCsv } from './desk/types';
@@ -47,6 +47,7 @@ export function AdminDataAnalysis() {
   const apply = () => { try { setFilters(parseAnalyticsFilters(draft)); setFormError(''); } catch (e) { setFormError(e instanceof Error ? e.message : 'Dates invalides.'); } };
   const dirty = JSON.stringify(draft) !== JSON.stringify(filters);
   const exportCsv = () => { if (d && !busy && !dirty && !err) saveCsv(`sankofa-one-analyse-${d.filters.start}-${d.filters.end}-${d.filters.country}-${d.filters.channel}.csv`, adminAnalyticsCsv(d, fl)); };
+  const exportQuarterly = () => { if (d && !busy && !dirty && !err) saveCsv(`sankofa-one-rapport-trimestriel-${d.filters.start}-${d.filters.end}-${d.filters.country}.csv`, adminQuarterlyCsv(d, fl)); };
   const c = d?.conversion;
   const pct = (a: number) => c?.businesses ? `${String(Math.round((a / c.businesses) * 1000) / 10).replace('.', ',')} %` : '—';
   const names = Object.fromEntries([...ANALYTICS_SERIES, ...ANALYTICS_SHARES].map(([k, t]) => [k, t]));
@@ -64,6 +65,7 @@ export function AdminDataAnalysis() {
         <Button type="submit" className="c5-btn h-auto whitespace-normal" disabled={busy}><Filter size={16} aria-hidden />{L('Appliquer les filtres')}</Button>
         <Button type="button" variant="outline" size="icon" title={L('Réinitialiser les filtres')} aria-label={L('Réinitialiser les filtres')} disabled={busy} onClick={() => { const f = defaultAnalyticsFilters(); setDraft(f); setFilters(f); setPreset('12m'); setFormError(''); }}><RotateCcw size={16} /></Button>
         <Button type="button" variant="outline" className="c5-btn secondary h-auto whitespace-normal" disabled={!d || busy || dirty || Boolean(err)} onClick={exportCsv}><Download size={16} aria-hidden />{L('Exporter les résultats agrégés (CSV)')}</Button>
+        <Button type="button" variant="outline" className="c5-btn secondary h-auto whitespace-normal" disabled={!d || busy || dirty || Boolean(err)} onClick={exportQuarterly}><Download size={16} aria-hidden />{L('Rapport trimestriel (CSV)')}</Button>
       </div>
     </form>
     {formError && <p role="alert" className="c5-note">{L(formError)}</p>}

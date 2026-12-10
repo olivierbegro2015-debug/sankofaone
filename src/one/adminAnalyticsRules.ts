@@ -119,3 +119,21 @@ export function adminAnalyticsCsv(d: AdminAnalytics, label: (key: string) => str
     return /^[\s]*[=+@-]|^[\t\n]/.test(text) ? `'${text}` : text;
   })));
 }
+
+/** « 2026-11 » → « 2026-T4 ». */
+export const quarterOf = (month: string) => `${month.slice(0, 4)}-T${Math.floor((Number(month.slice(5, 7)) - 1) / 3) + 1}`;
+
+/** Totaux trimestriels d'une série mensuelle ; un trimestre sans ses 3 mois sur la période est marqué incomplet. */
+export function quarterTotals(series: readonly { month: string; value: number }[]) {
+  const by = new Map<string, { quarter: string; value: number; months: number }>();
+  for (const p of series) { const q = quarterOf(p.month); const x = by.get(q) ?? { quarter: q, value: 0, months: 0 }; x.value += p.value; x.months++; by.set(q, x); }
+  return [...by.values()].map(x => ({ quarter: x.quarter, value: x.value, complete: x.months === 3 }));
+}
+
+/** Rapport trimestriel (point 135) : mêmes séries agrégées que l'analyse, regroupées par trimestre, sans donnée personnelle. */
+export function adminQuarterlyCsv(d: AdminAnalytics, label: (key: string) => string = k => k) {
+  const rows: (string | number)[][] = [[label('Indicateur'), label('Trimestre'), label('Valeur'), label('Unité'), label('Trimestre complet'), label('Pays autorisés'), label('Canal')]];
+  for (const [key, title, unit] of ANALYTICS_SERIES) if (!d.unavailable.includes(key))
+    for (const q of quarterTotals(d.series[key])) rows.push([label(title), q.quarter, q.value, unit ?? '', label(q.complete ? 'oui' : 'non (période partielle)'), d.filters.country, d.filters.channel]);
+  return '\uFEFF' + toCsv(rows);
+}
