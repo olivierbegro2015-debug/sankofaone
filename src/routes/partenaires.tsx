@@ -1,4 +1,5 @@
 import '@/one/legalPagesTerms';
+import { OHADA_STATES } from '@/one/legalStructures';
 import '@/one/v5/homeSectionsTerms';
 import { useLangRefresh } from '@/one/useUiLang';
 import { createFileRoute } from '@tanstack/react-router';
@@ -67,6 +68,8 @@ const familiesFor = (country: string): { title: string; keys: string[] }[] => [
 const titleFor = (k: string, c: string) => professionTitle(k, c, countryPack(c)?.currency, L);
 const SHORT: Partial<Record<string, string>> = { fenacci: 'FENACCI', ucci: 'UCCI', gude_pme: 'GUDE-PME', cepici: 'CEPICI', administration: 'Administration publique' };
 
+const BENEFIT_DOCS = 'Les modèles d’actes et les pièces centralisés dans un espace sécurisé';
+const BENEFIT_DOCS_OHADA = 'Les modèles d’actes conformes aux Actes uniformes OHADA et les pièces centralisés dans un espace sécurisé';
 const BENEFITS = [
   'Des dossiers clients préparés et vérifiés avant de t’arriver',
   'Les modèles d’actes et les pièces centralisés dans un espace sécurisé',
@@ -251,7 +254,7 @@ function Partners() {
 
     <section className="c5-panel">
       <h2 className="c5-panel-title">{L('Ce que tu y gagnes')}</h2>
-      <ul className="pg-list">{BENEFITS.map(b => <li key={b}><CheckCircle2 size={18} aria-hidden />{L(b)}</li>)}</ul>
+      <ul className="pg-list">{BENEFITS.map(b0 => { const b = b0 === BENEFIT_DOCS && OHADA_STATES.includes(country) ? BENEFIT_DOCS_OHADA : b0; return <li key={b}><CheckCircle2 size={18} aria-hidden />{L(b)}</li>; })}</ul>
     </section>
     </>}
   </PublicShell>;

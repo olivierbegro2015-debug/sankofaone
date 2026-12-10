@@ -10,6 +10,8 @@ export const TO_CONFIRM_NOTICE = NOTICE_FR.TO_CONFIRM;
 
 /** Identifiants officiels au format RCCM (CI-ABJ-2026-B-12345, CI-ABJ-03-2026-B12-00123…) ou annoncés comme numéro RCCM / DFE / IDU / NCC. */
 const OFFICIAL_NUMBER = /\b[A-Z]{2}-[A-Z]{2,4}-(?:\d{2}-)?\d{4}-[A-Z]\d{0,2}-?\d{3,6}\b|\b(?:RCCM|DFE|IDU|NCC|compte contribuable)\s*(?:n[°o]\.?|num[ée]ro|:)?\s*[:#]?\s*(?=[A-Z\-/]*\d)[A-Z0-9][A-Z0-9\-/]{4,}[A-Z0-9]/gi;
+/** Références juridiques précises (article, loi, décret, ordonnance…) : à n'affirmer qu'avec une source fournie et citée. */
+const LEGAL_REF = /\b(?:articles?|art\.)\s*\d+|\b(?:loi|décret|ordonnance|arrêté|code)\s+n[°o]\s*\d/i;
 export const REDACTED = '[numéro non vérifié retiré]';
 
 export interface FinalAnswer { text: string; sources: Pick<LegalSource, 'id' | 'title' | 'authority' | 'url' | 'checkedOn' | 'status'>[]; uncertainty: boolean; redactions: number; notice: string | null }
@@ -36,7 +38,9 @@ export function finalizeAnswer(raw: string, route: Route, provided: LegalSource[
   const used = order.map(i => provided[i]!);
   // Only sources the model actually cited are shown: never attached by default (an uncited answer is marked « à vérifier »).
   const sources = used.map(s => ({ id: s.id, title: s.title, authority: s.authority, url: s.url, checkedOn: s.checkedOn, status: s.status }));
-  const uncertainty = route.needsSources && !sources.some(s => sourceById(s.id)?.official);
+  // Contrôle des hallucinations : une référence juridique précise sans aucune source citée rend la réponse incertaine.
+  const unsupportedRef = LEGAL_REF.test(text) && sources.length === 0;
+  const uncertainty = unsupportedRef || (route.needsSources && !sources.some(s => sourceById(s.id)?.official));
   const notice = uncertainty ? UNCERTAINTY_NOTICE : sources.some(s => s.status === 'TO_CONFIRM') ? TO_CONFIRM_NOTICE : null;
   return { text: text || '…', sources, uncertainty, redactions, notice };
 }

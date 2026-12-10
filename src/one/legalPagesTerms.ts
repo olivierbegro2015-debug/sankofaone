@@ -46,4 +46,6 @@ addTranslations({
     "Deed templates and documents centralized in a secure space", "Modelos de atos e documentos centralizados num espaço seguro", "Modelos de actos y documentos centralizados en un espacio seguro", "نماذج العقود والمستندات مجمعة في مساحة آمنة"],
   "Forme juridique, pactes d’associés, contrats commerciaux : propose tes services aux entrepreneurs suivis.": [
     "Legal form, shareholder agreements, commercial contracts: offer your services to the entrepreneurs we support.", "Forma jurídica, pactos de sócios, contratos comerciais: propõe os teus serviços aos empreendedores acompanhados.", "Forma jurídica, pactos de socios, contratos comerciales: ofrece tus servicios a los emprendedores acompañados.", "الشكل القانوني، اتفاقيات الشركاء، العقود التجارية: اعرض خدماتك على رواد الأعمال المتابَعين."],
+  "Les modèles d’actes conformes aux Actes uniformes OHADA et les pièces centralisés dans un espace sécurisé": [
+    "Deed templates based on the OHADA Uniform Acts and documents centralized in a secure space", "Modelos de atos conformes aos Atos Uniformes OHADA e documentos centralizados num espaço seguro", "Modelos de actos conformes a los Actos Uniformes OHADA y documentos centralizados en un espacio seguro", "نماذج عقود مطابقة للقوانين الموحدة لـ OHADA ومستندات مجمعة في مساحة آمنة"],
 });

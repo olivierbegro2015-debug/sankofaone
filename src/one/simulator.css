@@ -86,3 +86,7 @@
 .sim-trad-line { display: block; font-size: .85em; font-style: italic; color: var(--one-forest); margin-top: .2rem; }
 p.sim-trad-line { margin: 0 0 .5rem; }
 .sim-trad-ok { color: var(--one-gold); font-style: normal; }
+.djeli-advisor { display: inline-block; margin-top: .4rem; font-weight: 600; text-decoration: underline; }
+.djeli-glossary { margin-top: .5rem; font-size: .9em; }
+.djeli-glossary summary { cursor: pointer; font-weight: 600; }
+.djeli-glossary ul { margin: .3rem 0 0; padding-left: 1.1rem; }
