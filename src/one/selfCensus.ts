@@ -148,3 +148,9 @@ export function maskSmallGroups(rows: [string, number][], min = CENSUS_MIN_GROUP
   const kept = rows.filter(([, n]) => n >= min), small = rows.filter(([, n]) => n < min).reduce((t, [, n]) => t + n, 0);
   return small ? [...kept, ['Autres (petits groupes)', small]] : kept;
 }
+
+/** Sex and age totals for desks: groups under CENSUS_MIN_GROUP are merged, and a merged remainder that is still too small is dropped, so no single person can be recognised. */
+export function maskDemographics<T extends { bySex: [string, number][]; byAge: [string, number][] }>(d: T): T {
+  const strict = (rows: [string, number][]) => maskSmallGroups(rows).filter(([k, n]) => k !== 'Autres (petits groupes)' || n >= CENSUS_MIN_GROUP);
+  return { ...d, bySex: strict(d.bySex), byAge: strict(d.byAge) };
+}

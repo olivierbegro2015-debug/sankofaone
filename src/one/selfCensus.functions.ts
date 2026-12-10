@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { sessionOf } from './sessionClaims';
-import { censusDemographics, normalizeSelfCensus, selfCensusError, censusSeesIndividuals, maskSmallGroups } from './selfCensus';
+import { censusDemographics, normalizeSelfCensus, selfCensusError, censusSeesIndividuals, maskSmallGroups, maskDemographics } from './selfCensus';
 
 export type SelfCensusView = { answers: Record<string, string | number | boolean>; commune: string; orientation: { labels?: string[]; note?: string }; status: string; consentReminders: boolean; consentShare: boolean; updatedAt: string } | null;
 
@@ -59,7 +59,7 @@ export const listSelfCensusForDesk = createServerFn({ method: 'GET' })
     const rows = data ?? [];
     const label = (r: (typeof rows)[number]) => (r.orientation as { labels?: string[] })?.labels?.[0] ?? '';
     return {
-      demographics: totals.data as ReturnType<typeof censusDemographics>,
+      demographics: maskDemographics(totals.data as ReturnType<typeof censusDemographics>),
       total: rows.length, web: rows.filter(r => r.channel === 'WEB').length, whatsapp: rows.filter(r => r.channel === 'WHATSAPP').length,
       byCommune: maskSmallGroups(count(rows.map(r => r.commune || '—'))).slice(0, 21), byPath: maskSmallGroups(count(rows.map(label))), byIncome: maskSmallGroups(count(rows.map(r => String((r.answers as Record<string, unknown>)['income'] ?? '')))),
       shared: !censusSeesIndividuals(role) ? [] : rows.filter(r => r.consent_share).slice(0, 200).map(r => { const a = r.answers as Record<string, string>; return { firstName: a['firstName'] ?? '', activity: a['activity'] ?? '', commune: r.commune, path: label(r), channel: r.channel, at: r.created_at }; }),

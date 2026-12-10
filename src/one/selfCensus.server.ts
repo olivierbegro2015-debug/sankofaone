@@ -40,9 +40,15 @@ export async function saveSelfCensus(db: Db, owner: { userId: string | null; waI
     ? await db.from('informal_self_census').select('id').eq('user_id', owner.userId).maybeSingle()
     : await db.from('informal_self_census').select('id').eq('wa_id', owner.waId ?? '').is('user_id', null).maybeSingle();
   if (existing.error) throw new Error(`self census read: ${existing.error.code}`);
-  const res = existing.data
+  let res = existing.data
     ? await db.from('informal_self_census').update(row).eq('id', existing.data.id)
     : await db.from('informal_self_census').insert(row);
+  // Web and WhatsApp sent at the same moment: the unique index keeps one row, the later answer updates it.
+  if (res.error?.code === '23505') {
+    res = owner.userId
+      ? await db.from('informal_self_census').update(row).eq('user_id', owner.userId)
+      : await db.from('informal_self_census').update(row).eq('wa_id', owner.waId ?? '').is('user_id', null);
+  }
   if (res.error) throw new Error(`self census save: ${res.error.code}`);
 }
 
