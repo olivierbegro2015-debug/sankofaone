@@ -254,7 +254,7 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
     if (ok) {
       const source = flow === 'ENTREPRENANT' ? NATIONAL_CONFIGS[biz.country]?.officialUrl : NATIONAL_FORMALIZATION[biz.country]?.source;
       const spot = P.teamRecheckRequired();
-      patch = { ...patch, officialReference: ocr.reference, officialReferenceKey: key, officialDate: ocr.issueDate, officialDocumentId: documentId, officialSource: source && source.startsWith('https://') ? source : 'https://www.sankofaone.com/', officialRecordedBy: 'Contrôle automatique SANKOFA ONE (OCR)', officialRecordedAt: now(), officialChecksum: doc.checksum, officialVerificationNote: P.proofNote(ocr, checks), officialAuto: true, proofSpotCheck: spot ? 'PENDING' : 'NONE' };
+      patch = { ...patch, officialReference: ocr.reference, officialReferenceKey: key, officialDate: ocr.issueDate, officialDocumentId: documentId, officialSource: source && source.startsWith('https://') ? source : 'https://sankofaone.com/', officialRecordedBy: 'Contrôle automatique SANKOFA ONE (OCR)', officialRecordedAt: now(), officialChecksum: doc.checksum, officialVerificationNote: P.proofNote(ocr, checks), officialAuto: true, proofSpotCheck: spot ? 'PENDING' : 'NONE' };
       status = 'OFFICIAL_PROOF_RECORDED';
     }
     const row = await q(db.from('records').update({ status, data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());

@@ -11,7 +11,7 @@ describe('aperçu local WhatsApp', () => {
     };
     send('PNRI');
     send('OUVRIR stock');
-    const url = 'https://www.sankofaone.com/outils-gestion?country=CI&wa_lang=fr#stock';
+    const url = 'https://sankofaone.com/outils-gestion?country=CI&wa_lang=fr#stock';
     expect(screen.getByRole('link', { name: url }).getAttribute('href')).toBe(url);
     send('CONTINUER');
     expect(screen.queryByRole('link', { name: url })).toBeNull();

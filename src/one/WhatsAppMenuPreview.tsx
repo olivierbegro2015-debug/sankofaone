@@ -1,3 +1,4 @@
+import { PRIMARY_PUBLIC_URL } from '@/one/publicUrl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { INITIAL_STATE, type BotState } from './whatsappBot';
@@ -13,7 +14,7 @@ export function WhatsAppMenuPreview({ country, lang }: { country: string; lang: 
   const [fictitious, setFictitious] = useState(false);
   const tx = readTransaction(state);
   const send = (command: string) => {
-    const turn = transactionTurn(state, command, 'https://www.sankofaone.com', fictitious ? { native: { userId: 'preview-fiction', draftId: crypto.randomUUID(), businesses: [{ id: 'preview-business', name: 'Boutique Démo (fictive)', country, legalForm: defaultCompanyForm(country), activity: 'Commerce fictif', city: 'Ville démo' }] } } : {});
+    const turn = transactionTurn(state, command, PRIMARY_PUBLIC_URL, fictitious ? { native: { userId: 'preview-fiction', draftId: crypto.randomUUID(), businesses: [{ id: 'preview-business', name: 'Boutique Démo (fictive)', country, legalForm: defaultCompanyForm(country), activity: 'Commerce fictif', city: 'Ville démo' }] } } : {});
     setState(turn.state);
     setReply(turn.action === 'ai'
       ? 'Demande Djeli reconnue — cet aperçu ne génère aucune réponse IA et n’envoie aucun message.'
