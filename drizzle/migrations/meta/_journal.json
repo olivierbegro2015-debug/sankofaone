@@ -1044,6 +1044,13 @@
       "when": 1796902003872,
       "tag": "0148_vat_rates_by_country",
       "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1796922962406,
+      "tag": "0149_ai_cost_settings",
+      "breakpoints": true
     }
   ]
 }

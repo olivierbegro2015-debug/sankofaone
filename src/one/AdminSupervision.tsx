@@ -1,5 +1,6 @@
 // Back office → Supervision: integrations really configured, rules to validate, machine translations to review.
 import { useEffect, useState } from 'react';
+import { AdminAiCosts } from './AdminAiCosts';
 import { AlertTriangle, Bot, CheckCircle2, Languages, PlugZap, RefreshCw, Undo2, ScrollText } from 'lucide-react';
 import { refundResultMessage } from './refundUi';
 import { request } from './api';
@@ -85,6 +86,7 @@ export function AdminSupervision() {
     {integrations?.some(i => i.id === 'cinetpay' && i.label === 'CinetPay v1 — essais sandbox') && <CinetpaySandboxPanel />}
     <RefundPanel />
     <AiPanel />
+    <AdminAiCosts />
     <section className="c5-panel"><div className="aux-section-title"><ScrollText size={20} /><h3>{L('Versions des règles')}</h3></div>
       <table className="c5-usage"><tbody>{RULE_SETS.map(r => <tr key={r.id}><td>{L(r.label)}</td><td>{r.checkedOn}</td><td>{isStale(r.checkedOn) ? L('À revoir') : L('À jour')}</td></tr>)}</tbody></table>
     </section>

@@ -236,6 +236,44 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     } catch (e) { if (e instanceof m.RuleError) fail(e.status, e.code, e.message); throw e; }
   }
+  if (parts[1] === 'ai-costs') {
+    // Coût IA du mois par utilisateur et par fonctionnalité : administrateurs globaux ; plafonds = alerte seulement (choix d'Olivier).
+    if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+    const C = await import('./aiCost');
+    const settingsRow = await q(db.from('ai_cost_settings').select('input_usd_per_mtok, output_usd_per_mtok, user_cap_usd, feature_caps, updated_at').eq('id', 'main').maybeSingle()) as Row | null;
+    if (method === 'GET' && !parts[2]) {
+      const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
+      const rows = await q(db.from('ai_interactions').select('user_id, feature, input_tokens, output_tokens').gte('created_at', monthStart.toISOString()).limit(100000)) as Row[];
+      const ri = settingsRow?.input_usd_per_mtok, ro = settingsRow?.output_usd_per_mtok;
+      const envI = Number(process.env['DJELI_USD_PER_MTOK_INPUT']), envO = Number(process.env['DJELI_USD_PER_MTOK_OUTPUT']);
+      const rates = ri !== null && ri !== undefined && ro !== null && ro !== undefined ? { inputPerMillion: Number(ri), outputPerMillion: Number(ro) }
+        : process.env['DJELI_USD_PER_MTOK_INPUT'] && process.env['DJELI_USD_PER_MTOK_OUTPUT'] && Number.isFinite(envI) && Number.isFinite(envO) ? { inputPerMillion: envI, outputPerMillion: envO } : null;
+      const featureCaps = (settingsRow?.feature_caps && typeof settingsRow.feature_caps === 'object' ? settingsRow.feature_caps : {}) as Record<string, number>;
+      const report = C.aiCostReport(rows as never, { rates, userCapUsd: settingsRow?.user_cap_usd === null || settingsRow?.user_cap_usd === undefined ? null : Number(settingsRow.user_cap_usd), featureCaps });
+      const top = report.byUser.slice(0, 50);
+      const ids = top.map(l => l.key);
+      const people = ids.length ? await q(db.from('profiles').select('id, name, email').in('id', ids)) as Row[] : [];
+      const who = new Map(people.map(p => [p.id, p.name || p.email || '—']));
+      return { month: monthStart.toISOString().slice(0, 7), truncated: rows.length >= 100000, rates, userCapUsd: settingsRow?.user_cap_usd ?? null, featureCaps, updatedAt: settingsRow?.updated_at ?? null, ...report, byUser: top.map(l => ({ ...l, name: who.get(l.key) ?? '—' })), users: report.byUser.length };
+    }
+    if (method === 'POST' && parts[2] === 'settings' && !parts[3]) {
+      const o = object(body);
+      const input = C.parseUsd(o.inputPerMillion, 1000), output = C.parseUsd(o.outputPerMillion, 1000), userCap = C.parseUsd(o.userCapUsd);
+      if (input === undefined || output === undefined || userCap === undefined) fail(400, 'INVALID_INPUT', 'Montant invalide.');
+      const caps: Record<string, number> = {};
+      if (o.featureCaps !== undefined) {
+        if (!o.featureCaps || typeof o.featureCaps !== 'object' || Array.isArray(o.featureCaps)) fail(400, 'INVALID_INPUT', 'Plafonds invalides.');
+        for (const [k, v] of Object.entries(o.featureCaps as Record<string, unknown>)) {
+          if (!/^[a-z0-9_]{1,40}$/.test(k)) fail(400, 'INVALID_INPUT', 'Fonctionnalité invalide.');
+          const n = C.parseUsd(v); if (n === undefined) fail(400, 'INVALID_INPUT', 'Plafond invalide.');
+          if (n !== null && n > 0) caps[k] = n;
+        }
+      }
+      await q(db.from('ai_cost_settings').upsert({ id: 'main', input_usd_per_mtok: input, output_usd_per_mtok: output, user_cap_usd: userCap, feature_caps: o.featureCaps !== undefined ? caps : (settingsRow?.feature_caps ?? {}), updated_by: actor.id, updated_at: now() }, { onConflict: 'id' }));
+      return { ok: true };
+    }
+    fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+  }
   if (parts[1] === 'vat-rates') {
     // TVA des honoraires par pays : lue et réglée seulement par un administrateur global ; appliquée par la base au paiement.
     if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');

@@ -317,6 +317,37 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_cost_settings: {
+        Row: {
+          feature_caps: NonNullable<Json>
+          id: string
+          input_usd_per_mtok: number | null
+          output_usd_per_mtok: number | null
+          updated_at: string
+          updated_by: string | null
+          user_cap_usd: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          feature_caps?: NonNullable<Json>
+          id?: string
+          input_usd_per_mtok?: number | null
+          output_usd_per_mtok?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          user_cap_usd?: number | null
+        }
+        Update: {
+          feature_caps?: NonNullable<Json>
+          id?: string
+          input_usd_per_mtok?: number | null
+          output_usd_per_mtok?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          user_cap_usd?: number | null
+        }
+        Relationships: []
+      }
       ai_entitlement_ledger: {
         Row: {
           business_id: string | null

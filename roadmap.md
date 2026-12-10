@@ -45,3 +45,4 @@
 - [x] TVA réglable par pays (back-office → Intégrations) appliquée au montant payé, plafond et affichages ; commissions hors TVA. Non publié.
 
 - [ ] Continuer les améliorations et corrections (demande du 10 déc.)
+- [ ] Revoir un à un les documents de corrections transmis (environ 69 pièces jointes) pour repérer ce qui manque encore
