@@ -1037,6 +1037,13 @@
       "when": 1796655225445,
       "tag": "0147_self_census_demographic_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1796902003872,
+      "tag": "0148_vat_rates_by_country",
+      "breakpoints": true
     }
   ]
 }

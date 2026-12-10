@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { AdminApiRequests, AdminETribCom } from './AdminETribCom';
 import { AdminTaxProfiles } from './v52/TaxProfileCard';
 import { AdminSwitches } from './AdminSwitches';
+import { AdminVatRates } from './AdminVatRates';
 import { AdminSubscriptions } from './AdminSubscriptions';
 import { OUTBOUND } from './outbound';
 import { CountrySearchSelect } from './CountrySearchSelect';
@@ -126,6 +127,7 @@ export function AdminIntegrations() {
     <AdminApiRequests />
     <AdminETribCom />
     <AdminSubscriptions />
+    <AdminVatRates />
     <AdminSwitches />
     <AdminTaxProfiles />
   </>;

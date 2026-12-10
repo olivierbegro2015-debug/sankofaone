@@ -74,6 +74,11 @@ export async function startSankofaPayment(user: SupabaseClient<any>, userId: str
     }
     if (error) { console.error('payment insert', error.message); return { ok: false as const, message: /business not owned/.test(error.message) ? 'Seul le dirigeant de cette entreprise peut souscrire pour elle.' : 'Paiement impossible pour le moment.' }; }
     const amount = Number((reserved as { amount?: number } | null)?.amount);
+    // TVA du pays (réglée au back-office, 0 % par défaut) : le plafond suit le taux appliqué par la base.
+    const vatBp = Number((reserved as { vatRateBp?: number } | null)?.vatRateBp ?? 0);
+    const { MAX_VAT_BP, withVat } = await import('./vat');
+    if (!Number.isInteger(vatBp) || vatBp < 0 || vatBp > MAX_VAT_BP) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
+    cap = withVat(data.product === 'UPGRADE' ? upgradeAmount : cap, vatBp);
     if (!Number.isSafeInteger(amount) || amount <= 0 || amount > cap) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
     return openCheckout(adminDb as never, ready, { transactionId, amount, label: data.product === 'FORMALISATION' ? `Honoraires de création Sankofa (${cap.toLocaleString('fr-FR')} FCFA, hors frais officiels)` : item.label, base, hash: '' });
   }

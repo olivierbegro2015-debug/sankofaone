@@ -12,7 +12,8 @@ import { countryPack } from './countries';
 import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, chargeNotice, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
 import { trackUx } from './funnelTrack';
-import { SANKOFA_VAT_RATE } from './simulator';
+import { useVatRate } from './useVatRate';
+import { vatPercentLabel } from './vat';
 import './uxLotFTerms';
 
 /** Same offers in all 54 countries; only the contract feature follows the country's law (never Ivorian law elsewhere). */
@@ -50,6 +51,7 @@ export function Subscriptions({ country = 'CI', businessId }: { country?: string
 }
 
 function BusinessSubscriptions({ country, businessId }: { country: string; businessId: string }) {
+  const vatBp = useVatRate(country);
   const pay = useServerFn(startPayment);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
@@ -133,7 +135,7 @@ function BusinessSubscriptions({ country, businessId }: { country: string; busin
       {active && !state.stopped && <button type="button" className="c5-btn secondary small" disabled={!!busy} onClick={() => void act('stop')}>{L('Arrêter le renouvellement')}</button>}
       {state.stopped && <button type="button" className="c5-btn small" disabled={!!busy} onClick={() => void act('restart')}>{L('Reprendre le renouvellement')}</button>}
     </div>}
-    <p className="one-plans-note">{L('Ton abonnement s’ouvre dès que tu as payé.')} {L('TVA')} : {SANKOFA_VAT_RATE * 100} %.{local ? ` ${L('Prix affichés dans ta monnaie')}.` : ''}</p>
+    <p className="one-plans-note">{L('Ton abonnement s’ouvre dès que tu as payé.')} {L('TVA')} : {vatPercentLabel(vatBp)}{vatBp > 0 ? ` (${L('ajoutée au prix affiché')})` : ''}.{local ? ` ${L('Prix affichés dans ta monnaie')}.` : ''}</p>
     <div className="one-plans-grid">{PLANS.map(p => <article key={p.id} className={active === p.id ? 'on' : ''}>
       <header><strong>{p.name}</strong><span>{local ? localTariff(country, p.amount, currentAppLang(), rates) : `${(p.amount).toLocaleString(appLocale())} FCFA`}<small> {L("/ mois")}</small></span></header>
       <em>{p.spaces}</em><p>{p.audience}</p>

@@ -236,6 +236,25 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
       fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     } catch (e) { if (e instanceof m.RuleError) fail(e.status, e.code, e.message); throw e; }
   }
+  if (parts[1] === 'vat-rates') {
+    // TVA des honoraires par pays : lue et réglée seulement par un administrateur global ; appliquée par la base au paiement.
+    if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
+    if (method === 'GET' && !parts[2]) {
+      const rows = await q(db.from('vat_rates').select('country, rate_bp, updated_at')) as Row[];
+      return { rates: rows.map(r => ({ country: r.country, rateBp: r.rate_bp, updatedAt: r.updated_at })) };
+    }
+    if (method === 'POST' && parts[2] && !parts[3]) {
+      const country = parts[2].toUpperCase();
+      const { COUNTRIES } = await import('./countries');
+      if (!COUNTRIES.some(c => c.code === country)) fail(404, 'NOT_FOUND', 'Pays inconnu.');
+      const o = object(body);
+      const { MAX_VAT_BP } = await import('./vat');
+      if (typeof o.rateBp !== 'number' || !Number.isInteger(o.rateBp) || o.rateBp < 0 || o.rateBp > MAX_VAT_BP) fail(400, 'INVALID_INPUT', 'Taux de TVA invalide (0 à 50 %).');
+      await q(db.from('vat_rates').upsert({ country, rate_bp: o.rateBp, updated_by: actor.id, updated_at: now() }, { onConflict: 'country' }));
+      return { country, rateBp: o.rateBp };
+    }
+    fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+  }
   if (parts[1] === 'switches') {
     // Lot A : interrupteurs serveur des nouveautés, réservés aux administrateurs globaux ; chaque changement est journalisé.
     if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
