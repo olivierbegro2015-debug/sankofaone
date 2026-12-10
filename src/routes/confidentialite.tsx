@@ -3,6 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { LegalPage } from '@/one/LegalPage';
 import { COMPANY } from '@/one/legal';
 import { DATA_REGISTER, PROCESSORS, PRIVACY_UPDATED } from '@/one/privacy';
+import '@/one/legalPagesTerms';
 
 export const Route = createFileRoute('/confidentialite')({
   head: () => ({ meta: [

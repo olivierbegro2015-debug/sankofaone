@@ -37,7 +37,7 @@ export function translateWith(d: Dict, text: string, lang?: UiLang): string | nu
   const core = norm(text);
   if (core.length < 2 || !/\p{L}/u.test(core)) return null;
   const hit = d.exact.get(core);
-  let out: string | null = hit ?? null;
+  let out: string | null = hit ?? (lang ? curatedText(lang, core) : null);
   if (out === null) {
     for (const p of d.pats) {
       if (!core.startsWith(p.head) || !core.endsWith(p.tail)) continue;

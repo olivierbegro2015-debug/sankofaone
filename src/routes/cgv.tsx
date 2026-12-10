@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { LegalPage } from '@/one/LegalPage';
 import { COMPANY } from '@/one/legal';
+import '@/one/legalPagesTerms';
 
 export const Route = createFileRoute('/cgv')({
   head: () => ({ meta: [
