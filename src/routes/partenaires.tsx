@@ -1,3 +1,4 @@
+import '@/one/legalPagesTerms';
 import '@/one/v5/homeSectionsTerms';
 import { useLangRefresh } from '@/one/useUiLang';
 import { createFileRoute } from '@tanstack/react-router';
@@ -29,7 +30,7 @@ export const Route = createFileRoute('/partenaires')({
 
 const PROFILES = [
   { key: 'notaire', icon: FileSignature, role: 'Actes authentiques', text: 'Statuts notariés, déclarations de souscription et de versement, cessions de parts : reçois des dossiers déjà préparés.' },
-  { key: 'avocat', icon: Scale, role: 'Conseil et contentieux', text: 'Forme juridique, pactes d’associés, contrats OHADA : propose tes services aux entrepreneurs suivis.' },
+  { key: 'avocat', icon: Scale, role: 'Conseil et contentieux', text: 'Forme juridique, pactes d’associés, contrats commerciaux : propose tes services aux entrepreneurs suivis.' },
   { key: 'conseiller_juridique', icon: Briefcase, role: 'Formalités et conformité', text: 'Créations et modifications d’entreprises avec les modèles et contrôles SANKOFA ONE.' },
   { key: 'cabinet_juridique_fiscal_comptable', icon: Briefcase, role: 'Droit, fiscalité et comptabilité', text: 'Création d’entreprise, conseil juridique et fiscal, tenue comptable : accompagne tes clients de la création à la gestion avec SANKOFA ONE.' },
   { key: 'commissaire_justice', icon: Gavel, role: 'Constats et significations', text: 'Constats, significations et recouvrement à partir de pièces centralisées et horodatées.' },
@@ -68,7 +69,7 @@ const SHORT: Partial<Record<string, string>> = { fenacci: 'FENACCI', ucci: 'UCCI
 
 const BENEFITS = [
   'Des dossiers clients préparés et vérifiés avant de t’arriver',
-  'Les modèles OHADA et les pièces centralisés dans un espace sécurisé',
+  'Les modèles d’actes et les pièces centralisés dans un espace sécurisé',
   'Un suivi en temps réel de chaque étape, avec traces horodatées',
   'Une visibilité auprès des entrepreneurs de 54 pays africains',
 ];

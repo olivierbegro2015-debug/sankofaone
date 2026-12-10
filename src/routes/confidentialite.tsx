@@ -4,6 +4,8 @@ import { LegalPage } from '@/one/LegalPage';
 import { COMPANY } from '@/one/legal';
 import { DATA_REGISTER, PROCESSORS, PRIVACY_UPDATED } from '@/one/privacy';
 import '@/one/legalPagesTerms';
+import { usePublicCountry } from '@/one/v5/PublicShell';
+import { OHADA_STATES } from '@/one/legalStructures';
 
 export const Route = createFileRoute('/confidentialite')({
   head: () => ({ meta: [
@@ -17,6 +19,7 @@ export const Route = createFileRoute('/confidentialite')({
 });
 
 function Privacy() {
+  const ohada = OHADA_STATES.includes(usePublicCountry());
   return <LegalPage title="Politique de confidentialité" updated={PRIVACY_UPDATED}>
     <h2>1. Qui est responsable</h2>
     <p>{COMPANY.name}, {COMPANY.form} au capital de {COMPANY.capital}, RCCM {COMPANY.rccm}, siège : {COMPANY.seat}. Contact données personnelles : <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a> · {COMPANY.phone}.</p>
@@ -26,7 +29,7 @@ function Privacy() {
 
     <h2>3. Données gardées, pourquoi et combien de temps</h2>
     <div className="pg-table-wrap"><table className="c5-usage"><thead><tr><th>Données</th><th>Pourquoi</th><th>Base</th><th>Durée</th></tr></thead><tbody>
-      {DATA_REGISTER.map(r => <tr key={r.data}><td>{r.data}</td><td>{r.purpose}</td><td>{r.basis}</td><td>{r.retention}</td></tr>)}
+      {DATA_REGISTER.map(r0 => { const r = ohada ? r0 : { ...r0, retention: r0.retention.replace(/ \(OHADA, AUDCIF art\. 24\)/, '') }; return <tr key={r.data}><td>{r.data}</td><td>{r.purpose}</td><td>{r.basis}</td><td>{r.retention}</td></tr>; })}
     </tbody></table></div>
     <p>SANKOFA ONE ne vend pas tes données et ne s’en sert pas pour de la publicité ciblée.</p>
 
@@ -50,7 +53,7 @@ function Privacy() {
     <p>Tu peux à tout moment accéder à tes données, les corriger, les télécharger, retirer un consentement, t’opposer à un usage facultatif ou supprimer ton compte. Depuis ton espace : <b>Paramètres → Mes données</b>. Tu peux aussi écrire à <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a> et préciser ta demande. En cas de désaccord, tu peux saisir l’ARTCI ou l’autorité de protection des données de ton pays.</p>
 
     <h2>9. Suppression du compte</h2>
-    <p>Ton compte, tes accès, tes numéros de sécurité et tes choix sont effacés. Les dossiers d’entreprise, documents signés, journaux d’actions et paiements restent archivés le temps imposé par la loi, notamment 10 ans pour les pièces comptables (Acte uniforme OHADA relatif au droit comptable, art. 24), sans accès possible depuis ton compte.</p>
+    <p>{ohada ? 'Ton compte, tes accès, tes numéros de sécurité et tes choix sont effacés. Les dossiers d’entreprise, documents signés, journaux d’actions et paiements restent archivés le temps imposé par la loi, notamment 10 ans pour les pièces comptables (Acte uniforme OHADA relatif au droit comptable, art. 24), sans accès possible depuis ton compte.' : 'Ton compte, tes accès, tes numéros de sécurité et tes choix sont effacés. Les dossiers d’entreprise, documents signés, journaux d’actions et paiements restent archivés le temps imposé par la loi, notamment 10 ans pour les pièces comptables, sans accès possible depuis ton compte.'}</p>
 
     <h2>10. Modifications</h2>
     <p>Toute modification importante de cette politique est annoncée dans l’application. Voir aussi les <Link to="/mentions-legales">mentions légales</Link> et les <Link to="/cgu">conditions générales d’utilisation</Link>.</p>

@@ -29,4 +29,21 @@ addTranslations({
     "Legal obligation (proving your choice)", "Obrigação legal (provar a tua escolha)", "Obligación legal (demostrar tu elección)", "التزام قانوني (إثبات اختيارك)"],
   "12 mois si tu acceptes, 6 mois si tu refuses": [
     "12 months if you accept, 6 months if you refuse", "12 meses se aceitares, 6 meses se recusares", "12 meses si aceptas, 6 meses si rechazas", "12 شهرًا إذا قبلت، و6 أشهر إذا رفضت"],
+  "Les présentes conditions sont soumises au droit ivoirien. À défaut d’accord amiable, les juridictions compétentes de Côte d’Ivoire seront saisies.": [
+    "These terms are governed by Ivorian law. Failing an amicable agreement, the competent courts of Côte d’Ivoire will hear the matter.",
+    "Os presentes termos regem-se pela lei marfinense. Na falta de acordo amigável, serão competentes os tribunais da Côte d’Ivoire.",
+    "Las presentes condiciones se rigen por el derecho marfileño. A falta de acuerdo amistoso, serán competentes los tribunales de Côte d’Ivoire.",
+    "تخضع هذه الشروط للقانون الإيفواري. وفي حالة تعذر التوصل إلى اتفاق ودي، يتم اللجوء إلى المحاكم المختصة في Côte d’Ivoire."],
+  "Ton compte, tes accès, tes numéros de sécurité et tes choix sont effacés. Les dossiers d’entreprise, documents signés, journaux d’actions et paiements restent archivés le temps imposé par la loi, notamment 10 ans pour les pièces comptables, sans accès possible depuis ton compte.": [
+    "Your account, access, security numbers and choices are erased. Business files, signed documents, audit logs and payments remain archived for the period required by law, including 10 years for accounting records, with no access from your account.",
+    "A tua conta, os teus acessos, números de segurança e escolhas são apagados. Os processos da empresa, documentos assinados, registos de ações e pagamentos ficam arquivados durante o prazo imposto por lei, nomeadamente 10 anos para os documentos contabilísticos, sem acesso possível a partir da tua conta.",
+    "Tu cuenta, tus accesos, tus números de seguridad y tus elecciones se borran. Los expedientes de empresa, documentos firmados, registros de acciones y pagos quedan archivados el tiempo que exige la ley, en particular 10 años para los documentos contables, sin acceso posible desde tu cuenta.",
+    "يتم حذف حسابك وصلاحيات وصولك وأرقام الأمان واختياراتك. وتظل ملفات الشركة والمستندات الموقعة وسجلات الإجراءات والمدفوعات مؤرشفة طوال المدة التي يفرضها القانون، لا سيما 10 سنوات للمستندات المحاسبية، دون إمكانية الوصول إليها من حسابك."],
+  "10 ans pour les pièces comptables ; documents signés conservés intacts": [
+    "10 years for accounting records; signed documents kept intact", "10 anos para os documentos contabilísticos; documentos assinados conservados intactos", "10 años para los documentos contables; documentos firmados conservados intactos", "10 سنوات للمستندات المحاسبية؛ وتُحفظ المستندات الموقعة بحالتها الأصلية"],
+  "10 ans": ["10 years", "10 anos", "10 años", "10 سنوات"],
+  "Les modèles d’actes et les pièces centralisés dans un espace sécurisé": [
+    "Deed templates and documents centralized in a secure space", "Modelos de atos e documentos centralizados num espaço seguro", "Modelos de actos y documentos centralizados en un espacio seguro", "نماذج العقود والمستندات مجمعة في مساحة آمنة"],
+  "Forme juridique, pactes d’associés, contrats commerciaux : propose tes services aux entrepreneurs suivis.": [
+    "Legal form, shareholder agreements, commercial contracts: offer your services to the entrepreneurs we support.", "Forma jurídica, pactos de sócios, contratos comerciais: propõe os teus serviços aos empreendedores acompanhados.", "Forma jurídica, pactos de socios, contratos comerciales: ofrece tus servicios a los emprendedores acompañados.", "الشكل القانوني، اتفاقيات الشركاء، العقود التجارية: اعرض خدماتك على رواد الأعمال المتابَعين."],
 });

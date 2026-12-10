@@ -43,3 +43,5 @@
 - [x] Anomalies : petits groupes sexe/âge masqués ; double envoi site/WhatsApp du recensement sans erreur. Documentation d’exploitation : docs/exploitation.md. Restent : TVA paramétrable (décision d’Olivier), découpage du gros écran client (gros chantier, accord d’Olivier).
 - [~] Découpage écran client : 4 panneaux (coach, états financiers, livre d'activité, trajectoire financement) chargés à la demande ; reste test navigateur de tous les espaces.
 - [x] TVA réglable par pays (back-office → Intégrations) appliquée au montant payé, plafond et affichages ; commissions hors TVA. Non publié.
+
+- [ ] Continuer les améliorations et corrections (demande du 10 déc.)
