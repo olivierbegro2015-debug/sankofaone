@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { canonicalPath, canonicalUrl, organizationJsonLd } from '@/lib/seo';
 
 describe('canonical addresses for Google', () => {
-  it('uses the primary domain www.sankofaone.com', () => {
-    expect(canonicalUrl('/simulateur')).toBe('https://www.sankofaone.com/simulateur');
+  it('uses the primary domain sankofaone.com', () => {
+    expect(canonicalUrl('/simulateur')).toBe('https://sankofaone.com/simulateur');
   });
   it('merges upper- and lower-case country pages into one lowercase address', () => {
     expect(canonicalPath('/pays/ET')).toBe('/pays/et');

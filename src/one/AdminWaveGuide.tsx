@@ -5,7 +5,7 @@ import { L } from './appI18n';
 import { Button } from '@/components/ui/button';
 import { waveSetupStatus } from './supervision.functions';
 
-const WEBHOOK_URL = 'https://www.sankofaone.com/api/public/wave-webhook';
+const WEBHOOK_URL = 'https://sankofaone.com/api/public/wave-webhook';
 
 export function AdminWaveGuide() {
   const [st, setSt] = useState<{ apiKey: boolean; webhookSecret: boolean } | null>(null);

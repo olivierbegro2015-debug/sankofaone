@@ -7,7 +7,7 @@ beforeAll(() => { process.env['TRACKING_SECRET'] = 'test-secret-for-verification
 
 describe('signed document verification QR', () => {
   it('points to the primary public address', async () => {
-    expect(await verificationUrl('d', ID)).toMatch(/^https:\/\/www\.sankofaone\.com\/verifier\/d\.3f2b1c4d-/);
+    expect(await verificationUrl('d', ID)).toMatch(/^https:\/\/sankofaone\.com\/verifier\/d\.3f2b1c4d-/);
   });
   it('accepts its own token and rejects a forged or switched one', async () => {
     const t = await verificationToken('d', ID);

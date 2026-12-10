@@ -51,4 +51,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://www.sankofaone.com/sitemap.xml
+Sitemap: https://sankofaone.com/sitemap.xml

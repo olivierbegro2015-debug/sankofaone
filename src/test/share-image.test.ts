@@ -5,8 +5,8 @@ import { PLATFORM_COUNTRY_CODES } from '@/lib/homeRedirect';
 
 describe('Image d’aperçu des pages pays', () => {
   it('pointe vers la photo du pays sur l’adresse principale', () => {
-    expect(shareImageUrl('NG')).toBe('https://www.sankofaone.com/og/ng.jpg');
-    expect(shareImageUrl('ci')).toBe('https://www.sankofaone.com/og/ci.jpg');
+    expect(shareImageUrl('NG')).toBe('https://sankofaone.com/og/ng.jpg');
+    expect(shareImageUrl('ci')).toBe('https://sankofaone.com/og/ci.jpg');
   });
   it('existe pour chaque pays de la plateforme', () => {
     for (const code of PLATFORM_COUNTRY_CODES) {
