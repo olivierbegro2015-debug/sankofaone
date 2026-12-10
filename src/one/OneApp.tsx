@@ -34,7 +34,7 @@ const Marketplace = lazyNamed(MODULE_LOADERS.marketplace, 'Marketplace');
 const BusinessShop = lazyNamed(MODULE_LOADERS.marketplace, 'BusinessShop');
 const RecordDialog = lazyNamed(MODULE_LOADERS.recordDialog, 'RecordDialog');
 const RecordsView = lazyNamed(MODULE_LOADERS.records, 'RecordsView');
-import { ActivityBookPanel } from './ActivityBookPanel';
+const ActivityBookPanel = lazyNamed(() => import('./ActivityBookPanel'), 'ActivityBookPanel');
 import { bookOffered } from './activityBook';
 const LedgerView = lazyNamed(MODULE_LOADERS.ledger, 'LedgerView');
 const DocumentsView = lazyNamed(MODULE_LOADERS.documents, 'DocumentsView');
@@ -88,9 +88,9 @@ import { aiLabel } from './djeliPersona';
 import { ActivityStatusBadge, LifeStageNotice, TrustPassport } from './HomeGuidance';
 import { GuidedTour } from './GuidedTour';
 import { AutopilotPanel } from './Autopilot';
-import { CoachPanel } from './Coach365';
+const CoachPanel = lazyNamed(() => import('./Coach365'), 'CoachPanel');
 import type { Task } from './autopilot';
-import { FinanceTrajectory } from './Trajectoire';
+const FinanceTrajectory = lazyNamed(() => import('./Trajectoire'), 'FinanceTrajectory');
 import { autoActsCountry } from './nationalLaw';
 import { AdaptiveSpaces } from './v53/experience/AdaptHint';
 import { isRegistrationClaim } from './existingRegistration';
@@ -98,7 +98,7 @@ import { DossierCards } from './v5/DossierCards';
 import { authSecurityStatus } from './authOtp.functions';
 import { useVisitorPrefs } from './visitorPrefs';
 import { sendCampaignAttribution } from './campaignAttribution';
-import { FinancialStatementsPanel } from './FinancialStatementsPanel';
+const FinancialStatementsPanel = lazyNamed(() => import('./FinancialStatementsPanel'), 'FinancialStatementsPanel');
 
 const spaces = [
   { id: 'create' as const, title: 'Créer', subtitle: 'Donne vie à ton projet', description: 'De ton idée à ton dossier de création, avance étape par étape.', icon: CirclePlus, color: 'orange', tag: 'Formalisation', kind: 'formalizations' as const },
@@ -363,7 +363,7 @@ export default function OneApp() {
             {business.lifeStage === 'CLOSED' ? <div className="c5-guidance-row"><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div> : <div className="c5-guidance-row"><AutopilotPanel businessId={business.id} country={business.country} records={records} documents={current.documents} onOpen={openTask} onSettings={() => go('settings')} /><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div>}
             {plan === null && business.lifeStage !== 'CLOSED' && <SubscriptionOffer onOpen={() => go('settings')} />}
             {plan === undefined && planFailed && <p className="one-r-error" role="alert">{L('Ton abonnement n’a pas pu être vérifié. Tes droits ne sont pas perdus.')} <button type="button" className="c5-btn secondary small" onClick={() => setPlanTry(n => n + 1)}>{L('Réessayer')}</button></p>}
-            <CoachPanel business={business} records={records} documents={current.documents} journal={current.journal ?? []} onOpen={(s, tool) => { go(s); if (tool) setTimeout(() => openTool(tool), 0); }} />
+            <Suspense fallback={null}><CoachPanel business={business} records={records} documents={current.documents} journal={current.journal ?? []} onOpen={(s, tool) => { go(s); if (tool) setTimeout(() => openTool(tool), 0); }} /></Suspense>
             <AdaptiveSpaces userId={session.user.id} business={business} formalization={formalization} onResume={() => go('create')} onSettings={() => go('settings')}>{order => <SpaceTiles order={order} onCreate={() => go('create')} onManage={() => go('manage')} onSecure={() => go('secure')} onGrow={() => go('grow')} badges={{ manage: lockBadge('manage'), secure: lockBadge('secure'), grow: lockBadge('grow') }} />}</AdaptiveSpaces>
             <div className="c5-actions"><button type="button" className="c5-btn secondary" onClick={() => go('djeli')}><Sparkles size={17} aria-hidden /> {L('Parler à')} {djeliName}</button></div>
           </> : business.initialIntent === 'ALREADY_REGISTERED' && !formalization ? <>
@@ -413,13 +413,13 @@ export default function OneApp() {
         {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && <BusinessAnalysisCard workspace={current} />}
         {space === 'manage' && formed && <details className="c5-advanced" id="c5-more"><summary>{L('Autres services')}</summary>
         {/* États financiers : à l'acte, sans abonnement, pour une entreprise immatriculée. */}
-        {space === 'manage' && formed && <FinancialStatementsPanel key={'ef'+activeId} businessId={business.id} country={business.country} isOwner={business.role === 'OWNER'} />}
-        {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && bookOffered(business.country) && <ActivityBookPanel key={'ab'+activeId} businessId={business.id} country={business.country} isOwner={business.role === 'OWNER'} />}
+        {space === 'manage' && formed && <Suspense fallback={null}><FinancialStatementsPanel key={'ef'+activeId} businessId={business.id} country={business.country} isOwner={business.role === 'OWNER'} /></Suspense>}
+        {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && bookOffered(business.country) && <Suspense fallback={null}><ActivityBookPanel key={'ab'+activeId} businessId={business.id} country={business.country} isOwner={business.role === 'OWNER'} /></Suspense>}
         {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && <TravelRequests key={'tr'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} />}
         </details>}
         {formed && moduleAllowed(plan ?? null, space) && <details className="c5-advanced" id="c5-advanced" open={advanced} onToggle={e => setAdvanced((e.currentTarget as HTMLDetailsElement).open)}><summary>{L('Détail et outils avancés')}</summary>
           <SlideRow><div className="one-tabs" role="tablist" aria-label={L("Rubriques")}>{tabsForSpace(space).map(t0 => ({ ...t0, label: L(t0.label) })).map(t => <button key={t.kind} role="tab" aria-selected={!ledgerOpen && kindForSpace(space, kind) === t.kind} className={!ledgerOpen && kindForSpace(space, kind) === t.kind ? 'active' : ''} onClick={() => { setKind(t.kind); setLedgerOpen(false); }}>{t.label}<span>{records.filter(r => r.kind === t.kind).length}</span></button>)}{space === 'manage' && <button role="tab" aria-selected={ledgerOpen} className={ledgerOpen ? 'active' : ''} onClick={() => setLedgerOpen(true)}>{L('Comptabilité')}<span>{current.journal?.length || 0}</span></button>}</div></SlideRow>
-          {space === 'grow' && kindForSpace(space, kind) === 'financing' && <FinanceTrajectory workspace={current} userId={session.user.id} onOpen={t => t === 'create' ? go('create') : t === 'documents' ? go('documents') : t === 'invoices' ? go('manage', 'invoices') : t === 'obligations' ? go('manage', 'obligations') : go('manage')} />}
+          {space === 'grow' && kindForSpace(space, kind) === 'financing' && <Suspense fallback={null}><FinanceTrajectory workspace={current} userId={session.user.id} onOpen={t => t === 'create' ? go('create') : t === 'documents' ? go('documents') : t === 'invoices' ? go('manage', 'invoices') : t === 'obligations' ? go('manage', 'obligations') : go('manage')} /></Suspense>}
           {space === 'grow' && kindForSpace(space, kind) === 'financing' && <div id="fp-panel"><FundingPackPanel business={business} userId={session.user.id} onGenerated={() => void refresh()} /></div>}
           {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <><TaxProfileCard business={current.business} documents={current.documents} /><FiscalCalendar workspace={current} /></>}
           {(space === 'manage' || space === 'secure') && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <LegalWatchPanel business={current.business} />}

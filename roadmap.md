@@ -41,3 +41,5 @@
 
 - [x] Google / nginx : adresse annoncée à Google (canonique, plan du site, partages) alignée sur sankofaone.com ; domaine et adresses vérifiés corrects. Reste : publication (accord d’Olivier) puis demande de réindexation dans Search Console (propriété sankofaone.com à ajouter).
 - [x] Anomalies : petits groupes sexe/âge masqués ; double envoi site/WhatsApp du recensement sans erreur. Documentation d’exploitation : docs/exploitation.md. Restent : TVA paramétrable (décision d’Olivier), découpage du gros écran client (gros chantier, accord d’Olivier).
+- [~] Découpage écran client : 4 panneaux (coach, états financiers, livre d'activité, trajectoire financement) chargés à la demande ; reste test navigateur de tous les espaces.
+- [ ] TVA des honoraires réglable par pays au back-office (défaut 0 %).
