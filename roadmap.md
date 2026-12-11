@@ -59,3 +59,4 @@
 - [x] Guide Word : 5 langues, 76 pages, 61 services avec liens, étapes, vérifications et dépannage, 10 annexes ; 380 pages inspectées, 5 fichiers validés et téléchargements testés à 360/1280.
 - [x] Installation immédiate demandée à 20:09 UTC : tutoriels et corrections dans l’aperçu, dix changements d’espace par clic vérifiés sans écriture métier ; publication seulement sur accord explicite.
 - [x] Word fusionné demandé à 20:10 UTC : les 61 services et dix fiches pratiques sont dans un seul document de 76 pages par langue, sans guide distinct par service.
+- [ ] E-mails notifications/formulaires : sankofaone.com actif dans l’espace de travail mais non affecté à ce projet ; attend le choix du domaine dans la fenêtre de configuration, puis vérification des envois existants et tests sans messages réels non autorisés.
