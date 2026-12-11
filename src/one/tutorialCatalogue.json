@@ -1,0 +1,1465 @@
+{
+  "groups": [
+    {
+      "id": "simulator",
+      "labels": [
+        "Découvrir",
+        "Discover",
+        "Descobrir",
+        "Descubrir",
+        "اكتشاف"
+      ]
+    },
+    {
+      "id": "formalization",
+      "labels": [
+        "Créer",
+        "Create",
+        "Criar",
+        "Crear",
+        "إنشاء"
+      ]
+    },
+    {
+      "id": "business",
+      "labels": [
+        "Gérer",
+        "Manage",
+        "Gerir",
+        "Gestionar",
+        "إدارة"
+      ]
+    },
+    {
+      "id": "legal",
+      "labels": [
+        "Sécuriser",
+        "Secure",
+        "Proteger",
+        "Proteger",
+        "حماية"
+      ]
+    },
+    {
+      "id": "funding",
+      "labels": [
+        "Développer",
+        "Grow",
+        "Desenvolver",
+        "Desarrollar",
+        "تطوير"
+      ]
+    },
+    {
+      "id": "help",
+      "labels": [
+        "Compte et canaux",
+        "Account and channels",
+        "Conta e canais",
+        "Cuenta y canales",
+        "الحساب والقنوات"
+      ]
+    },
+    {
+      "id": "team",
+      "labels": [
+        "Guichets et administration",
+        "Desks and administration",
+        "Balcões e administração",
+        "Ventanillas y administración",
+        "الشبابيك والإدارة"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "diagnostic",
+      "group": "simulator",
+      "labels": [
+        "Simuler mon projet",
+        "Simulate my project",
+        "Simular o meu projeto",
+        "Simular mi proyecto",
+        "محاكاة مشروعي"
+      ],
+      "steps": [
+        "Ouvre le Simulateur et choisis le pays du projet.",
+        "Réponds aux questions sur ton activité, tes associés et tes objectifs.",
+        "Lis la proposition et les frais séparés ; commence un dossier si elle te convient."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "/simulateur",
+      "public": true,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 0,
+      "end": 16
+    },
+    {
+      "id": "compass",
+      "group": "simulator",
+      "labels": [
+        "Boussole",
+        "Compass",
+        "Bússola",
+        "Brújula",
+        "البوصلة"
+      ],
+      "steps": [
+        "Ouvre Boussole et indique où tu en es.",
+        "Choisis ton activité et le pays concerné.",
+        "Lis le parcours proposé et ouvre la démarche correspondante."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "/boussole",
+      "public": true,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 16,
+      "end": 32
+    },
+    {
+      "id": "create",
+      "group": "formalization",
+      "labels": [
+        "Je crée mon entreprise",
+        "Create my business",
+        "Criar a minha empresa",
+        "Crear mi empresa",
+        "إنشاء شركتي"
+      ],
+      "steps": [
+        "Dans Créer, choisis « Je crée mon entreprise ».",
+        "Renseigne ton identité, ton activité, le siège et les associés ; vérifie les valeurs proposées après lecture de ta pièce.",
+        "Relis les documents et confirme l’envoi pour contrôle par l’équipe."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "create",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 0,
+      "end": 16
+    },
+    {
+      "id": "registered",
+      "group": "formalization",
+      "labels": [
+        "Ajouter une entreprise créée",
+        "Add a registered business",
+        "Adicionar uma empresa registada",
+        "Añadir una empresa registrada",
+        "إضافة شركة مسجلة"
+      ],
+      "steps": [
+        "Dans Créer, choisis le parcours pour une entreprise déjà créée.",
+        "Indique les informations de l’entreprise et joins sa preuve officielle.",
+        "Demande la vérification : le statut officiel attend le contrôle de cette preuve."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "create",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 16,
+      "end": 32
+    },
+    {
+      "id": "osc",
+      "group": "formalization",
+      "labels": [
+        "Association, ONG, fondation (CI)",
+        "Association, NGO, foundation (CI)",
+        "Associação, ONG, fundação (CI)",
+        "Asociación, ONG, fundación (CI)",
+        "جمعية أو منظمة أو مؤسسة (CI)"
+      ],
+      "steps": [
+        "Ouvre le parcours Association, ONG ou fondation en Côte d’Ivoire.",
+        "Complète les quatre étapes et les informations des fondateurs.",
+        "Télécharge les projets ; la préparation ne remplace ni la décision ni le document de l’administration."
+      ],
+      "condition": "Côte d’Ivoire uniquement pour ce parcours ; les autres pays suivent leurs services nationaux.",
+      "destination": "/osc",
+      "public": true,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 32,
+      "end": 48
+    },
+    {
+      "id": "entreprenant",
+      "group": "formalization",
+      "labels": [
+        "e-Entreprenant (CI)",
+        "e-Entreprenant (CI)",
+        "e-Entreprenant (CI)",
+        "e-Entreprenant (CI)",
+        "e-Entreprenant (CI)"
+      ],
+      "steps": [
+        "Ouvre e-Entreprenant pour la Côte d’Ivoire.",
+        "Lis les conditions et ouvre le portail officiel indiqué.",
+        "Fais la déclaration sur ce portail ; SANKOFA ONE te guide mais ne crée pas de preuve."
+      ],
+      "condition": "Côte d’Ivoire uniquement pour ce parcours ; les autres pays suivent leurs services nationaux.",
+      "destination": "/entreprenant",
+      "public": true,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 48,
+      "end": 64
+    },
+    {
+      "id": "dossiers",
+      "group": "formalization",
+      "labels": [
+        "Mes dossiers",
+        "My files",
+        "Os meus processos",
+        "Mis expedientes",
+        "ملفاتي"
+      ],
+      "steps": [
+        "Ouvre Mes dossiers et sélectionne ton dossier.",
+        "Lis l’étape actuelle et la prochaine action ; corrige les pièces signalées.",
+        "Suis le contrôle, le dépôt enregistré puis la preuve officielle vérifiée."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "create",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 64,
+      "end": 80
+    },
+    {
+      "id": "registration",
+      "group": "formalization",
+      "labels": [
+        "Faire vérifier mon immatriculation",
+        "Request registration review",
+        "Verificar o registo",
+        "Verificar mi registro",
+        "التحقق من التسجيل"
+      ],
+      "steps": [
+        "Sélectionne l’entreprise et ouvre la vérification d’immatriculation.",
+        "Joins le document officiel et sa référence exacte.",
+        "Attends le contrôle de l’équipe ; aucun brouillon ne prouve l’immatriculation."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "create",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 80,
+      "end": 96
+    },
+    {
+      "id": "transition",
+      "group": "formalization",
+      "labels": [
+        "De l’informel au formel (CI)",
+        "From informal to formal (CI)",
+        "Do informal ao formal (CI)",
+        "De lo informal a lo formal (CI)",
+        "من غير الرسمي إلى الرسمي (CI)"
+      ],
+      "steps": [
+        "Ouvre De l’informel au formel pour la Côte d’Ivoire.",
+        "Avance dans les neuf étapes et complète le diagnostic.",
+        "À l’étape 4, choisis création ou e-Entreprenant ; reviens ensuite pour suivre ton accompagnement."
+      ],
+      "condition": "Côte d’Ivoire uniquement pour ce parcours ; les autres pays suivent leurs services nationaux.",
+      "destination": "/transition",
+      "public": true,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 96,
+      "end": 112
+    },
+    {
+      "id": "pnri-followup",
+      "group": "formalization",
+      "labels": [
+        "Suivi social, crédit et formation PNRI (CI)",
+        "PNRI social, loan and training follow-up (CI)",
+        "Acompanhamento social, crédito e formação PNRI (CI)",
+        "Seguimiento social, crédito y formación PNRI (CI)",
+        "متابعة الحماية الاجتماعية والقرض والتدريب PNRI (CI)"
+      ],
+      "steps": [
+        "Ouvre Suivi PNRI en Côte d’Ivoire.",
+        "Renseigne les démarches sociales, formations et besoins de crédit.",
+        "Suis les étapes réalisées avec leurs justificatifs ; aucun droit social n’est accordé automatiquement."
+      ],
+      "condition": "Côte d’Ivoire uniquement pour ce parcours ; les autres pays suivent leurs services nationaux.",
+      "destination": "/suivi-pnri",
+      "public": true,
+      "anchor": null,
+      "ciOnly": true,
+      "start": 112,
+      "end": 128
+    },
+    {
+      "id": "census",
+      "group": "formalization",
+      "labels": [
+        "Recensement du secteur informel (CI)",
+        "Informal activity census (CI)",
+        "Recenseamento informal (CI)",
+        "Censo de actividad informal (CI)",
+        "إحصاء النشاط غير الرسمي (CI)"
+      ],
+      "steps": [
+        "Complète Mon activité puis Mes chiffres.",
+        "Choisis séparément l’orientation, les rappels, le partage au guichet et les statistiques facultatives.",
+        "Dans Je vérifie, relis et enregistre ; retrouve la fiche ou retire tes choix plus tard."
+      ],
+      "condition": "Côte d’Ivoire, compte connecté ; auto-déclaration et non immatriculation.",
+      "destination": "/transition?etape=1",
+      "public": true,
+      "ciOnly": true,
+      "start": 128,
+      "end": 144
+    },
+    {
+      "id": "invoices",
+      "group": "business",
+      "labels": [
+        "Factures et devis",
+        "Invoices and quotes",
+        "Faturas e orçamentos",
+        "Facturas y presupuestos",
+        "الفواتير وعروض الأسعار"
+      ],
+      "steps": [
+        "Dans Gérer, ouvre Factures et devis.",
+        "Renseigne le client, les lignes, les quantités et la taxe applicable.",
+        "Relis le total puis valide ; suis le paiement sans considérer un brouillon comme encaissé."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "manage",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 0,
+      "end": 16
+    },
+    {
+      "id": "treasury",
+      "group": "business",
+      "labels": [
+        "Trésorerie et indicateurs",
+        "Cash flow and indicators",
+        "Tesouraria e indicadores",
+        "Tesorería e indicadores",
+        "الخزينة والمؤشرات"
+      ],
+      "steps": [
+        "Dans Gérer, ouvre Ma trésorerie.",
+        "Vérifie les factures émises, encaissements et dépenses validées.",
+        "Compare les entrées, sorties et échéances ; les prévisions ne sont pas des recettes acquises."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "manage",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 16,
+      "end": 32
+    },
+    {
+      "id": "activity-book",
+      "group": "business",
+      "labels": [
+        "Livre privé d’activité",
+        "Private activity book",
+        "Livro privado de atividade",
+        "Libro privado de actividad",
+        "سجل النشاط الخاص"
+      ],
+      "steps": [
+        "Ouvre le Livre privé d’activité avec un abonnement payé.",
+        "Note les recettes et dépenses de ton activité.",
+        "Relis puis enregistre ; conserve les justificatifs et ne partage que ce que tu choisis."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "manage",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 32,
+      "end": 48
+    },
+    {
+      "id": "travel",
+      "group": "business",
+      "labels": [
+        "Voyages professionnels",
+        "Business travel",
+        "Viagens profissionais",
+        "Viajes profesionales",
+        "رحلات العمل"
+      ],
+      "steps": [
+        "Dans Gérer, ouvre Voyages professionnels.",
+        "Indique la destination, les dates et le besoin pour ta mission.",
+        "Demande un devis à une agence autorisée ; aucun billet n’est émis sans confirmation réelle."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "manage",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 48,
+      "end": 64
+    },
+    {
+      "id": "ledger",
+      "group": "business",
+      "labels": [
+        "Écritures comptables",
+        "Accounting entries",
+        "Lançamentos contabilísticos",
+        "Asientos contables",
+        "القيود المحاسبية"
+      ],
+      "steps": [
+        "Dans Gérer, ouvre Comptabilité ou Enregistrer une dépense.",
+        "Ajoute la date, le montant, le compte et le justificatif.",
+        "Vérifie puis soumets à la validation ; le tableau distingue les brouillons des écritures validées."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "manage",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 64,
+      "end": 80
+    },
+    {
+      "id": "tax-profile",
+      "group": "business",
+      "labels": [
+        "Régime fiscal et échéances",
+        "Tax regime and deadlines",
+        "Regime fiscal e prazos",
+        "Régimen fiscal y plazos",
+        "النظام الضريبي والمواعيد"
+      ],
+      "steps": [
+        "Dans Gérer, ouvre Régime fiscal et échéances.",
+        "Renseigne l’activité, le chiffre d’affaires et les informations demandées.",
+        "Consulte le calendrier ; le profil fiscal est contrôlé par le personnel, jamais auto-certifié."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "manage",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 80,
+      "end": 96
+    },
+    {
+      "id": "statements",
+      "group": "business",
+      "labels": [
+        "États financiers",
+        "Financial statements",
+        "Demonstrações financeiras",
+        "Estados financieros",
+        "القوائم المالية"
+      ],
+      "steps": [
+        "Ouvre États financiers pour une entreprise et un régime pris en charge.",
+        "Importe les écritures et corrige les contrôles de cohérence.",
+        "Demande la revue professionnelle ; les versions finales restent soumises à la certification prévue."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "manage",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 96,
+      "end": 112
+    },
+    {
+      "id": "fne",
+      "group": "business",
+      "labels": [
+        "Facture électronique",
+        "Electronic invoice",
+        "Fatura eletrónica",
+        "Factura electrónica",
+        "الفاتورة الإلكترونية"
+      ],
+      "steps": [
+        "Dans Gérer, ouvre Facture électronique.",
+        "Vérifie la facture et la configuration fiscale autorisée de ton entreprise.",
+        "Confirme la transmission uniquement si le service est configuré ; contrôle le résultat réel du portail."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "manage",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 112,
+      "end": 128
+    },
+    {
+      "id": "tax-portals",
+      "group": "business",
+      "labels": [
+        "e-Impôts et portails fiscaux (CI)",
+        "e-Impôts and tax portals (CI)",
+        "e-Impôts e portais fiscais (CI)",
+        "e-Impôts y portales fiscales (CI)",
+        "e-Impôts والبوابات الضريبية (CI)"
+      ],
+      "steps": [
+        "Ouvre les portails fiscaux depuis Gérer.",
+        "Choisis le portail officiel affiché pour la Côte d’Ivoire.",
+        "Connecte-toi sur ce portail ; le lien ne signifie pas une transmission ou une certification automatique."
+      ],
+      "condition": "Côte d’Ivoire uniquement pour ce parcours ; les autres pays suivent leurs services nationaux.",
+      "destination": "manage",
+      "public": true,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 128,
+      "end": 144
+    },
+    {
+      "id": "products",
+      "group": "business",
+      "labels": [
+        "Publier un produit ou service",
+        "Publish a product or service",
+        "Publicar um produto ou serviço",
+        "Publicar un producto o servicio",
+        "نشر منتج أو خدمة"
+      ],
+      "steps": [
+        "Dans Gérer, ouvre les produits ou services.",
+        "Renseigne la description, le prix et les informations publiques autorisées.",
+        "Relis puis publie si ton compte le permet ; suis séparément les commandes reçues."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "manage",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 144,
+      "end": 160
+    },
+    {
+      "id": "overview",
+      "group": "business",
+      "labels": [
+        "Consulter mes informations",
+        "View my information",
+        "Consultar informações",
+        "Consultar mis datos",
+        "عرض معلوماتي"
+      ],
+      "steps": [
+        "Ouvre Consulter mes informations dans ton compte.",
+        "Vérifie l’entreprise sélectionnée et les informations enregistrées.",
+        "Corrige par le formulaire autorisé ; ne remplace jamais une preuve officielle par une déclaration."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "settings",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 160,
+      "end": 176
+    },
+    {
+      "id": "business-tools",
+      "group": "business",
+      "labels": [
+        "Outils de gestion",
+        "Business tools",
+        "Ferramentas de gestão",
+        "Herramientas de gestión",
+        "أدوات الإدارة"
+      ],
+      "steps": [
+        "Ouvre Outils de gestion.",
+        "Choisis le calcul adapté et saisis tes chiffres réels ou tes hypothèses.",
+        "Lis le résultat et son périmètre ; enregistre seulement après relecture si ton compte le permet."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "/outils-gestion",
+      "public": true,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 176,
+      "end": 192
+    },
+    {
+      "id": "bank-reconciliation",
+      "group": "business",
+      "labels": [
+        "Rapprochement banque et Mobile Money",
+        "Bank and Mobile Money reconciliation",
+        "Conciliação bancária e Mobile Money",
+        "Conciliación bancaria y Mobile Money",
+        "مطابقة البنك وMobile Money"
+      ],
+      "steps": [
+        "Ouvre Outils de gestion puis Rapprochement.",
+        "Ajoute les mouvements bancaires ou Mobile Money et les écritures à comparer.",
+        "Vérifie les correspondances et les écarts ; une proposition n’est pas une confirmation bancaire."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "/outils-gestion",
+      "public": true,
+      "anchor": "rapprochement",
+      "ciOnly": false,
+      "start": 192,
+      "end": 208
+    },
+    {
+      "id": "payroll",
+      "group": "business",
+      "labels": [
+        "Bulletins de paie (CI)",
+        "Payslips (CI)",
+        "Recibos de salário (CI)",
+        "Nóminas (CI)",
+        "كشوف الرواتب (CI)"
+      ],
+      "steps": [
+        "Ouvre Outils de gestion puis Paie en Côte d’Ivoire.",
+        "Indique salaire, période, éléments variables, parts et cotisations applicables.",
+        "Contrôle le bulletin avec les règles en vigueur avant toute utilisation professionnelle."
+      ],
+      "condition": "Côte d’Ivoire uniquement pour ce parcours ; les autres pays suivent leurs services nationaux.",
+      "destination": "/outils-gestion",
+      "public": true,
+      "anchor": "paie",
+      "ciOnly": true,
+      "start": 208,
+      "end": 224
+    },
+    {
+      "id": "stock",
+      "group": "business",
+      "labels": [
+        "Stock et inventaires",
+        "Stock and inventory",
+        "Stock e inventários",
+        "Existencias e inventarios",
+        "المخزون والجرد"
+      ],
+      "steps": [
+        "Ouvre Outils de gestion puis Stock.",
+        "Note les produits, quantités, entrées et sorties.",
+        "Compare le stock calculé au comptage réel et corrige les écarts justifiés."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "/outils-gestion",
+      "public": true,
+      "anchor": "stock",
+      "ciOnly": false,
+      "start": 224,
+      "end": 240
+    },
+    {
+      "id": "purchases",
+      "group": "business",
+      "labels": [
+        "Achats et fournisseurs",
+        "Purchases and suppliers",
+        "Compras e fornecedores",
+        "Compras y proveedores",
+        "المشتريات والموردون"
+      ],
+      "steps": [
+        "Ouvre Outils de gestion puis Achats.",
+        "Renseigne le fournisseur, les achats, les dates et montants.",
+        "Vérifie les factures et échéances avant d’enregistrer ou de régler."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "/outils-gestion",
+      "public": true,
+      "anchor": "achats",
+      "ciOnly": false,
+      "start": 240,
+      "end": 256
+    },
+    {
+      "id": "leave",
+      "group": "business",
+      "labels": [
+        "Congés et absences (CI)",
+        "Leave and absences (CI)",
+        "Férias e ausências (CI)",
+        "Vacaciones y ausencias (CI)",
+        "الإجازات والغياب (CI)"
+      ],
+      "steps": [
+        "Ouvre Outils de gestion puis Congés en Côte d’Ivoire.",
+        "Renseigne la période et les jours concernés.",
+        "Vérifie le résultat selon les règles applicables ; une simulation ne valide pas une absence."
+      ],
+      "condition": "Côte d’Ivoire uniquement pour ce parcours ; les autres pays suivent leurs services nationaux.",
+      "destination": "/outils-gestion",
+      "public": true,
+      "anchor": "conges",
+      "ciOnly": true,
+      "start": 256,
+      "end": 272
+    },
+    {
+      "id": "client-followups",
+      "group": "business",
+      "labels": [
+        "Clients et relances",
+        "Clients and follow-ups",
+        "Clientes e acompanhamento",
+        "Clientes y seguimiento",
+        "العملاء والمتابعة"
+      ],
+      "steps": [
+        "Ouvre Outils de gestion puis Clients.",
+        "Note les factures dues, échéances et contacts autorisés.",
+        "Prépare la relance et confirme l’envoi prévu ; aucune alerte WhatsApp sans accord explicite."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "/outils-gestion",
+      "public": true,
+      "anchor": "clients",
+      "ciOnly": false,
+      "start": 272,
+      "end": 288
+    },
+    {
+      "id": "analysis",
+      "group": "business",
+      "labels": [
+        "Analyse de mon activité",
+        "My activity analysis",
+        "Análise da minha atividade",
+        "Análisis de mi actividad",
+        "تحليل نشاطي"
+      ],
+      "steps": [
+        "Dans Gérer, ouvre directement Analyse de mon activité.",
+        "Choisis la période et vérifie recettes, dépenses et marges issues des données validées.",
+        "Compare les tendances ; distingue les données réelles des hypothèses et prévisions."
+      ],
+      "condition": "Accès Gérer autorisé ; indicateurs internes, pas états financiers certifiés.",
+      "destination": "manage",
+      "public": false,
+      "ciOnly": false,
+      "start": 288,
+      "end": 304
+    },
+    {
+      "id": "simple-registers",
+      "group": "business",
+      "labels": [
+        "Registres simples F20, F24, F25 et F29",
+        "Simple registers F20, F24, F25 and F29",
+        "Registos simples F20, F24, F25 e F29",
+        "Registros simples F20, F24, F25 y F29",
+        "السجلات المبسطة F20 وF24 وF25 وF29"
+      ],
+      "steps": [
+        "Ouvre les registres simples depuis Outils de gestion.",
+        "Choisis le registre et renseigne les mouvements ou informations demandés.",
+        "Relis le total et conserve les justificatifs ; ne présente pas un calcul interne comme un registre certifié."
+      ],
+      "condition": "Calculs et registres préparatoires selon le service disponible.",
+      "destination": "/outils-gestion",
+      "public": true,
+      "ciOnly": false,
+      "start": 304,
+      "end": 320
+    },
+    {
+      "id": "contracts",
+      "group": "legal",
+      "labels": [
+        "Contrats et bibliothèque",
+        "Contracts and library",
+        "Contratos e biblioteca",
+        "Contratos y biblioteca",
+        "العقود والمكتبة"
+      ],
+      "steps": [
+        "Dans Sécuriser, ouvre Contrats et choisis un modèle disponible pour ton pays.",
+        "Renseigne les parties, montants, dates et clauses ; utilise Djeli pour comprendre un mot.",
+        "Relis le projet et confirme son envoi ; ne signe pas une version incomplète."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "secure",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 0,
+      "end": 16
+    },
+    {
+      "id": "changes",
+      "group": "legal",
+      "labels": [
+        "Modifications d’entreprise",
+        "Company changes",
+        "Alterações da empresa",
+        "Cambios de empresa",
+        "تعديلات الشركة"
+      ],
+      "steps": [
+        "Dans Sécuriser, ouvre Modifications d’entreprise.",
+        "Choisis la modification et renseigne la décision, les associés et les pièces demandées.",
+        "Vérifie les honoraires et frais officiels séparés ; envoie pour le contrôle prévu."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "secure",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 16,
+      "end": 32
+    },
+    {
+      "id": "registry",
+      "group": "legal",
+      "labels": [
+        "Associés et décisions",
+        "Shareholders and decisions",
+        "Sócios e decisões",
+        "Socios y decisiones",
+        "الشركاء والقرارات"
+      ],
+      "steps": [
+        "Ouvre les Registres de l’entreprise dans Sécuriser.",
+        "Ajoute les associés, leurs parts ou la décision avec sa date.",
+        "Vérifie la répartition et conserve les documents ; une saisie ne remplace pas une décision valablement prise."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "secure",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 32,
+      "end": 48
+    },
+    {
+      "id": "permits",
+      "group": "legal",
+      "labels": [
+        "Autorisations et veille",
+        "Permits and legal watch",
+        "Autorizações e vigilância jurídica",
+        "Permisos y vigilancia jurídica",
+        "التراخيص والمتابعة القانونية"
+      ],
+      "steps": [
+        "Dans Sécuriser, ouvre Agréments ou Veille.",
+        "Indique l’activité et consulte les exigences du pays, sources et dates.",
+        "Prépare les pièces demandées ; seul l’organisme compétent délivre l’autorisation."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "secure",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 48,
+      "end": 64
+    },
+    {
+      "id": "documents",
+      "group": "legal",
+      "labels": [
+        "Documents et signatures",
+        "Documents and signatures",
+        "Documentos e assinaturas",
+        "Documentos y firmas",
+        "المستندات والتوقيعات"
+      ],
+      "steps": [
+        "Ouvre Mes documents et choisis le document complet.",
+        "Lis toutes les pages et la version ; donne ton accord si tu souhaites signer.",
+        "Vérifie le nouveau document signé et son certificat ; l’original reste conservé."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "documents",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 64,
+      "end": 80
+    },
+    {
+      "id": "record-action",
+      "group": "legal",
+      "labels": [
+        "Suivre et reprendre un dossier",
+        "Manage an existing file",
+        "Gerir um processo existente",
+        "Gestionar un expediente",
+        "إدارة ملف قائم"
+      ],
+      "steps": [
+        "Ouvre le dossier à reprendre dans son espace.",
+        "Lis la note de retour et corrige les champs ou pièces concernés.",
+        "Relis puis confirme le nouvel envoi ; les validations précédentes ne sont pas contournées."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "secure",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 80,
+      "end": 96
+    },
+    {
+      "id": "financing",
+      "group": "funding",
+      "labels": [
+        "Dossier de financement",
+        "Funding application",
+        "Processo de financiamento",
+        "Expediente de financiación",
+        "ملف التمويل"
+      ],
+      "steps": [
+        "Dans Développer, ouvre Financement.",
+        "Ajoute le besoin, l’usage des fonds, tes chiffres et justificatifs.",
+        "Relis le dossier et partage-le avec un destinataire choisi ; aucun crédit n’est garanti."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "grow",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 0,
+      "end": 16
+    },
+    {
+      "id": "opportunities",
+      "group": "funding",
+      "labels": [
+        "Opportunités et trajectoire",
+        "Opportunities and trajectory",
+        "Oportunidades e trajetória",
+        "Oportunidades y trayectoria",
+        "الفرص والمسار"
+      ],
+      "steps": [
+        "Dans Développer, ouvre Opportunités.",
+        "Ajoute l’affaire, le contact, le montant estimé et la prochaine étape.",
+        "Mets à jour l’avancement ; ne confonds pas une opportunité avec une vente réalisée."
+      ],
+      "condition": "Entreprise avec preuve officielle vérifiée et abonnement adapté ; droits contrôlés par le serveur.",
+      "destination": "grow",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 16,
+      "end": 32
+    },
+    {
+      "id": "partner",
+      "group": "funding",
+      "labels": [
+        "Devenir partenaire",
+        "Become a partner",
+        "Tornar-se parceiro",
+        "Ser socio",
+        "كن شريكا"
+      ],
+      "steps": [
+        "Ouvre Devenir partenaire et choisis ton pays et ton métier.",
+        "Renseigne le cabinet, l’inscription professionnelle et les justificatifs.",
+        "Envoie la candidature ; l’accès attend la vérification et la convention requises."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "/partenaires",
+      "public": true,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 32,
+      "end": 48
+    },
+    {
+      "id": "profile",
+      "group": "funding",
+      "labels": [
+        "Profil public et parrainage",
+        "Public profile and referrals",
+        "Perfil público e recomendações",
+        "Perfil público y referidos",
+        "الملف العام والإحالات"
+      ],
+      "steps": [
+        "Ouvre Profil public ou Parrainage.",
+        "Choisis les informations publiques et utilise ton lien personnel.",
+        "Vérifie ce qui est partagé ; une récompense dépend d’un paiement confirmé et des règles de remise."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "settings",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 48,
+      "end": 64
+    },
+    {
+      "id": "compare-funding",
+      "group": "funding",
+      "labels": [
+        "Comparer les offres de financement",
+        "Compare funding offers",
+        "Comparar ofertas de financiamento",
+        "Comparar ofertas de financiación",
+        "مقارنة عروض التمويل"
+      ],
+      "steps": [
+        "Ouvre le comparateur de financement.",
+        "Renseigne les montants, taux, durées et frais des offres reçues.",
+        "Compare le coût total et les échéances ; le résultat n’est ni une offre de crédit ni un accord bancaire."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "/outils-gestion",
+      "public": true,
+      "anchor": "financement",
+      "ciOnly": false,
+      "start": 64,
+      "end": 80
+    },
+    {
+      "id": "partner-services",
+      "group": "funding",
+      "labels": [
+        "Prestations des partenaires autorisés",
+        "Approved partner services",
+        "Serviços de parceiros autorizados",
+        "Servicios de socios autorizados",
+        "خدمات الشركاء المعتمدين"
+      ],
+      "steps": [
+        "Connecte-toi après activation de ta candidature et de ta convention.",
+        "Ouvre les prestations de ton métier et du pays autorisé.",
+        "Accepte et suis une demande réelle ; conserve la livraison ou réponse authentique du professionnel."
+      ],
+      "condition": "Vérification professionnelle obligatoire ; aucune prestation, réponse bancaire ou billet fictif.",
+      "destination": "/partenaires",
+      "public": true,
+      "ciOnly": false,
+      "start": 80,
+      "end": 96
+    },
+    {
+      "id": "experts",
+      "group": "help",
+      "labels": [
+        "Rendez-vous avec un expert",
+        "Expert appointment",
+        "Marcar com um especialista",
+        "Cita con un experto",
+        "موعد مع خبير"
+      ],
+      "steps": [
+        "Ouvre Assistance ou Experts.",
+        "Choisis un professionnel vérifié, le sujet et le créneau proposé.",
+        "Relis les conditions et confirme la demande ; les honoraires du professionnel restent distincts des frais de réservation."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "support",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 0,
+      "end": 16
+    },
+    {
+      "id": "connections",
+      "group": "help",
+      "labels": [
+        "Applications connectées",
+        "Connected applications",
+        "Aplicações conectadas",
+        "Aplicaciones conectadas",
+        "التطبيقات المرتبطة"
+      ],
+      "steps": [
+        "Dans ton compte, ouvre Applications autorisées.",
+        "Choisis les permissions nécessaires pour une application connue.",
+        "Confirme l’autorisation ; retire-la quand elle n’est plus utile et ne divulgue jamais une clé."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "settings",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 16,
+      "end": 32
+    },
+    {
+      "id": "payments",
+      "group": "help",
+      "labels": [
+        "Paiements et abonnements",
+        "Payments and subscriptions",
+        "Pagamentos e assinaturas",
+        "Pagos y suscripciones",
+        "المدفوعات والاشتراكات"
+      ],
+      "steps": [
+        "Ouvre Nos offres puis Mon abonnement dans ton compte.",
+        "Choisis l’offre et la période ; relis les honoraires, taxes, remises et frais séparés.",
+        "Après paiement chez le prestataire, reviens et utilise Vérifier mon paiement ; attends le statut confirmé."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "settings",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 32,
+      "end": 48
+    },
+    {
+      "id": "businesses",
+      "group": "help",
+      "labels": [
+        "Mes entreprises",
+        "My businesses",
+        "As minhas empresas",
+        "Mis empresas",
+        "شركاتي"
+      ],
+      "steps": [
+        "Ouvre Mes entreprises dans ton compte.",
+        "Sélectionne l’entreprise concernée avant de travailler.",
+        "Vérifie son pays et ses droits ; chaque entreprise garde ses dossiers et son abonnement."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "home",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 48,
+      "end": 64
+    },
+    {
+      "id": "security",
+      "group": "help",
+      "labels": [
+        "Compte, sécurité et WhatsApp",
+        "Account, security and WhatsApp",
+        "Conta, segurança e WhatsApp",
+        "Cuenta, seguridad y WhatsApp",
+        "الحساب والأمان وواتساب"
+      ],
+      "steps": [
+        "Ouvre ton compte et les réglages de sécurité.",
+        "Configure les méthodes proposées ; lie WhatsApp par le parcours de code.",
+        "Vérifie les sessions et retire les accès inconnus ; ne communique jamais ton code."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "settings",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 64,
+      "end": 80
+    },
+    {
+      "id": "privacy",
+      "group": "help",
+      "labels": [
+        "Données, consentements et hors connexion",
+        "Data, consent and offline",
+        "Dados, consentimentos e sem ligação",
+        "Datos, consentimiento y sin conexión",
+        "البيانات والموافقة والعمل دون اتصال"
+      ],
+      "steps": [
+        "Ouvre Mes données et les choix de consentement.",
+        "Choisis séparément les alertes et partages ; active le coffre chiffré seulement sur un appareil sûr.",
+        "Retire un accord ou exporte tes données ; synchronise manuellement les brouillons après reconnexion."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "settings",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 80,
+      "end": 96
+    },
+    {
+      "id": "support",
+      "group": "help",
+      "labels": [
+        "Mes demandes d’aide",
+        "My support requests",
+        "Os meus pedidos de ajuda",
+        "Mis solicitudes de ayuda",
+        "طلبات المساعدة"
+      ],
+      "steps": [
+        "Dans Assistance, ouvre Mes demandes d’aide.",
+        "Décris le problème, l’entreprise et la démarche concernée sans révéler de code.",
+        "Suis la réponse et ajoute les informations utiles dans la même demande."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "support",
+      "public": false,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 96,
+      "end": 112
+    },
+    {
+      "id": "offers",
+      "group": "help",
+      "labels": [
+        "Nos offres",
+        "Our offers",
+        "As nossas ofertas",
+        "Nuestras ofertas",
+        "عروضنا"
+      ],
+      "steps": [
+        "Ouvre Nos offres et choisis mois ou année.",
+        "Compare les services et les conditions de l’offre.",
+        "Passe dans Mon abonnement ; choisis à nouveau le produit proposé et vérifie le récapitulatif avant paiement."
+      ],
+      "condition": "Service selon le pays et les droits du compte ; toute opération engageante demande confirmation.",
+      "destination": "/offres",
+      "public": true,
+      "anchor": null,
+      "ciOnly": false,
+      "start": 112,
+      "end": 128
+    },
+    {
+      "id": "account-start",
+      "group": "help",
+      "labels": [
+        "Inscription et connexion",
+        "Sign up and sign in",
+        "Inscrição e acesso",
+        "Registro e inicio de sesión",
+        "التسجيل وتسجيل الدخول"
+      ],
+      "steps": [
+        "Choisis Je m’inscris ou Je me connecte.",
+        "Pour l’inscription e-mail, saisis prénom, nom, e-mail et mot de passe ; confirme le message reçu.",
+        "Pour WhatsApp ou un code e-mail, termine le parcours proposé sans partager le code."
+      ],
+      "condition": "Un compte confirmé ; une seconde vérification peut être demandée pour les opérations protégées.",
+      "destination": "/pays/ci",
+      "public": true,
+      "ciOnly": false,
+      "start": 128,
+      "end": 144
+    },
+    {
+      "id": "djeli",
+      "group": "help",
+      "labels": [
+        "Djeli : questions, sources et conseiller",
+        "Djeli: questions, sources and adviser",
+        "Djeli: perguntas, fontes e consultor",
+        "Djeli: preguntas, fuentes y asesor",
+        "دجيلي: الأسئلة والمصادر والمستشار"
+      ],
+      "steps": [
+        "Choisis le pays et une langue proposée ; pose une question précise.",
+        "Lis la réponse, les références et leurs dates ; demande un mot plus simple si nécessaire.",
+        "Confirme tout préremplissage avant envoi ; contacte un conseiller quand la réponse est incertaine."
+      ],
+      "condition": "IA facultative et quotas ; voix uniquement disponibles avec droits vérifiés, aucun avis juridique certifié.",
+      "destination": "/djeli",
+      "public": true,
+      "ciOnly": false,
+      "start": 144,
+      "end": 160
+    },
+    {
+      "id": "whatsapp",
+      "group": "help",
+      "labels": [
+        "WhatsApp : toutes les fonctions",
+        "WhatsApp: all features",
+        "WhatsApp: todas as funções",
+        "WhatsApp: todas las funciones",
+        "واتساب: جميع الوظائف"
+      ],
+      "steps": [
+        "Lie ton compte au numéro via le parcours sécurisé.",
+        "Écris FONCTIONS, RECHERCHE puis un mot, ou OUVRIR puis l’identifiant du service.",
+        "MENU met la démarche en pause ; CONTINUER reprend celle indiquée et ANNULER l’arrête."
+      ],
+      "condition": "Certains services s’ouvrent dans le site sécurisé ; les codes, signatures et paiements restent protégés.",
+      "destination": "/whatsapp",
+      "public": true,
+      "ciOnly": false,
+      "start": 160,
+      "end": 176
+    },
+    {
+      "id": "notifications",
+      "group": "help",
+      "labels": [
+        "Notifications et rappels",
+        "Notifications and reminders",
+        "Notificações e lembretes",
+        "Notificaciones y recordatorios",
+        "الإشعارات والتذكيرات"
+      ],
+      "steps": [
+        "Dans ton compte, ouvre la cloche pour voir les actions à suivre.",
+        "Choisis les alertes autorisées ; le partage et WhatsApp demandent un accord distinct.",
+        "Ouvre le dossier concerné et traite la prochaine action ; les notifications push mobiles ne sont pas encore activées."
+      ],
+      "condition": "Alertes dans l’application disponibles ; push Android/iOS en préparation, pas d’envoi sans configuration.",
+      "destination": "settings",
+      "public": false,
+      "ciOnly": false,
+      "start": 176,
+      "end": 192
+    },
+    {
+      "id": "desk",
+      "group": "team",
+      "labels": [
+        "Agents du guichet GUDE-PME",
+        "GUDE-PME desk agents",
+        "Agentes GUDE-PME",
+        "Agentes GUDE-PME",
+        "موظفو شباك GUDE-PME"
+      ],
+      "steps": [
+        "Connecte-toi avec un compte d’agent invité et autorisé.",
+        "Ouvre uniquement les fiches de ton guichet et de ton périmètre ; recueille les accords nécessaires.",
+        "Prépare le dossier, recueille la signature papier prévue et remets les documents selon la procédure du guichet."
+      ],
+      "condition": "Rôle et unité autorisés ; les agrégats ne donnent pas un accès aux fiches individuelles.",
+      "destination": "/guichet-numerique",
+      "public": true,
+      "ciOnly": false,
+      "start": 0,
+      "end": 16
+    },
+    {
+      "id": "desk-aid",
+      "group": "team",
+      "labels": [
+        "Campagnes et aides du guichet",
+        "Desk campaigns and aid",
+        "Campanhas e apoios",
+        "Campañas y ayudas",
+        "حملات الشباك والمساعدات"
+      ],
+      "steps": [
+        "Ouvre la campagne autorisée pour ton pays et ton guichet.",
+        "Vérifie territoire, critères, places, budget et accord du bénéficiaire.",
+        "Soumets l’aide à la seconde validation ; suis les montants sans promettre un abonnement gratuit."
+      ],
+      "condition": "Deux personnes distinctes pour proposer et valider ; conditions de la campagne enregistrées.",
+      "destination": "/guichet-numerique",
+      "public": true,
+      "ciOnly": false,
+      "start": 16,
+      "end": 32
+    },
+    {
+      "id": "admin-analysis",
+      "group": "team",
+      "labels": [
+        "Back-office : analyses et rapports",
+        "Administration: analytics and reports",
+        "Administração: análises e relatórios",
+        "Administración: análisis e informes",
+        "الإدارة: التحليلات والتقارير"
+      ],
+      "steps": [
+        "Ouvre le back-office avec un rôle autorisé.",
+        "Dans Analyse de données, choisis pays, période et canal puis applique les filtres.",
+        "Exporte les agrégats ou le rapport trimestriel ; vérifie la mention de période partielle et les devises."
+      ],
+      "condition": "Périmètre administrateur ; aucune liste nominative dans les exports agrégés.",
+      "destination": "admin",
+      "public": false,
+      "ciOnly": false,
+      "start": 32,
+      "end": 48
+    },
+    {
+      "id": "admin-cost",
+      "group": "team",
+      "labels": [
+        "Back-office : coûts IA et plafonds",
+        "Administration: AI costs and caps",
+        "Administração: custos IA e limites",
+        "Administración: costes IA y límites",
+        "الإدارة: تكاليف الذكاء الاصطناعي وحدوده"
+      ],
+      "steps": [
+        "Ouvre Supervision puis le panneau de coût IA.",
+        "Renseigne des tarifs vérifiés et les plafonds utilisateur ou fonctionnalité.",
+        "Contrôle les usages et alertes ; un coût non renseigné reste inconnu, les plafonds de coût alertent sans bloquer."
+      ],
+      "condition": "Administrateur global ; les quotas d’usage restent distincts des plafonds financiers.",
+      "destination": "admin",
+      "public": false,
+      "ciOnly": false,
+      "start": 48,
+      "end": 64
+    },
+    {
+      "id": "admin-prices",
+      "group": "team",
+      "labels": [
+        "Back-office : tarifs, TVA et paiements",
+        "Administration: prices, VAT and payments",
+        "Administração: preços, IVA e pagamentos",
+        "Administración: tarifas, IVA y pagos",
+        "الإدارة: الأسعار والضريبة والمدفوعات"
+      ],
+      "steps": [
+        "Ouvre Intégrations et consulte Historique des tarifs.",
+        "Vérifie les dates enregistrées et le taux de TVA du pays ; un taux absent reste à 0 %.",
+        "Dans les paiements, rapproche les confirmations du prestataire ; ne valide pas un paiement à partir d’une capture."
+      ],
+      "condition": "Réglages réservés au personnel autorisé ; aucun tarif ou paiement réel modifié dans ce tutoriel.",
+      "destination": "admin",
+      "public": false,
+      "ciOnly": false,
+      "start": 64,
+      "end": 80
+    },
+    {
+      "id": "integrations",
+      "group": "team",
+      "labels": [
+        "Legalis Africa, e-DFE et Wave Business",
+        "Legalis Africa, e-DFE and Wave Business",
+        "Legalis Africa, e-DFE e Wave Business",
+        "Legalis Africa, e-DFE y Wave Business",
+        "Legalis Africa وe-DFE وWave Business"
+      ],
+      "steps": [
+        "Ouvre le guide de l’intégration dans le back-office.",
+        "Enregistre les secrets uniquement dans le formulaire sécurisé ; configure l’adresse et les permissions prévues.",
+        "Vérifie réception, signature et résultat réel ; API, événements signés et alertes restent trois voies distinctes."
+      ],
+      "condition": "Accès prestataire requis ; ne partage jamais une clé ni un secret dans une capture ou conversation.",
+      "destination": "admin",
+      "public": false,
+      "ciOnly": false,
+      "start": 80,
+      "end": 96
+    }
+  ]
+}

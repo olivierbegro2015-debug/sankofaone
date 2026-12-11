@@ -46,3 +46,6 @@
 
 - [ ] Continuer les améliorations et corrections (demande du 10 déc.)
 - [ ] Revoir un à un les documents de corrections transmis (environ 69 pièces jointes) pour repérer ce qui manque encore
+- [ ] Reprise du 11 décembre : vérifier les changements précédents (recensement traduit, cache public, historique tarifs, rapports trimestriels) et corriger les anomalies observées.
+- [ ] Préparer les notifications mobiles sans envoi réel ; préciser les accès Google/Apple restant nécessaires.
+- [ ] Refaire les tutoriels vidéo et Word fonctionnalité par fonctionnalité, avec catalogue de tous les services, étapes, conditions d’accès et limites ; installer et tester sur téléphone.

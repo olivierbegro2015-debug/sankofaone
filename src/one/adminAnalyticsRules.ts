@@ -125,15 +125,21 @@ export const quarterOf = (month: string) => `${month.slice(0, 4)}-T${Math.floor(
 
 /** Totaux trimestriels d'une série mensuelle ; un trimestre sans ses 3 mois sur la période est marqué incomplet. */
 export function quarterTotals(series: readonly { month: string; value: number }[]) {
-  const by = new Map<string, { quarter: string; value: number; months: number }>();
-  for (const p of series) { const q = quarterOf(p.month); const x = by.get(q) ?? { quarter: q, value: 0, months: 0 }; x.value += p.value; x.months++; by.set(q, x); }
-  return [...by.values()].map(x => ({ quarter: x.quarter, value: x.value, complete: x.months === 3 }));
+  const by = new Map<string, { quarter: string; value: number; months: Set<string> }>();
+  for (const p of series) { const q = quarterOf(p.month); const x = by.get(q) ?? { quarter: q, value: 0, months: new Set<string>() }; x.value += p.value; x.months.add(p.month); by.set(q, x); }
+  return [...by.values()].map(x => ({ quarter: x.quarter, value: x.value, complete: x.months.size === 3 }));
 }
 
 /** Rapport trimestriel (point 135) : mêmes séries agrégées que l'analyse, regroupées par trimestre, sans donnée personnelle. */
 export function adminQuarterlyCsv(d: AdminAnalytics, label: (key: string) => string = k => k) {
   const rows: (string | number)[][] = [[label('Indicateur'), label('Trimestre'), label('Valeur'), label('Unité'), label('Trimestre complet'), label('Pays autorisés'), label('Canal')]];
   for (const [key, title, unit] of ANALYTICS_SERIES) if (!d.unavailable.includes(key))
-    for (const q of quarterTotals(d.series[key])) rows.push([label(title), q.quarter, q.value, unit ?? '', label(q.complete ? 'oui' : 'non (période partielle)'), d.filters.country, d.filters.channel]);
-  return '\uFEFF' + toCsv(rows);
+    for (const q of quarterTotals(d.series[key])) {
+      const year = Number(q.quarter.slice(0, 4)), quarter = Number(q.quarter.slice(-1));
+      const start = new Date(Date.UTC(year, (quarter - 1) * 3, 1)).toISOString().slice(0, 10);
+      const end = new Date(Date.UTC(year, quarter * 3, 0)).toISOString().slice(0, 10);
+      const complete = q.complete && d.filters.start <= start && d.filters.end >= end;
+      rows.push([label(title), q.quarter, q.value, unit ?? '', label(complete ? 'oui' : 'non (période partielle)'), d.scope, d.filters.channel]);
+    }
+  return '\uFEFF' + toCsv(rows.map(row => row.map(cell => typeof cell === 'string' && /^[\s]*[=+@-]|^[\t\n]/.test(cell) ? `'${cell}` : cell)));
 }

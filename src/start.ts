@@ -43,8 +43,13 @@ const securityMiddleware = createMiddleware().server(async ({ next, request }) =
       h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
       h.set("X-Robots-Tag", "noai, noimageai");
       h.set("X-Permitted-Cross-Domain-Policies", "none");
-      const cache = publicCacheControl({ method: request.method, path: url.pathname, cookie: request.headers.get("cookie"), saveData: request.headers.get("save-data"), status: res.status, contentType: h.get("content-type"), setsCookie: h.has("set-cookie") });
-      if (cache) { h.set("Cache-Control", cache); h.set("Vary", "Cookie, Save-Data"); }
+      const cache = publicCacheControl({ method: request.method, path: url.pathname, search: url.search, authenticated: request.headers.has("authorization") || request.headers.has("x-lovable-identity-token"), cookie: request.headers.get("cookie"), saveData: request.headers.get("save-data"), status: res.status, contentType: h.get("content-type"), setsCookie: h.has("set-cookie") });
+      if (/^text\/html/i.test(h.get("content-type") ?? "")) {
+        h.set("Cache-Control", cache ?? "private, no-store");
+        const vary = new Set((h.get("Vary") ?? "").split(",").map(v => v.trim()).filter(Boolean));
+        for (const name of ["Cookie", "Save-Data", "Authorization", "X-Lovable-Identity-Token", "Accept-Language", "CF-IPCountry"]) vary.add(name);
+        h.set("Vary", [...vary].join(", "));
+      }
       h.set("Content-Security-Policy", "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev; object-src 'none'; base-uri 'self'; upgrade-insecure-requests");
     } catch { /* immutable headers on some responses */ }
   }
