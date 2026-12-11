@@ -1,6 +1,14 @@
 import { addTranslations } from './appI18n';
 
 addTranslations({
+  '61 fonctionnalités · Une seule vidéo complète': ['61 features · One complete video', '61 funcionalidades · Um único vídeo completo', '61 funciones · Un único vídeo completo', '61 وظيفة · فيديو كامل واحد'],
+  'Lire le tutoriel complet': ['Watch the complete tutorial', 'Ver o tutorial completo', 'Ver el tutorial completo', 'شاهد الدليل الكامل'],
+  'Tutoriel vidéo complet': ['Complete video tutorial', 'Tutorial em vídeo completo', 'Tutorial completo en vídeo', 'الدليل الكامل بالفيديو'],
+  'Télécharger le tutoriel complet': ['Download the complete tutorial', 'Descarregar o tutorial completo', 'Descargar el tutorial completo', 'تنزيل الدليل الكامل'],
+  'Chargement des étapes…': ['Loading steps…', 'A carregar as etapas…', 'Cargando los pasos…', 'جار تحميل الخطوات…'],
+  '61 fonctionnalités · Guide Word dans la langue choisie': ['61 features · Word guide in your chosen language', '61 funcionalidades · Guia Word no idioma escolhido', '61 funciones · Guía Word en el idioma elegido', '61 وظيفة · دليل Word باللغة المختارة'],
+  'Mets la vidéo en pause pour lire chaque étape. Les chapitres servent seulement de raccourcis dans la même vidéo.': ['Pause the video to read each step. Chapters are only shortcuts within the same video.', 'Pausa o vídeo para ler cada etapa. Os capítulos são apenas atalhos no mesmo vídeo.', 'Pausa el vídeo para leer cada paso. Los capítulos son solo accesos directos dentro del mismo vídeo.', 'أوقف الفيديو مؤقتا لقراءة كل خطوة. الفصول اختصارات داخل الفيديو نفسه فقط.'],
+  'Vidéo, étapes et guide dans la langue choisie. Les captures restent des repères, pas une preuve d’exécution.': ['Video, steps and guide in your chosen language. Screenshots are references, not evidence of execution.', 'Vídeo, etapas e guia no idioma escolhido. As capturas são referências, não comprovativos de execução.', 'Vídeo, pasos y guía en el idioma elegido. Las capturas son referencias, no pruebas de ejecución.', 'الفيديو والخطوات والدليل باللغة المختارة. لقطات الشاشة مراجع وليست إثباتا لتنفيذ الإجراءات.'],
   'Édition du 11 décembre 2026': ['Edition of 11 December 2026', 'Edição de 11 de dezembro de 2026', 'Edición del 11 de diciembre de 2026', 'إصدار 11 ديسمبر 2026'],
   'Fonctionnalité par fonctionnalité': ['Feature by feature', 'Funcionalidade por funcionalidade', 'Función por función', 'وظيفة بوظيفة'],
   '61 fonctionnalités · 7 vidéos · Français': ['61 features · 7 videos · French', '61 funcionalidades · 7 vídeos · Francês', '61 funciones · 7 vídeos · Francés', '61 وظيفة · 7 فيديوهات · الفرنسية'],

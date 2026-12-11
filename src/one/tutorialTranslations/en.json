@@ -1,0 +1,551 @@
+[
+  {
+    "id": "diagnostic",
+    "steps": [
+      "Open the Simulator and choose the project country.",
+      "Answer the questions about your activity, business partners and goals.",
+      "Read the proposal and the separately listed fees; start an application if it suits you."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "compass",
+    "steps": [
+      "Open Compass and indicate your current stage.",
+      "Choose your activity and the country concerned.",
+      "Read the suggested route and open the corresponding procedure."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "create",
+    "steps": [
+      "Under Create, choose “Create my business”.",
+      "Enter your identity, activity, registered office and business partners; check the suggested values after your identity document has been read.",
+      "Review the documents and confirm submission for review by the team."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "registered",
+    "steps": [
+      "Under Create, choose the route for an existing business.",
+      "Enter the business information and attach its official evidence.",
+      "Request verification: official status awaits review of this evidence."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "osc",
+    "steps": [
+      "Open the Association, NGO or foundation route for Côte d’Ivoire.",
+      "Complete the four steps and the founders’ information.",
+      "Download the drafts; preparation replaces neither the authority’s decision nor its document."
+    ],
+    "condition": "This route is for Côte d’Ivoire only; other countries use their national services."
+  },
+  {
+    "id": "entreprenant",
+    "steps": [
+      "Open e-Entreprenant for Côte d’Ivoire.",
+      "Read the conditions and open the official portal indicated.",
+      "Submit the declaration on that portal; SANKOFA ONE guides you but does not create evidence."
+    ],
+    "condition": "This route is for Côte d’Ivoire only; other countries use their national services."
+  },
+  {
+    "id": "dossiers",
+    "steps": [
+      "Open My files and select your file.",
+      "Read the current stage and next action; correct any flagged documents.",
+      "Track the review, the recorded filing and then the verified official evidence."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "registration",
+    "steps": [
+      "Select the business and open registration verification.",
+      "Attach the official document and its exact reference.",
+      "Wait for the team’s review; no draft proves registration."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "transition",
+    "steps": [
+      "Open From informal to formal for Côte d’Ivoire.",
+      "Work through the nine steps and complete the assessment.",
+      "At step 4, choose business creation or e-Entreprenant; then return to track your support."
+    ],
+    "condition": "This route is for Côte d’Ivoire only; other countries use their national services."
+  },
+  {
+    "id": "pnri-followup",
+    "steps": [
+      "Open PNRI follow-up for Côte d’Ivoire.",
+      "Enter your social protection procedures, training and credit needs.",
+      "Track completed steps with their supporting documents; no social protection entitlement is granted automatically."
+    ],
+    "condition": "This route is for Côte d’Ivoire only; other countries use their national services."
+  },
+  {
+    "id": "census",
+    "steps": [
+      "Complete My activity, then My figures.",
+      "Make separate choices for guidance, reminders, sharing with the service desk and optional statistics.",
+      "Under Review, check and save; return to the record or withdraw your choices later."
+    ],
+    "condition": "Côte d’Ivoire, signed-in account; self-declaration, not business registration."
+  },
+  {
+    "id": "invoices",
+    "steps": [
+      "Under Manage, open Invoices and quotes.",
+      "Enter the customer, line items, quantities and applicable tax.",
+      "Review the total, then confirm; track payment without treating a draft as money received."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "treasury",
+    "steps": [
+      "Under Manage, open My cash flow.",
+      "Check issued invoices, receipts and approved expenses.",
+      "Compare inflows, outflows and due dates; forecasts are not secured income."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "activity-book",
+    "steps": [
+      "Open the Private activity book with a paid subscription.",
+      "Record income and expenses for your activity.",
+      "Review, then save; keep supporting documents and share only what you choose."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "travel",
+    "steps": [
+      "Under Manage, open Business travel.",
+      "Enter the destination, dates and requirements for your trip.",
+      "Request a quote from an authorised agency; no ticket is issued without actual confirmation."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "ledger",
+    "steps": [
+      "Under Manage, open Accounting or Record an expense.",
+      "Add the date, amount, account and supporting document.",
+      "Check, then submit for approval; the table distinguishes drafts from approved entries."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "tax-profile",
+    "steps": [
+      "Under Manage, open Tax regime and deadlines.",
+      "Enter your activity, turnover and the requested information.",
+      "View the calendar; the tax profile is checked by staff, never self-certified."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "statements",
+    "steps": [
+      "Open Financial statements for a supported business and accounting regime.",
+      "Import the accounting entries and resolve consistency-check issues.",
+      "Request professional review; final versions remain subject to the required certification."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "fne",
+    "steps": [
+      "Under Manage, open Electronic invoice.",
+      "Check the invoice and your business’s authorised tax configuration.",
+      "Confirm transmission only if the service is configured; check the actual result on the portal."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "tax-portals",
+    "steps": [
+      "Open the tax portals from Manage.",
+      "Choose the official portal shown for Côte d’Ivoire.",
+      "Sign in on that portal; the link does not imply automatic transmission or certification."
+    ],
+    "condition": "This route is for Côte d’Ivoire only; other countries use their national services."
+  },
+  {
+    "id": "products",
+    "steps": [
+      "Under Manage, open products or services.",
+      "Enter the description, price and information authorised for public display.",
+      "Review, then publish if your account permits it; track received orders separately."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "overview",
+    "steps": [
+      "Open View my information in your account.",
+      "Check the selected business and the recorded information.",
+      "Make corrections using the authorised form; never replace official evidence with a declaration."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "business-tools",
+    "steps": [
+      "Open Business tools.",
+      "Choose the appropriate calculation and enter your actual figures or assumptions.",
+      "Read the result and its scope; save only after reviewing it, if your account permits it."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "bank-reconciliation",
+    "steps": [
+      "Open Business tools, then Reconciliation.",
+      "Add bank or Mobile Money transactions and the accounting entries to compare.",
+      "Check matches and differences; a suggestion is not bank confirmation."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "payroll",
+    "steps": [
+      "Open Business tools, then Payroll for Côte d’Ivoire.",
+      "Enter the salary, period, variable pay components, applicable tax allowances and contributions.",
+      "Check the payslip against current rules before any professional use."
+    ],
+    "condition": "This route is for Côte d’Ivoire only; other countries use their national services."
+  },
+  {
+    "id": "stock",
+    "steps": [
+      "Open Business tools, then Stock.",
+      "Record products, quantities, incoming stock and outgoing stock.",
+      "Compare calculated stock with the physical count and correct justified discrepancies."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "purchases",
+    "steps": [
+      "Open Business tools, then Purchases.",
+      "Enter the supplier, purchases, dates and amounts.",
+      "Check invoices and due dates before recording or paying."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "leave",
+    "steps": [
+      "Open Business tools, then Leave for Côte d’Ivoire.",
+      "Enter the period and days concerned.",
+      "Check the result against the applicable rules; a simulation does not approve an absence."
+    ],
+    "condition": "This route is for Côte d’Ivoire only; other countries use their national services."
+  },
+  {
+    "id": "client-followups",
+    "steps": [
+      "Open Business tools, then Clients.",
+      "Record outstanding invoices, due dates and authorised contacts.",
+      "Prepare the reminder and confirm the planned sending; no WhatsApp alert without explicit consent."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "analysis",
+    "steps": [
+      "Under Manage, open My activity analysis directly.",
+      "Choose the period and check income, expenses and margins based on approved data.",
+      "Compare trends; distinguish actual data from assumptions and forecasts."
+    ],
+    "condition": "Authorised access to Manage; internal indicators, not certified financial statements."
+  },
+  {
+    "id": "simple-registers",
+    "steps": [
+      "Open the simple registers from Business tools.",
+      "Choose the register and enter the requested transactions or information.",
+      "Review the total and keep supporting documents; do not present an internal calculation as a certified register."
+    ],
+    "condition": "Preparatory calculations and registers, depending on the service available."
+  },
+  {
+    "id": "contracts",
+    "steps": [
+      "Under Secure, open Contracts and choose a template available for your country.",
+      "Enter the parties, amounts, dates and clauses; use Djeli to understand a word.",
+      "Review the draft and confirm submission; do not sign an incomplete version."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "changes",
+    "steps": [
+      "Under Secure, open Company changes.",
+      "Choose the change and enter the decision, business partners and requested documents.",
+      "Check professional fees and separately listed official charges; submit for the required review."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "registry",
+    "steps": [
+      "Open Company registers under Secure.",
+      "Add the shareholders, their holdings or the decision with its date.",
+      "Check the allocation and keep the documents; an entry does not replace a validly adopted decision."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "permits",
+    "steps": [
+      "Under Secure, open Approvals or Legal watch.",
+      "Enter your activity and view the country’s requirements, sources and dates.",
+      "Prepare the requested documents; only the competent body issues the authorisation."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "documents",
+    "steps": [
+      "Open My documents and choose the complete document.",
+      "Read every page and check the version; give your consent if you wish to sign.",
+      "Check the new signed document and its certificate; the original is retained."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "record-action",
+    "steps": [
+      "Open the file you want to resume in its workspace.",
+      "Read the feedback note and correct the relevant fields or documents.",
+      "Review, then confirm resubmission; previous approval checks are not bypassed."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "financing",
+    "steps": [
+      "Under Grow, open Funding.",
+      "Add the funding need, intended use of funds, your figures and supporting documents.",
+      "Review the application and share it with a chosen recipient; no loan is guaranteed."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "opportunities",
+    "steps": [
+      "Under Grow, open Opportunities.",
+      "Add the deal, contact, estimated amount and next step.",
+      "Update progress; do not confuse an opportunity with a completed sale."
+    ],
+    "condition": "Business with verified official evidence and an appropriate subscription; permissions are checked by the server."
+  },
+  {
+    "id": "partner",
+    "steps": [
+      "Open Become a partner and choose your country and profession.",
+      "Enter the firm, professional registration and supporting documents.",
+      "Submit the application; access awaits the required verification and agreement."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "profile",
+    "steps": [
+      "Open Public profile or Referrals.",
+      "Choose the public information and use your personal link.",
+      "Check what is shared; a reward depends on confirmed payment and the discount rules."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "compare-funding",
+    "steps": [
+      "Open the funding comparison tool.",
+      "Enter the amounts, rates, terms and fees of the offers received.",
+      "Compare the total cost and payment dates; the result is neither a credit offer nor bank approval."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "partner-services",
+    "steps": [
+      "Sign in after your application and agreement have been activated.",
+      "Open the services for your profession and authorised country.",
+      "Accept and track a genuine request; retain the professional’s authentic deliverable or response."
+    ],
+    "condition": "Professional verification is mandatory; no fictitious service, bank response or ticket."
+  },
+  {
+    "id": "experts",
+    "steps": [
+      "Open Support or Experts.",
+      "Choose a verified professional, the topic and an offered time slot.",
+      "Review the conditions and confirm the request; professional fees remain separate from booking fees."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "connections",
+    "steps": [
+      "In your account, open Authorised applications.",
+      "Choose the permissions needed for a known application.",
+      "Confirm authorisation; revoke it when no longer needed and never disclose a key."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "payments",
+    "steps": [
+      "Open Our offers, then My subscription in your account.",
+      "Choose the plan and period; review professional fees, taxes, discounts and separately listed charges.",
+      "After paying through the provider, return and use Check my payment; wait for confirmed status."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "businesses",
+    "steps": [
+      "Open My businesses in your account.",
+      "Select the relevant business before working.",
+      "Check its country and permissions; each business retains its own files and subscription."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "security",
+    "steps": [
+      "Open your account and security settings.",
+      "Configure the available methods; link WhatsApp using the code-based process.",
+      "Check sessions and revoke unknown access; never share your code."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "privacy",
+    "steps": [
+      "Open My data and the consent choices.",
+      "Choose alerts and sharing separately; enable the encrypted vault only on a secure device.",
+      "Withdraw consent or export your data; manually synchronise drafts after reconnecting."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "support",
+    "steps": [
+      "Under Support, open My support requests.",
+      "Describe the problem, business and procedure concerned without revealing any code.",
+      "Track the response and add useful information to the same request."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "offers",
+    "steps": [
+      "Open Our offers and choose monthly or yearly.",
+      "Compare the plan’s services and conditions.",
+      "Go to My subscription; select the offered product again and check the summary before payment."
+    ],
+    "condition": "Service availability depends on the country and account permissions; any action that creates a commitment requires confirmation."
+  },
+  {
+    "id": "account-start",
+    "steps": [
+      "Choose Sign up or Sign in.",
+      "To sign up by email, enter your first name, last name, email and password; confirm the message received.",
+      "For WhatsApp or an email code, complete the proposed process without sharing the code."
+    ],
+    "condition": "A confirmed account; a second verification may be required for protected operations."
+  },
+  {
+    "id": "djeli",
+    "steps": [
+      "Choose the country and an available language; ask a precise question.",
+      "Read the answer, references and their dates; ask for a simpler word if needed.",
+      "Confirm any prefilled information before submission; contact an adviser when the answer is uncertain."
+    ],
+    "condition": "Optional AI and quotas; voice features available only with verified permissions, no certified legal advice."
+  },
+  {
+    "id": "whatsapp",
+    "steps": [
+      "Link your account to the number through the secure process.",
+      "Type FEATURES, SEARCH followed by a word, or OPEN followed by the service identifier.",
+      "MENU pauses the procedure; CONTINUE resumes the indicated one and CANCEL stops it."
+    ],
+    "condition": "Some services open on the secure website; codes, signatures and payments remain protected."
+  },
+  {
+    "id": "notifications",
+    "steps": [
+      "In your account, open the bell to see actions to follow up.",
+      "Choose authorised alerts; sharing and WhatsApp require separate consent.",
+      "Open the relevant file and handle the next action; mobile push notifications are not yet enabled."
+    ],
+    "condition": "In-app alerts available; Android/iOS push notifications in preparation, no sending without configuration."
+  },
+  {
+    "id": "desk",
+    "steps": [
+      "Sign in with an invited, authorised agent account.",
+      "Open only records for your service desk and within your remit; obtain the necessary consents.",
+      "Prepare the file, obtain the required paper signature and hand over the documents according to the desk’s procedure."
+    ],
+    "condition": "Authorised role and unit; aggregates do not provide access to individual records."
+  },
+  {
+    "id": "desk-aid",
+    "steps": [
+      "Open the campaign authorised for your country and service desk.",
+      "Check the territory, criteria, places, budget and beneficiary’s consent.",
+      "Submit the aid for a second approval; track amounts without promising a free subscription."
+    ],
+    "condition": "Two separate people to propose and approve; campaign conditions are recorded."
+  },
+  {
+    "id": "admin-analysis",
+    "steps": [
+      "Open the administration workspace with an authorised role.",
+      "Under Data analysis, choose country, period and channel, then apply the filters.",
+      "Export the aggregates or quarterly report; check the partial-period notice and currencies."
+    ],
+    "condition": "Administrator scope; no named lists in aggregated exports."
+  },
+  {
+    "id": "admin-cost",
+    "steps": [
+      "Open Monitoring, then the AI cost panel.",
+      "Enter verified rates and per-user or per-feature caps.",
+      "Monitor usage and alerts; an unspecified cost remains unknown, and cost caps trigger alerts without blocking usage."
+    ],
+    "condition": "Global administrator; usage quotas remain separate from financial caps."
+  },
+  {
+    "id": "admin-prices",
+    "steps": [
+      "Open Integrations and view Pricing history.",
+      "Check the recorded dates and the country’s VAT rate; a missing rate remains at 0%.",
+      "Under payments, reconcile the provider’s confirmations; do not approve a payment based on a screenshot."
+    ],
+    "condition": "Settings restricted to authorised staff; no real price or payment is changed in this tutorial."
+  },
+  {
+    "id": "integrations",
+    "steps": [
+      "Open the integration guide in the administration workspace.",
+      "Save secrets only in the secure form; configure the required address and permissions.",
+      "Check receipt, signature and actual result; APIs, signed events and alerts remain three separate channels."
+    ],
+    "condition": "Provider access required; never share a key or secret in a screenshot or conversation."
+  }
+]

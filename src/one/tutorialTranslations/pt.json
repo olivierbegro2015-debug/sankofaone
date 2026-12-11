@@ -1,0 +1,551 @@
+[
+  {
+    "id": "diagnostic",
+    "steps": [
+      "Abre o Simulador e escolhe o país do projeto.",
+      "Responde às perguntas sobre a tua atividade, os teus sócios e os teus objetivos.",
+      "Lê a proposta e os custos discriminados; inicia um processo se te convier."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "compass",
+    "steps": [
+      "Abre a Bússola e indica em que fase estás.",
+      "Escolhe a tua atividade e o país em causa.",
+      "Lê o percurso proposto e abre o procedimento correspondente."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "create",
+    "steps": [
+      "Em Criar, escolhe «Criar a minha empresa».",
+      "Preenche a tua identificação, a atividade, a sede e os sócios; verifica os valores sugeridos após a leitura do teu documento de identificação.",
+      "Relê os documentos e confirma o envio para verificação pela equipa."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "registered",
+    "steps": [
+      "Em Criar, escolhe o percurso para uma empresa já constituída.",
+      "Indica as informações da empresa e anexa o respetivo comprovativo oficial.",
+      "Pede a verificação: o estatuto oficial aguarda a verificação desse comprovativo."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "osc",
+    "steps": [
+      "Abre o percurso Associação, ONG ou fundação na Costa do Marfim.",
+      "Completa as quatro etapas e as informações dos fundadores.",
+      "Descarrega as minutas; a preparação não substitui a decisão nem o documento da administração."
+    ],
+    "condition": "Percurso exclusivo da Costa do Marfim; nos outros países, aplicam-se os respetivos serviços nacionais."
+  },
+  {
+    "id": "entreprenant",
+    "steps": [
+      "Abre e-Entreprenant para a Costa do Marfim.",
+      "Lê as condições e abre o portal oficial indicado.",
+      "Faz a declaração nesse portal; SANKOFA ONE orienta-te, mas não gera um comprovativo."
+    ],
+    "condition": "Percurso exclusivo da Costa do Marfim; nos outros países, aplicam-se os respetivos serviços nacionais."
+  },
+  {
+    "id": "dossiers",
+    "steps": [
+      "Abre Os meus processos e seleciona o teu processo.",
+      "Lê a etapa atual e a próxima ação; corrige os documentos assinalados.",
+      "Acompanha a verificação, a apresentação registada e, depois, o comprovativo oficial verificado."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "registration",
+    "steps": [
+      "Seleciona a empresa e abre a verificação do registo.",
+      "Anexa o documento oficial e a sua referência exata.",
+      "Aguarda a verificação pela equipa; nenhuma minuta comprova o registo."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "transition",
+    "steps": [
+      "Abre Do informal ao formal para a Costa do Marfim.",
+      "Avança pelas nove etapas e completa o diagnóstico.",
+      "Na etapa 4, escolhe a constituição de empresa ou e-Entreprenant; depois regressa para acompanhar o teu apoio."
+    ],
+    "condition": "Percurso exclusivo da Costa do Marfim; nos outros países, aplicam-se os respetivos serviços nacionais."
+  },
+  {
+    "id": "pnri-followup",
+    "steps": [
+      "Abre Acompanhamento PNRI na Costa do Marfim.",
+      "Preenche os procedimentos de proteção social, as formações e as necessidades de crédito.",
+      "Acompanha as etapas concluídas com os respetivos comprovativos; nenhum direito social é concedido automaticamente."
+    ],
+    "condition": "Percurso exclusivo da Costa do Marfim; nos outros países, aplicam-se os respetivos serviços nacionais."
+  },
+  {
+    "id": "census",
+    "steps": [
+      "Preenche A minha atividade e depois Os meus números.",
+      "Escolhe separadamente a orientação, os lembretes, a partilha com o balcão e as estatísticas facultativas.",
+      "Em Verifico, relê e guarda; podes voltar à ficha ou retirar as tuas escolhas mais tarde."
+    ],
+    "condition": "Costa do Marfim, com sessão iniciada na conta; autodeclaração, não registo oficial."
+  },
+  {
+    "id": "invoices",
+    "steps": [
+      "Em Gerir, abre Faturas e orçamentos.",
+      "Preenche o cliente, as linhas, as quantidades e o imposto aplicável.",
+      "Relê o total e valida; acompanha o pagamento sem considerar um rascunho como um valor recebido."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "treasury",
+    "steps": [
+      "Em Gerir, abre A minha tesouraria.",
+      "Verifica as faturas emitidas, os recebimentos e as despesas validadas.",
+      "Compara as entradas, as saídas e os vencimentos; as previsões não são receitas garantidas."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "activity-book",
+    "steps": [
+      "Abre o Livro privado de atividade com uma assinatura paga.",
+      "Regista as receitas e despesas da tua atividade.",
+      "Relê e guarda; conserva os comprovativos e partilha apenas o que escolheres."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "travel",
+    "steps": [
+      "Em Gerir, abre Viagens profissionais.",
+      "Indica o destino, as datas e as necessidades da tua missão.",
+      "Pede um orçamento a uma agência autorizada; nenhum bilhete é emitido sem confirmação efetiva."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "ledger",
+    "steps": [
+      "Em Gerir, abre Contabilidade ou Registar uma despesa.",
+      "Adiciona a data, o montante, a conta e o comprovativo.",
+      "Verifica e submete à validação; a tabela distingue os rascunhos dos lançamentos validados."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "tax-profile",
+    "steps": [
+      "Em Gerir, abre Regime fiscal e prazos.",
+      "Preenche a atividade, o volume de negócios e as informações pedidas.",
+      "Consulta o calendário; o perfil fiscal é verificado pelo pessoal, nunca autocertificado."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "statements",
+    "steps": [
+      "Abre Demonstrações financeiras para uma empresa e um regime suportados.",
+      "Importa os lançamentos e corrige os problemas assinalados nas verificações de coerência.",
+      "Pede a revisão profissional; as versões finais continuam sujeitas à certificação prevista."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "fne",
+    "steps": [
+      "Em Gerir, abre Fatura eletrónica.",
+      "Verifica a fatura e a configuração fiscal autorizada da tua empresa.",
+      "Confirma a transmissão apenas se o serviço estiver configurado; verifica o resultado efetivo no portal."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "tax-portals",
+    "steps": [
+      "Abre os portais fiscais a partir de Gerir.",
+      "Escolhe o portal oficial apresentado para a Costa do Marfim.",
+      "Inicia sessão nesse portal; a ligação não significa uma transmissão ou certificação automática."
+    ],
+    "condition": "Percurso exclusivo da Costa do Marfim; nos outros países, aplicam-se os respetivos serviços nacionais."
+  },
+  {
+    "id": "products",
+    "steps": [
+      "Em Gerir, abre os produtos ou serviços.",
+      "Preenche a descrição, o preço e as informações públicas autorizadas.",
+      "Relê e publica se a tua conta o permitir; acompanha separadamente as encomendas recebidas."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "overview",
+    "steps": [
+      "Abre Consultar informações na tua conta.",
+      "Verifica a empresa selecionada e as informações registadas.",
+      "Corrige através do formulário autorizado; nunca substituas um comprovativo oficial por uma declaração."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "business-tools",
+    "steps": [
+      "Abre Ferramentas de gestão.",
+      "Escolhe o cálculo adequado e introduz os teus valores reais ou as tuas hipóteses.",
+      "Lê o resultado e o seu âmbito; guarda apenas após releres, se a tua conta o permitir."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "bank-reconciliation",
+    "steps": [
+      "Abre Ferramentas de gestão e depois Conciliação.",
+      "Adiciona os movimentos bancários ou Mobile Money e os lançamentos a comparar.",
+      "Verifica as correspondências e as diferenças; uma proposta não é uma confirmação bancária."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "payroll",
+    "steps": [
+      "Abre Ferramentas de gestão e depois Salários na Costa do Marfim.",
+      "Indica o salário, o período, os elementos variáveis, as parcelas e as contribuições aplicáveis.",
+      "Verifica o recibo de salário segundo as regras em vigor antes de qualquer utilização profissional."
+    ],
+    "condition": "Percurso exclusivo da Costa do Marfim; nos outros países, aplicam-se os respetivos serviços nacionais."
+  },
+  {
+    "id": "stock",
+    "steps": [
+      "Abre Ferramentas de gestão e depois Stock.",
+      "Regista os produtos, as quantidades, as entradas e as saídas.",
+      "Compara o stock calculado com a contagem real e corrige as diferenças justificadas."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "purchases",
+    "steps": [
+      "Abre Ferramentas de gestão e depois Compras.",
+      "Preenche o fornecedor, as compras, as datas e os montantes.",
+      "Verifica as faturas e os vencimentos antes de guardar ou pagar."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "leave",
+    "steps": [
+      "Abre Ferramentas de gestão e depois Férias na Costa do Marfim.",
+      "Preenche o período e os dias em causa.",
+      "Verifica o resultado segundo as regras aplicáveis; uma simulação não valida uma ausência."
+    ],
+    "condition": "Percurso exclusivo da Costa do Marfim; nos outros países, aplicam-se os respetivos serviços nacionais."
+  },
+  {
+    "id": "client-followups",
+    "steps": [
+      "Abre Ferramentas de gestão e depois Clientes.",
+      "Regista as faturas por pagar, os vencimentos e os contactos autorizados.",
+      "Prepara o lembrete de pagamento e confirma o envio previsto; nenhum alerta por WhatsApp é enviado sem consentimento explícito."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "analysis",
+    "steps": [
+      "Em Gerir, abre diretamente Análise da minha atividade.",
+      "Escolhe o período e verifica as receitas, despesas e margens provenientes dos dados validados.",
+      "Compara as tendências; distingue os dados reais das hipóteses e previsões."
+    ],
+    "condition": "Acesso autorizado a Gerir; indicadores internos, não demonstrações financeiras certificadas."
+  },
+  {
+    "id": "simple-registers",
+    "steps": [
+      "Abre os registos simples a partir de Ferramentas de gestão.",
+      "Escolhe o registo e preenche os movimentos ou as informações pedidas.",
+      "Relê o total e conserva os comprovativos; não apresentes um cálculo interno como um registo certificado."
+    ],
+    "condition": "Cálculos e registos preparatórios consoante o serviço disponível."
+  },
+  {
+    "id": "contracts",
+    "steps": [
+      "Em Proteger, abre Contratos e escolhe um modelo disponível para o teu país.",
+      "Preenche as partes, os montantes, as datas e as cláusulas; usa Djeli para compreender uma palavra.",
+      "Relê a minuta e confirma o envio; não assines uma versão incompleta."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "changes",
+    "steps": [
+      "Em Proteger, abre Alterações da empresa.",
+      "Escolhe a alteração e preenche a decisão, os sócios e os documentos pedidos.",
+      "Verifica os honorários e os custos oficiais discriminados; envia para a verificação prevista."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "registry",
+    "steps": [
+      "Abre os Registos da empresa em Proteger.",
+      "Adiciona os sócios, as respetivas participações ou a decisão com a sua data.",
+      "Verifica a distribuição das participações e conserva os documentos; um registo de dados não substitui uma decisão validamente tomada."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "permits",
+    "steps": [
+      "Em Proteger, abre Autorizações ou Vigilância jurídica.",
+      "Indica a atividade e consulta os requisitos do país, as fontes e as datas.",
+      "Prepara os documentos pedidos; apenas o organismo competente emite a autorização."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "documents",
+    "steps": [
+      "Abre Os meus documentos e escolhe o documento completo.",
+      "Lê todas as páginas e verifica a versão; dá o teu consentimento se quiseres assinar.",
+      "Verifica o novo documento assinado e o respetivo certificado; o original continua conservado."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "record-action",
+    "steps": [
+      "Abre o processo que pretendes retomar no respetivo espaço.",
+      "Lê a nota de devolução e corrige os campos ou documentos em causa.",
+      "Relê e confirma o novo envio; as validações anteriores não são contornadas."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "financing",
+    "steps": [
+      "Em Desenvolver, abre Financiamento.",
+      "Adiciona a necessidade, a utilização dos fundos, os teus números e comprovativos.",
+      "Relê o processo e partilha-o com um destinatário escolhido; nenhum crédito é garantido."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "opportunities",
+    "steps": [
+      "Em Desenvolver, abre Oportunidades.",
+      "Adiciona o negócio, o contacto, o montante estimado e a próxima etapa.",
+      "Atualiza o progresso; não confundas uma oportunidade com uma venda concretizada."
+    ],
+    "condition": "Empresa com comprovativo oficial verificado e assinatura adequada; permissões verificadas pelo servidor."
+  },
+  {
+    "id": "partner",
+    "steps": [
+      "Abre Tornar-se parceiro e escolhe o teu país e a tua profissão.",
+      "Preenche os dados do escritório, a inscrição profissional e os comprovativos.",
+      "Envia a candidatura; o acesso aguarda a verificação e o acordo exigidos."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "profile",
+    "steps": [
+      "Abre Perfil público ou Recomendações.",
+      "Escolhe as informações públicas e utiliza a tua ligação pessoal.",
+      "Verifica o que é partilhado; uma recompensa depende de um pagamento confirmado e das regras de atribuição."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "compare-funding",
+    "steps": [
+      "Abre o comparador de financiamento.",
+      "Preenche os montantes, as taxas, os prazos e os custos das ofertas recebidas.",
+      "Compara o custo total e os vencimentos; o resultado não é uma oferta de crédito nem uma aprovação bancária."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "partner-services",
+    "steps": [
+      "Inicia sessão após a ativação da tua candidatura e do teu acordo.",
+      "Abre os serviços da tua profissão e do país autorizado.",
+      "Aceita e acompanha um pedido real; conserva a entrega ou a resposta autêntica do profissional."
+    ],
+    "condition": "Verificação profissional obrigatória; nenhum serviço, resposta bancária ou bilhete fictício."
+  },
+  {
+    "id": "experts",
+    "steps": [
+      "Abre Assistência ou Especialistas.",
+      "Escolhe um profissional verificado, o assunto e o horário proposto.",
+      "Relê as condições e confirma o pedido; os honorários do profissional continuam separados dos custos de reserva."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "connections",
+    "steps": [
+      "Na tua conta, abre Aplicações autorizadas.",
+      "Escolhe as permissões necessárias para uma aplicação conhecida.",
+      "Confirma a autorização; retira-a quando deixar de ser útil e nunca divulgues uma chave."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "payments",
+    "steps": [
+      "Abre As nossas ofertas e depois A minha assinatura na tua conta.",
+      "Escolhe a oferta e o período; relê os honorários, impostos, descontos e custos discriminados.",
+      "Após o pagamento junto do prestador, regressa e usa Verificar o meu pagamento; aguarda o estado confirmado."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "businesses",
+    "steps": [
+      "Abre As minhas empresas na tua conta.",
+      "Seleciona a empresa em causa antes de trabalhar.",
+      "Verifica o país e as permissões; cada empresa mantém os seus processos e a sua assinatura."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "security",
+    "steps": [
+      "Abre a tua conta e as definições de segurança.",
+      "Configura os métodos propostos; associa o WhatsApp através do procedimento com código.",
+      "Verifica as sessões e retira os acessos desconhecidos; nunca comuniques o teu código."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "privacy",
+    "steps": [
+      "Abre Os meus dados e as opções de consentimento.",
+      "Escolhe separadamente os alertas e as partilhas; ativa o cofre cifrado apenas num dispositivo seguro.",
+      "Retira um consentimento ou exporta os teus dados; sincroniza manualmente os rascunhos depois de restabeleceres a ligação."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "support",
+    "steps": [
+      "Em Assistência, abre Os meus pedidos de ajuda.",
+      "Descreve o problema, a empresa e o procedimento em causa sem revelar códigos.",
+      "Acompanha a resposta e adiciona as informações úteis no mesmo pedido."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "offers",
+    "steps": [
+      "Abre As nossas ofertas e escolhe mês ou ano.",
+      "Compara os serviços e as condições da oferta.",
+      "Vai a A minha assinatura; escolhe novamente o produto proposto e verifica o resumo antes do pagamento."
+    ],
+    "condition": "Serviço sujeito ao país e às permissões da conta; qualquer operação que implique um compromisso exige confirmação."
+  },
+  {
+    "id": "account-start",
+    "steps": [
+      "Escolhe Inscrever-me ou Iniciar sessão.",
+      "Para a inscrição por e-mail, introduz o nome próprio, o apelido, o e-mail e a palavra-passe; confirma a mensagem recebida.",
+      "Para WhatsApp ou um código por e-mail, conclui o procedimento proposto sem partilhar o código."
+    ],
+    "condition": "Uma conta confirmada; pode ser pedida uma segunda verificação para operações protegidas."
+  },
+  {
+    "id": "djeli",
+    "steps": [
+      "Escolhe o país e uma das línguas propostas; faz uma pergunta precisa.",
+      "Lê a resposta, as referências e as respetivas datas; pede uma palavra mais simples se necessário.",
+      "Confirma qualquer preenchimento prévio antes do envio; contacta um consultor quando a resposta for incerta."
+    ],
+    "condition": "IA facultativa e sujeita a quotas; vozes disponíveis apenas com direitos verificados, sem parecer jurídico certificado."
+  },
+  {
+    "id": "whatsapp",
+    "steps": [
+      "Associa a tua conta ao número através do procedimento seguro.",
+      "Escreve FONCTIONS, RECHERCHE seguido de uma palavra, ou OUVRIR seguido do identificador do serviço.",
+      "MENU coloca o procedimento em pausa; CONTINUER retoma o indicado e ANNULER cancela-o."
+    ],
+    "condition": "Alguns serviços abrem no site seguro; os códigos, as assinaturas e os pagamentos continuam protegidos."
+  },
+  {
+    "id": "notifications",
+    "steps": [
+      "Na tua conta, abre o sino para veres as ações a acompanhar.",
+      "Escolhe os alertas autorizados; a partilha e o WhatsApp exigem consentimentos separados.",
+      "Abre o processo em causa e trata da próxima ação; as notificações push móveis ainda não estão ativadas."
+    ],
+    "condition": "Alertas na aplicação disponíveis; notificações push Android/iOS em preparação, sem envio sem configuração."
+  },
+  {
+    "id": "desk",
+    "steps": [
+      "Inicia sessão com uma conta de agente convidado e autorizado.",
+      "Abre apenas as fichas do teu balcão e do teu âmbito de atuação; recolhe os consentimentos necessários.",
+      "Prepara o processo, recolhe a assinatura em papel prevista e entrega os documentos segundo o procedimento do balcão."
+    ],
+    "condition": "Função e unidade autorizadas; os dados agregados não dão acesso às fichas individuais."
+  },
+  {
+    "id": "desk-aid",
+    "steps": [
+      "Abre a campanha autorizada para o teu país e o teu balcão.",
+      "Verifica o território, os critérios, as vagas, o orçamento e o consentimento do beneficiário.",
+      "Submete o apoio a uma segunda validação; acompanha os montantes sem prometer uma assinatura gratuita."
+    ],
+    "condition": "Duas pessoas distintas para propor e validar; condições da campanha registadas."
+  },
+  {
+    "id": "admin-analysis",
+    "steps": [
+      "Abre a área de administração com uma função autorizada.",
+      "Em Análise de dados, escolhe o país, o período e o canal e aplica os filtros.",
+      "Exporta os dados agregados ou o relatório trimestral; verifica a indicação de período parcial e as moedas."
+    ],
+    "condition": "Âmbito de administrador; nenhuma lista nominativa nas exportações agregadas."
+  },
+  {
+    "id": "admin-cost",
+    "steps": [
+      "Abre Supervisão e depois o painel de custos de IA.",
+      "Preenche os preços verificados e os limites por utilizador ou funcionalidade.",
+      "Verifica a utilização e os alertas; um custo não preenchido continua desconhecido e os limites de custo emitem alertas sem bloquear."
+    ],
+    "condition": "Administrador global; as quotas de utilização continuam separadas dos limites financeiros."
+  },
+  {
+    "id": "admin-prices",
+    "steps": [
+      "Abre Integrações e consulta o Histórico de preços.",
+      "Verifica as datas registadas e a taxa de IVA do país; uma taxa ausente mantém-se em 0 %.",
+      "Nos pagamentos, faz a conciliação com as confirmações do prestador; não valides um pagamento com base numa captura de ecrã."
+    ],
+    "condition": "Definições reservadas ao pessoal autorizado; nenhum preço ou pagamento real é alterado neste tutorial."
+  },
+  {
+    "id": "integrations",
+    "steps": [
+      "Abre o guia da integração na área de administração.",
+      "Guarda os segredos apenas no formulário seguro; configura o endereço e as permissões previstos.",
+      "Verifica a receção, a assinatura e o resultado efetivo; API, eventos assinados e alertas continuam a ser três vias distintas."
+    ],
+    "condition": "Acesso de prestador necessário; nunca partilhes uma chave ou um segredo numa captura de ecrã ou conversa."
+  }
+]

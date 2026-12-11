@@ -8,6 +8,7 @@ import { ArrowRight, Award, Trophy, BadgeCheck, Building2, Check, Globe2, IdCard
 import heroImage from '@/assets/v5-hero-entrepreneure.webp';
 import heroImageLite from '@/assets/v5-hero-entrepreneure-lite.webp';
 import heroImageAvif from '@/assets/v5-hero-entrepreneure.avif';
+import heroAvifSmall from '@/assets/hero-ci-700.avif.asset.json';
 import { preload } from 'react-dom';
 import { useDataSaver } from '../dataSaver';
 import { HERO_TONES } from './heroTones';
@@ -85,13 +86,16 @@ export function HeroV31({ eyebrow, title, tagline, actions, country }: { eyebrow
   const src = heroImageFor(country, lite);
   // Same photo in AVIF (≈43 KB instead of ≈74 KB) for browsers that read it; the WebP stays for the others.
   const avif = src === heroImage ? heroImageAvif : undefined;
-  if (avif) preload(avif, { as: 'image', type: 'image/avif', fetchPriority: 'high' });
-  const img = <img className="v31-hero-img" src={src} alt="" width={1280} height={720} fetchPriority="high" decoding="async" />;
+  const sizes = '(max-width: 700px) 100vw, (max-width: 1100px) 80vw, 1000px';
+  const avifSet = avif ? `${heroAvifSmall.url} 700w, ${avif} 1280w` : undefined;
+  if (avif) preload(avif, { as: 'image', type: 'image/avif', fetchPriority: 'high', imageSrcSet: avifSet, imageSizes: sizes });
+  const smaller = heroImageFor(country, true);
+  const img = <img className="v31-hero-img" src={src} srcSet={!lite ? `${smaller} 640w, ${src} 1280w` : undefined} sizes={sizes} alt="" width={1280} height={720} fetchPriority="high" decoding="async" />;
   // While the photo arrives (slow networks, slow phones) the frame shows the photo's own tones, not a black box.
   const tones = HERO_TONES[(country ?? '').toLowerCase()] ?? HERO_TONES['ci'];
   const toneStyle = tones ? { backgroundImage: `linear-gradient(180deg, ${tones[0]}, ${tones[1]})` } : undefined;
   return <section className="v31-hero" aria-label={L('Présentation')} style={toneStyle}>
-    {avif ? <picture><source type="image/avif" srcSet={avif} />{img}</picture> : img}
+    {avif ? <picture><source type="image/avif" srcSet={avifSet} sizes={sizes} />{img}</picture> : img}
     <div className="v31-hero-copy">
       {eyebrow && <p className="v31-hero-eyebrow">{eyebrow}</p>}
       <h1>{title}</h1>

@@ -1,0 +1,551 @@
+[
+  {
+    "id": "diagnostic",
+    "steps": [
+      "Abre el Simulador y elige el país del proyecto.",
+      "Responde a las preguntas sobre tu actividad, tus socios y tus objetivos.",
+      "Lee la propuesta y los gastos por separado; inicia un expediente si te conviene."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "compass",
+    "steps": [
+      "Abre Brújula e indica en qué punto estás.",
+      "Elige tu actividad y el país correspondiente.",
+      "Lee el recorrido propuesto y abre el trámite correspondiente."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "create",
+    "steps": [
+      "En Crear, elige «Crear mi empresa».",
+      "Introduce tu identidad, tu actividad, el domicilio social y los socios; comprueba los datos propuestos tras la lectura de tu documento de identidad.",
+      "Revisa los documentos y confirma el envío para que el equipo los compruebe."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "registered",
+    "steps": [
+      "En Crear, elige el recorrido para una empresa ya creada.",
+      "Indica los datos de la empresa y adjunta su justificante oficial.",
+      "Solicita la verificación: el estado oficial queda pendiente de la comprobación de ese justificante."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "osc",
+    "steps": [
+      "Abre el recorrido Asociación, ONG o fundación en Costa de Marfil.",
+      "Completa las cuatro etapas y los datos de los fundadores.",
+      "Descarga los borradores; la preparación no sustituye ni la decisión ni el documento de la Administración."
+    ],
+    "condition": "Este recorrido está disponible solo en Costa de Marfil; los demás países utilizan sus servicios nacionales."
+  },
+  {
+    "id": "entreprenant",
+    "steps": [
+      "Abre e-Entreprenant para Costa de Marfil.",
+      "Lee las condiciones y abre el portal oficial indicado.",
+      "Realiza la declaración en ese portal; SANKOFA ONE te orienta, pero no genera un justificante."
+    ],
+    "condition": "Este recorrido está disponible solo en Costa de Marfil; los demás países utilizan sus servicios nacionales."
+  },
+  {
+    "id": "dossiers",
+    "steps": [
+      "Abre Mis expedientes y selecciona tu expediente.",
+      "Lee la etapa actual y la siguiente acción; corrige los documentos señalados.",
+      "Sigue la comprobación, la presentación registrada y, después, el justificante oficial verificado."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "registration",
+    "steps": [
+      "Selecciona la empresa y abre la verificación de inscripción.",
+      "Adjunta el documento oficial y su referencia exacta.",
+      "Espera la comprobación del equipo; ningún borrador acredita la inscripción."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "transition",
+    "steps": [
+      "Abre De lo informal a lo formal para Costa de Marfil.",
+      "Avanza por las nueve etapas y completa el diagnóstico.",
+      "En la etapa 4, elige creación o e-Entreprenant; vuelve después para seguir tu acompañamiento."
+    ],
+    "condition": "Este recorrido está disponible solo en Costa de Marfil; los demás países utilizan sus servicios nacionales."
+  },
+  {
+    "id": "pnri-followup",
+    "steps": [
+      "Abre Seguimiento PNRI en Costa de Marfil.",
+      "Introduce los trámites de protección social, las formaciones y las necesidades de crédito.",
+      "Sigue las etapas realizadas con sus justificantes; no se concede ningún derecho de protección social automáticamente."
+    ],
+    "condition": "Este recorrido está disponible solo en Costa de Marfil; los demás países utilizan sus servicios nacionales."
+  },
+  {
+    "id": "census",
+    "steps": [
+      "Completa Mi actividad y luego Mis cifras.",
+      "Elige por separado la orientación, los recordatorios, los datos que compartes con la ventanilla y las estadísticas opcionales.",
+      "En Verifico, revisa y guarda; más adelante podrás consultar la ficha o retirar tus elecciones."
+    ],
+    "condition": "Costa de Marfil, con sesión iniciada; es una autodeclaración, no una inscripción oficial."
+  },
+  {
+    "id": "invoices",
+    "steps": [
+      "En Gestionar, abre Facturas y presupuestos.",
+      "Introduce el cliente, los conceptos, las cantidades y el impuesto aplicable.",
+      "Revisa el total y valida; sigue el pago sin considerar un borrador como cobrado."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "treasury",
+    "steps": [
+      "En Gestionar, abre Mi tesorería.",
+      "Comprueba las facturas emitidas, los cobros y los gastos validados.",
+      "Compara las entradas, las salidas y los vencimientos; las previsiones no son ingresos ya obtenidos."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "activity-book",
+    "steps": [
+      "Abre el Libro privado de actividad con una suscripción pagada.",
+      "Anota los ingresos y gastos de tu actividad.",
+      "Revisa y guarda; conserva los justificantes y comparte solo lo que elijas."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "travel",
+    "steps": [
+      "En Gestionar, abre Viajes profesionales.",
+      "Indica el destino, las fechas y las necesidades de tu misión.",
+      "Solicita un presupuesto a una agencia autorizada; no se emite ningún billete sin una confirmación real."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "ledger",
+    "steps": [
+      "En Gestionar, abre Contabilidad o Registrar un gasto.",
+      "Añade la fecha, el importe, la cuenta y el justificante.",
+      "Comprueba y envía para validación; la tabla distingue los borradores de los asientos validados."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "tax-profile",
+    "steps": [
+      "En Gestionar, abre Régimen fiscal y plazos.",
+      "Introduce la actividad, la facturación y los datos solicitados.",
+      "Consulta el calendario; el personal comprueba el perfil fiscal, que nunca se autocertifica."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "statements",
+    "steps": [
+      "Abre Estados financieros para una empresa y un régimen admitidos.",
+      "Importa los asientos y corrige los problemas detectados en los controles de coherencia.",
+      "Solicita la revisión profesional; las versiones finales siguen sujetas a la certificación prevista."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "fne",
+    "steps": [
+      "En Gestionar, abre Factura electrónica.",
+      "Comprueba la factura y la configuración fiscal autorizada de tu empresa.",
+      "Confirma la transmisión solo si el servicio está configurado; comprueba el resultado real del portal."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "tax-portals",
+    "steps": [
+      "Abre los portales fiscales desde Gestionar.",
+      "Elige el portal oficial mostrado para Costa de Marfil.",
+      "Inicia sesión en ese portal; el enlace no implica una transmisión ni una certificación automática."
+    ],
+    "condition": "Este recorrido está disponible solo en Costa de Marfil; los demás países utilizan sus servicios nacionales."
+  },
+  {
+    "id": "products",
+    "steps": [
+      "En Gestionar, abre los productos o servicios.",
+      "Introduce la descripción, el precio y la información pública autorizada.",
+      "Revisa y publica si tu cuenta lo permite; sigue por separado los pedidos recibidos."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "overview",
+    "steps": [
+      "Abre Consultar mis datos en tu cuenta.",
+      "Comprueba la empresa seleccionada y los datos guardados.",
+      "Corrige mediante el formulario autorizado; nunca sustituyas un justificante oficial por una declaración."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "business-tools",
+    "steps": [
+      "Abre Herramientas de gestión.",
+      "Elige el cálculo adecuado e introduce tus cifras reales o tus hipótesis.",
+      "Lee el resultado y su alcance; guarda solo después de revisarlo, si tu cuenta lo permite."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "bank-reconciliation",
+    "steps": [
+      "Abre Herramientas de gestión y luego Conciliación.",
+      "Añade los movimientos bancarios o de Mobile Money y los asientos que quieras comparar.",
+      "Comprueba las coincidencias y las diferencias; una propuesta no es una confirmación bancaria."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "payroll",
+    "steps": [
+      "Abre Herramientas de gestión y luego Nóminas en Costa de Marfil.",
+      "Indica el salario, el período, los elementos variables, las partes de cálculo fiscal y las cotizaciones aplicables.",
+      "Comprueba la nómina conforme a las normas vigentes antes de cualquier uso profesional."
+    ],
+    "condition": "Este recorrido está disponible solo en Costa de Marfil; los demás países utilizan sus servicios nacionales."
+  },
+  {
+    "id": "stock",
+    "steps": [
+      "Abre Herramientas de gestión y luego Existencias.",
+      "Anota los productos, las cantidades, las entradas y las salidas.",
+      "Compara las existencias calculadas con el recuento real y corrige las diferencias justificadas."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "purchases",
+    "steps": [
+      "Abre Herramientas de gestión y luego Compras.",
+      "Introduce el proveedor, las compras, las fechas y los importes.",
+      "Comprueba las facturas y los vencimientos antes de guardar o pagar."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "leave",
+    "steps": [
+      "Abre Herramientas de gestión y luego Vacaciones en Costa de Marfil.",
+      "Introduce el período y los días correspondientes.",
+      "Comprueba el resultado según las normas aplicables; una simulación no autoriza una ausencia."
+    ],
+    "condition": "Este recorrido está disponible solo en Costa de Marfil; los demás países utilizan sus servicios nacionales."
+  },
+  {
+    "id": "client-followups",
+    "steps": [
+      "Abre Herramientas de gestión y luego Clientes.",
+      "Anota las facturas pendientes, los vencimientos y los contactos autorizados.",
+      "Prepara el recordatorio y confirma el envío previsto; no se envía ninguna alerta por WhatsApp sin consentimiento explícito."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "analysis",
+    "steps": [
+      "En Gestionar, abre directamente Análisis de mi actividad.",
+      "Elige el período y comprueba los ingresos, gastos y márgenes procedentes de los datos validados.",
+      "Compara las tendencias; distingue los datos reales de las hipótesis y las previsiones."
+    ],
+    "condition": "Acceso autorizado a Gestionar; indicadores internos, no estados financieros certificados."
+  },
+  {
+    "id": "simple-registers",
+    "steps": [
+      "Abre los registros simples desde Herramientas de gestión.",
+      "Elige el registro e introduce los movimientos o los datos solicitados.",
+      "Revisa el total y conserva los justificantes; no presentes un cálculo interno como un registro certificado."
+    ],
+    "condition": "Cálculos y registros preparatorios según el servicio disponible."
+  },
+  {
+    "id": "contracts",
+    "steps": [
+      "En Proteger, abre Contratos y elige un modelo disponible para tu país.",
+      "Introduce las partes, los importes, las fechas y las cláusulas; usa Djeli para entender una palabra.",
+      "Revisa el borrador y confirma su envío; no firmes una versión incompleta."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "changes",
+    "steps": [
+      "En Proteger, abre Cambios de empresa.",
+      "Elige el cambio e introduce la decisión, los socios y los documentos solicitados.",
+      "Comprueba los honorarios y los gastos oficiales por separado; envía para la comprobación prevista."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "registry",
+    "steps": [
+      "Abre los Registros de la empresa en Proteger.",
+      "Añade los socios, sus participaciones o la decisión con su fecha.",
+      "Comprueba el reparto y conserva los documentos; introducir datos no sustituye una decisión válidamente adoptada."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "permits",
+    "steps": [
+      "En Proteger, abre Autorizaciones o Vigilancia jurídica.",
+      "Indica la actividad y consulta los requisitos del país, las fuentes y las fechas.",
+      "Prepara los documentos solicitados; solo el organismo competente expide la autorización."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "documents",
+    "steps": [
+      "Abre Mis documentos y elige el documento completo.",
+      "Lee todas las páginas y la versión; da tu consentimiento si deseas firmar.",
+      "Comprueba el nuevo documento firmado y su certificado; el original se conserva."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "record-action",
+    "steps": [
+      "Abre el expediente que quieras retomar en su espacio.",
+      "Lee la nota de devolución y corrige los campos o documentos correspondientes.",
+      "Revisa y confirma el nuevo envío; no se eluden las validaciones anteriores."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "financing",
+    "steps": [
+      "En Desarrollar, abre Financiación.",
+      "Añade la necesidad, el uso de los fondos, tus cifras y justificantes.",
+      "Revisa el expediente y compártelo con el destinatario que elijas; no se garantiza ningún crédito."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "opportunities",
+    "steps": [
+      "En Desarrollar, abre Oportunidades.",
+      "Añade la oportunidad comercial, el contacto, el importe estimado y la siguiente etapa.",
+      "Actualiza el avance; no confundas una oportunidad con una venta realizada."
+    ],
+    "condition": "Empresa con justificante oficial verificado y suscripción adecuada; el servidor comprueba los permisos."
+  },
+  {
+    "id": "partner",
+    "steps": [
+      "Abre Ser socio y elige tu país y tu profesión.",
+      "Introduce los datos del despacho, la inscripción profesional y los justificantes.",
+      "Envía la candidatura; el acceso queda pendiente de la verificación y del convenio requeridos."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "profile",
+    "steps": [
+      "Abre Perfil público o Referidos.",
+      "Elige la información pública y utiliza tu enlace personal.",
+      "Comprueba lo que se comparte; una recompensa depende de un pago confirmado y de las reglas de descuento."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "compare-funding",
+    "steps": [
+      "Abre el comparador de financiación.",
+      "Introduce los importes, los tipos de interés, los plazos y los gastos de las ofertas recibidas.",
+      "Compara el coste total y los vencimientos; el resultado no es una oferta de crédito ni una aprobación bancaria."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "partner-services",
+    "steps": [
+      "Inicia sesión tras la activación de tu candidatura y de tu convenio.",
+      "Abre los servicios de tu profesión y del país autorizado.",
+      "Acepta y sigue una solicitud real; conserva la entrega o la respuesta auténtica del profesional."
+    ],
+    "condition": "Verificación profesional obligatoria; ningún servicio, respuesta bancaria ni billete ficticio."
+  },
+  {
+    "id": "experts",
+    "steps": [
+      "Abre Asistencia o Expertos.",
+      "Elige un profesional verificado, el tema y la franja horaria propuesta.",
+      "Revisa las condiciones y confirma la solicitud; los honorarios del profesional son independientes de los gastos de reserva."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "connections",
+    "steps": [
+      "En tu cuenta, abre Aplicaciones autorizadas.",
+      "Elige los permisos necesarios para una aplicación conocida.",
+      "Confirma la autorización; retírala cuando ya no sea útil y nunca reveles una clave."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "payments",
+    "steps": [
+      "Abre Nuestras ofertas y luego Mi suscripción en tu cuenta.",
+      "Elige la oferta y el período; revisa los honorarios, los impuestos, los descuentos y los gastos por separado.",
+      "Después de pagar con el proveedor, vuelve y utiliza Verificar mi pago; espera a que el estado esté confirmado."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "businesses",
+    "steps": [
+      "Abre Mis empresas en tu cuenta.",
+      "Selecciona la empresa correspondiente antes de trabajar.",
+      "Comprueba su país y sus permisos; cada empresa conserva sus expedientes y su suscripción."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "security",
+    "steps": [
+      "Abre tu cuenta y los ajustes de seguridad.",
+      "Configura los métodos propuestos; vincula WhatsApp mediante el proceso con código.",
+      "Comprueba las sesiones y retira los accesos desconocidos; nunca comuniques tu código."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "privacy",
+    "steps": [
+      "Abre Mis datos y las opciones de consentimiento.",
+      "Elige por separado las alertas y los datos que compartes; activa la caja fuerte cifrada solo en un dispositivo seguro.",
+      "Retira un consentimiento o exporta tus datos; sincroniza manualmente los borradores al recuperar la conexión."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "support",
+    "steps": [
+      "En Asistencia, abre Mis solicitudes de ayuda.",
+      "Describe el problema, la empresa y el trámite correspondiente sin revelar ningún código.",
+      "Sigue la respuesta y añade la información útil en la misma solicitud."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "offers",
+    "steps": [
+      "Abre Nuestras ofertas y elige mes o año.",
+      "Compara los servicios y las condiciones de la oferta.",
+      "Ve a Mi suscripción; vuelve a elegir el producto propuesto y comprueba el resumen antes de pagar."
+    ],
+    "condition": "Servicio sujeto al país y a los permisos de la cuenta; toda operación que implique un compromiso requiere confirmación."
+  },
+  {
+    "id": "account-start",
+    "steps": [
+      "Elige Registrarme o Iniciar sesión.",
+      "Para registrarte por correo electrónico, introduce nombre, apellidos, correo electrónico y contraseña; confirma el mensaje recibido.",
+      "Para WhatsApp o un código por correo electrónico, completa el proceso propuesto sin compartir el código."
+    ],
+    "condition": "Una cuenta confirmada; puede solicitarse una segunda verificación para las operaciones protegidas."
+  },
+  {
+    "id": "djeli",
+    "steps": [
+      "Elige el país y uno de los idiomas propuestos; haz una pregunta precisa.",
+      "Lee la respuesta, las referencias y sus fechas; pide una palabra más sencilla si hace falta.",
+      "Confirma cualquier dato rellenado automáticamente antes del envío; contacta con un asesor cuando la respuesta sea incierta."
+    ],
+    "condition": "IA opcional y sujeta a cuotas; las voces solo están disponibles con derechos verificados; no se ofrece asesoramiento jurídico certificado."
+  },
+  {
+    "id": "whatsapp",
+    "steps": [
+      "Vincula tu cuenta al número mediante el proceso seguro.",
+      "Escribe FONCTIONS, RECHERCHE seguido de una palabra, u OUVRIR seguido del identificador del servicio.",
+      "MENU pone el trámite en pausa; CONTINUER retoma el indicado y ANNULER lo detiene."
+    ],
+    "condition": "Algunos servicios se abren en el sitio seguro; los códigos, las firmas y los pagos siguen protegidos."
+  },
+  {
+    "id": "notifications",
+    "steps": [
+      "En tu cuenta, abre la campana para ver las acciones pendientes.",
+      "Elige las alertas autorizadas; compartir datos y usar WhatsApp requieren un consentimiento por separado.",
+      "Abre el expediente correspondiente y realiza la siguiente acción; las notificaciones push móviles aún no están activadas."
+    ],
+    "condition": "Alertas disponibles en la aplicación; notificaciones push de Android/iOS en preparación, sin envíos hasta que se configuren."
+  },
+  {
+    "id": "desk",
+    "steps": [
+      "Inicia sesión con una cuenta de agente invitado y autorizado.",
+      "Abre únicamente las fichas de tu ventanilla y de tu ámbito; recoge los consentimientos necesarios.",
+      "Prepara el expediente, recoge la firma en papel prevista y entrega los documentos según el procedimiento de la ventanilla."
+    ],
+    "condition": "Rol y unidad autorizados; los datos agregados no dan acceso a las fichas individuales."
+  },
+  {
+    "id": "desk-aid",
+    "steps": [
+      "Abre la campaña autorizada para tu país y tu ventanilla.",
+      "Comprueba el territorio, los criterios, las plazas, el presupuesto y el consentimiento del beneficiario.",
+      "Somete la ayuda a una segunda validación; sigue los importes sin prometer una suscripción gratuita."
+    ],
+    "condition": "Dos personas distintas para proponer y validar; condiciones de la campaña registradas."
+  },
+  {
+    "id": "admin-analysis",
+    "steps": [
+      "Abre el panel de administración con un rol autorizado.",
+      "En Análisis de datos, elige el país, el período y el canal y aplica los filtros.",
+      "Exporta los datos agregados o el informe trimestral; comprueba la indicación de período parcial y las monedas."
+    ],
+    "condition": "Ámbito de administrador; ninguna lista con nombres en las exportaciones de datos agregados."
+  },
+  {
+    "id": "admin-cost",
+    "steps": [
+      "Abre Supervisión y luego el panel de costes de IA.",
+      "Introduce tarifas verificadas y los límites por usuario o función.",
+      "Controla el uso y las alertas; un coste no introducido sigue siendo desconocido, y los límites de coste generan alertas sin bloquear."
+    ],
+    "condition": "Administrador global; las cuotas de uso siguen siendo independientes de los límites financieros."
+  },
+  {
+    "id": "admin-prices",
+    "steps": [
+      "Abre Integraciones y consulta el Historial de tarifas.",
+      "Comprueba las fechas registradas y el tipo de IVA del país; un tipo no indicado se mantiene en el 0 %.",
+      "En los pagos, concilia las confirmaciones del proveedor; no valides un pago a partir de una captura de pantalla."
+    ],
+    "condition": "Ajustes reservados al personal autorizado; en este tutorial no se modifica ninguna tarifa ni ningún pago real."
+  },
+  {
+    "id": "integrations",
+    "steps": [
+      "Abre la guía de la integración en el panel de administración.",
+      "Guarda los secretos únicamente en el formulario seguro; configura la dirección y los permisos previstos.",
+      "Comprueba la recepción, la firma y el resultado real; la API, los eventos firmados y las alertas siguen siendo tres vías distintas."
+    ],
+    "condition": "Se requiere acceso al proveedor; nunca compartas una clave ni un secreto en una captura de pantalla o una conversación."
+  }
+]
