@@ -54,5 +54,8 @@
 - [x] Vitesse : 7 jours visiteurs mesurés ; 6 essais publiés. Image d’accueil mobile 700 px ajoutée et sélection vérifiée ; gain réel après publication à mesurer.
 
 - [x] Domaines : sankofaone.com et www vérifiés (11 déc.), aucune source nginx trouvée ; réindexer Google après publication
-- [ ] Fluidité (11 décembre) : corriger les reprises partenaires et les réponses de connexion périmées ; retester les parcours publics et connectés sans écriture réelle.
-- [ ] Tutoriel officiel français : vérifier la vidéo terminée, l’installer dans Tutoriels et retester lecture et chapitres, sans logo Legalis Africa ni publication.
+- [x] Fluidité (11 décembre) : reprises partenaires et guichets, réponses de connexion périmées corrigées ; 34 contrôles navigateur téléphone/ordinateur sans écriture métier, tests complets validés. Bilan docs/fluidite-2026-12-11.md.
+- [x] Tutoriel officiel français : vidéo v4 plein cadre installée, 298 s, logo SANKOFA ONE uniquement ; lecture et raccourci stock testés à 360/1280, sans publication.
+- [x] Guide Word : 5 langues, 76 pages, 61 services avec liens, étapes, vérifications et dépannage, 10 annexes ; 380 pages inspectées, 5 fichiers validés et téléchargements testés à 360/1280.
+- [x] Installation immédiate demandée à 20:09 UTC : tutoriels et corrections dans l’aperçu, dix changements d’espace par clic vérifiés sans écriture métier ; publication seulement sur accord explicite.
+- [x] Word fusionné demandé à 20:10 UTC : les 61 services et dix fiches pratiques sont dans un seul document de 76 pages par langue, sans guide distinct par service.

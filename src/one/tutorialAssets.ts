@@ -1,10 +1,10 @@
 import type { UiLang } from './i18n';
-import guidefr from '@/assets/tutorials/guide-complet-fr.docx.asset.json';
-import guideen from '@/assets/tutorials/guide-complet-en.docx.asset.json';
-import guidept from '@/assets/tutorials/guide-complet-pt.docx.asset.json';
-import guidees from '@/assets/tutorials/guide-complet-es.docx.asset.json';
-import guidear from '@/assets/tutorials/guide-complet-ar.docx.asset.json';
-import videofr from '@/assets/tutorials/tutoriel-complet-fr.mp4.asset.json';
+import guidefr from '@/assets/tutorials/guide-detaille-fr.docx.asset.json';
+import guideen from '@/assets/tutorials/guide-detaille-en.docx.asset.json';
+import guidept from '@/assets/tutorials/guide-detaille-pt.docx.asset.json';
+import guidees from '@/assets/tutorials/guide-detaille-es.docx.asset.json';
+import guidear from '@/assets/tutorials/guide-detaille-ar.docx.asset.json';
+import videofr from '@/assets/tutorials/tutoriel-officiel-fr-v4.mp4.asset.json';
 import videoen from '@/assets/tutorials/tutoriel-complet-en.mp4.asset.json';
 import videopt from '@/assets/tutorials/tutoriel-complet-pt.mp4.asset.json';
 import videoes from '@/assets/tutorials/tutoriel-complet-es.mp4.asset.json';

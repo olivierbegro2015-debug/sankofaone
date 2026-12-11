@@ -38,7 +38,7 @@ function Tutorials() {
     <section className="tutorial-section tutorial-guide" aria-label={L('Guide complet')}>
       <FileText size={32} aria-hidden />
       <div><h2>{L('Guide complet')}</h2>
-        <p className="tutorial-meta">{L('61 fonctionnalités · Guide Word dans la langue choisie')}</p>
+        <p className="tutorial-meta">{L('76 pages · Tous les services dans un seul guide Word')}</p>
         <p>{L('Entrepreneurs, diaspora et agents de guichet.')}</p>
         <Button asChild className="tutorial-download"><a href={guide.url} download="sankofa-one-guide-complet.docx"><Download aria-hidden />{L('Télécharger le guide Word')}</a></Button>
       </div>

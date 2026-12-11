@@ -22,8 +22,10 @@ export function TutorialLibrary() {
   const pendingTime = useRef(0);
   const lang = appLang();
   const [texts, setTexts] = useState<{ lang: string; rows: TutorialTranslation[] } | null>(null);
+  const [textFailed, setTextFailed] = useState(false);
+  const [textRetry, setTextRetry] = useState(0);
   useEffect(() => { pendingTime.current = tutorialStart(selected, lang); setFailure(false); }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps -- preserve the selected service when switching films
-  useEffect(() => { let active = true; void loadTutorialText(lang).then(rows => { if (active) setTexts({ lang, rows }); }).catch(() => { if (active) setTexts(null); }); return () => { active = false; }; }, [lang]);
+  useEffect(() => { let active = true; setTextFailed(false); void loadTutorialText(lang).then(rows => { if (active) setTexts({ lang, rows }); }).catch(() => { if (active) { setTexts(null); setTextFailed(true); } }); return () => { active = false; }; }, [lang, textRetry]);
   const langIndex = WA_LANGS.indexOf(lang);
   const label = (labels: string[]) => labels[langIndex] ?? labels[0] ?? '';
   const current = catalogue.items.find(item => item.id === selected);
@@ -67,7 +69,7 @@ export function TutorialLibrary() {
           : <Button type="button" className="tutorial-start" onClick={() => { pendingTime.current = 0; setLoaded(true); }}><Play aria-hidden />{L('Lire le tutoriel complet')}</Button>}
         {failure && <p role="alert">{L('La vidéo ne peut pas être lue. Télécharge-la ou réessaie.')} <Button type="button" variant="outline" onClick={() => { setFailure(false); video.current?.load(); }}>{L('Réessayer')}</Button></p>}
         <p className="tutorial-meta">{L('Vidéo, étapes et guide dans la langue choisie. Les captures restent des repères, pas une preuve d’exécution.')}</p>
-        {text ? <><ol className="tutorial-instructions" lang={lang}>{text.steps.map(step => <li key={step}>{step}</li>)}</ol><p className="tutorial-meta" lang={lang}>{text.condition}</p></> : <p role="status">{L('Chargement des étapes…')}</p>}
+        {text ? <><ol className="tutorial-instructions" lang={lang}>{text.steps.map(step => <li key={step}>{step}</li>)}</ol><p className="tutorial-meta" lang={lang}>{text.condition}</p></> : textFailed ? <div><p role="alert">{L('Chargement impossible.')}</p><Button type="button" variant="outline" onClick={() => setTextRetry(n => n + 1)}>{L('Réessayer')}</Button></div> : <p role="status">{L('Chargement des étapes…')}</p>}
         {asset && <Button asChild variant="outline"><a href={asset.url} download={`sankofa-one-tutoriel-complet-${lang}.mp4`}><Download size={17} aria-hidden />{L('Télécharger le tutoriel complet')}</a></Button>}
       </div>
     </div>

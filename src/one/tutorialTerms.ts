@@ -1,6 +1,7 @@
 import { addTranslations } from './appI18n';
 
 addTranslations({
+  '76 pages · Tous les services dans un seul guide Word': ['76 pages · All services in one Word guide', '76 páginas · Todos os serviços num único guia Word', '76 páginas · Todos los servicios en una sola guía Word', '76 صفحة · جميع الخدمات في دليل Word واحد'],
   'Français · 4 min 58 · Voix et sous-titres': ['French · 4 min 58 · Narration and subtitles', 'Francês · 4 min 58 · Narração e legendas', 'Francés · 4 min 58 · Narración y subtítulos', 'الفرنسية · 4 دقائق و58 ثانية · تعليق صوتي وترجمة نصية'],
   'Les raccourcis ouvrent la présentation du service. Les étapes détaillées restent sous la vidéo et dans le guide Word.': ['Shortcuts open the service overview. Detailed steps remain below the video and in the Word guide.', 'Os atalhos abrem a apresentação do serviço. As etapas detalhadas ficam abaixo do vídeo e no guia Word.', 'Los accesos directos abren la presentación del servicio. Los pasos detallados siguen bajo el vídeo y en la guía Word.', 'تفتح الاختصارات عرض الخدمة. تبقى الخطوات التفصيلية أسفل الفيديو وفي دليل Word.'],
   '61 fonctionnalités · Une seule vidéo complète': ['61 features · One complete video', '61 funcionalidades · Um único vídeo completo', '61 funciones · Un único vídeo completo', '61 وظيفة · فيديو كامل واحد'],

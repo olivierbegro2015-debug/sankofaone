@@ -31,8 +31,8 @@ describe('catalogue des tutoriels par fonctionnalité', () => {
       const rows = await loadTutorialText(lang);
       expect(rows.map(item => item.id)).toEqual(catalogue.items.map(item => item.id));
       expect(rows.every(item => item.steps.length === 3 && item.condition.length > 0)).toBe(true);
-      expect(tutorialVideos[lang].url).toContain(`complet-${lang}`);
-      expect(tutorialGuides[lang].url).toContain(`complet-${lang}`);
+      expect(tutorialVideos[lang].url).toContain(lang === 'fr' ? 'officiel-fr-v4' : `complet-${lang}`);
+      expect(tutorialGuides[lang].url).toContain(`detaille-${lang}`);
     }
   });
 });
