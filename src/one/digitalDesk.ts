@@ -94,11 +94,10 @@ export const DIGITAL_STATE: Record<DigitalLevel, string> = {
 };
 
 export type DeskStructure = { name: string; role: string; url: string };
-/** Official structures presented for a country's digital desk. Côte d'Ivoire: GUDE-PME and CEPICI (owner's choice). */
+/** Official structures presented for a country's digital desk. Côte d'Ivoire: GUDE-PME only (owner's choice). */
 const STRUCTURES: Record<string, DeskStructure[]> = {
   CI: [
     { name: 'GUDE-PME', role: 'Guichet unique de développement des PME : formalisation, accompagnement, financement et marchés', url: 'https://gudepme.ci/' },
-    { name: 'CEPICI', role: 'Centre de promotion des investissements : guichet unique de création d’entreprise', url: 'https://www.cepici.ci/' },
   ],
 };
 export function deskStructures(code: string): DeskStructure[] {

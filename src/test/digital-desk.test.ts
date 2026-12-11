@@ -19,9 +19,9 @@ describe('digital company creation screening', () => {
     expect(gaps).not.toContain('KE');
     expect(gaps.length).toBe(39);
   });
-  it('presents Côte d’Ivoire with the GUDE-PME and the CEPICI', () => {
-    expect(deskStructures('CI').map(x => x.name)).toEqual(['GUDE-PME', 'CEPICI']);
-    expect(deskStructures('ci').map(x => x.name)).toEqual(['GUDE-PME', 'CEPICI']);
+  it('presents Côte d’Ivoire with only the GUDE-PME', () => {
+    expect(deskStructures('CI').map(x => x.name)).toEqual(['GUDE-PME']);
+    expect(deskStructures('ci').map(x => x.name)).toEqual(['GUDE-PME']);
   });
   it('opens the Ivorian desk to the GUDE-PME and the CEPICI, and other countries to their formalization agency', () => {
     expect(deskAgencies('CI')).toEqual(['gude_pme', 'cepici']);
