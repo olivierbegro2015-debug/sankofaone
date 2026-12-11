@@ -27,8 +27,8 @@ const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
 // training crawlers and site copiers get 403, ChatGPT-User / OAI-SearchBot may only read the listed public pages.
 const securityMiddleware = createMiddleware().server(async ({ next, request }) => {
   const url = new URL(request.url);
-  if (botAccess(request.headers.get("user-agent"), request.method, url.pathname) === "deny") return new Response("Accès refusé.", { status: 403 }) as never;
   if (url.pathname.startsWith("/lovable/")) return next();
+  if (botAccess(request.headers.get("user-agent"), request.method, url.pathname) === "deny") return new Response("Accès refusé.", { status: 403 }) as never;
   // Plain http on a SANKOFA ONE address: same page over https (the hosting does it first; this is the app's own guard).
   const secure = httpsRedirectTarget(request.url, request.headers.get("x-forwarded-proto"));
   if (secure) return new Response(null, { status: 301, headers: { Location: secure, "Strict-Transport-Security": "max-age=31536000; includeSubDomains" } }) as never;
@@ -59,6 +59,7 @@ const securityMiddleware = createMiddleware().server(async ({ next, request }) =
 // Anonymous visitors of "/" go straight to their country page with one fast redirect, instead of loading
 // the app shell first. Signed-in browsers carry the sk_auth hint cookie (set by src/one/fastStart.ts).
 const homeRedirectMiddleware = createMiddleware().server(async ({ next, request }) => {
+  if (new URL(request.url).pathname.startsWith("/lovable/")) return next();
   const req = request as Request & { cf?: { country?: string } };
   const target = homeRedirectTarget({
     method: request.method, url: request.url, cookie: request.headers.get("cookie"),
