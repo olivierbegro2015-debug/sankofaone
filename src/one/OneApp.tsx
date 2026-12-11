@@ -7,6 +7,7 @@ import { LockKeyhole, Plane, ArrowDownToLine, ArrowRight, BookOpen, BriefcaseBus
 import type { Business, NotificationItem, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
 import { KIND_LABELS, STATUS_LABELS } from './types';
 import { request, clearOfflinePrivateData, setDemoRoute } from './api';
+import { latestRequest } from './latestRequest';
 import type { InstitutionRole } from './desk/roles';
 import { supabase } from '@/integrations/supabase/client';
 import { startDjeliFill } from './djeliFill';
@@ -184,33 +185,36 @@ export default function OneApp() {
     return () => removeEventListener('one:session-expired', expired);
   }, []);
   useEffect(() => {
-    let live = true;
+    const authLoad = latestRequest();
     // INITIAL_SESSION puis SIGNED_IN arrivent souvent ensemble au démarrage : un seul chargement par compte.
     let loadedFor: string | null = null;
-    const load = async (signedIn: boolean) => {
-      if (!signedIn) { clearOfflinePrivateData(); lockVault(); if (live) { setSession(null); setWaGate(null); setWorkspace(null); setActiveId(''); setInitializing(false); } return; }
+    const load = async (signedIn: boolean, isCurrent: () => boolean) => {
+      if (!isCurrent()) return;
+      if (!signedIn) { clearOfflinePrivateData(); lockVault(); setSession(null); setWaGate(null); setWorkspace(null); setActiveId(''); setInitializing(false); return; }
       try {
         // Les deux lectures partent ensemble (un aller-retour de moins) : le serveur refuse déjà /v2/session (428)
         // tant que le second facteur n'est pas validé, donc la réponse de session est ignorée si l'écran WhatsApp s'impose.
         const sessionRead = request<Session>('/v2/session');
         sessionRead.catch(() => {});
         const sec = await authSecurityStatus().catch(() => null);
-        if (sec?.whatsapp.active && !sec.sessionVerified) { loadedFor = null; if (live) { setWaGate({ phone: sec.whatsapp.phone }); setInitializing(false); } return; }
-        if (live) setWaGate(null);
-        const data = await sessionRead; if (live) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
-      catch { loadedFor = null; if (live) setSession(null); }
-      finally { if (live) setInitializing(false); }
+        if (!isCurrent()) return;
+        if (sec?.whatsapp.active && !sec.sessionVerified) { loadedFor = null; setWaGate({ phone: sec.whatsapp.phone }); setInitializing(false); return; }
+        setWaGate(null);
+        const data = await sessionRead; if (isCurrent()) { setSession(data); setActiveId(p => data.businesses.some(b => b.id === p) ? p : data.businesses[0]?.id || ''); } }
+      catch { if (isCurrent()) { loadedFor = null; setSession(null); } }
+      finally { if (isCurrent()) setInitializing(false); }
     };
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'INITIAL_SESSION') return;
       const uid = s?.user.id ?? '';
       if (uid && uid === loadedFor) return;
       loadedFor = uid || null;
-      setTimeout(() => void load(Boolean(s)), 0);
+      const isCurrent = authLoad.begin();
+      setTimeout(() => void load(Boolean(s), isCurrent), 0);
     });
-    const forget = () => { loadedFor = null; };
+    const forget = () => { loadedFor = null; authLoad.invalidate(); };
     addEventListener('one:session-expired', forget);
-    return () => { live = false; sub.subscription.unsubscribe(); removeEventListener('one:session-expired', forget); };
+    return () => { authLoad.invalidate(); sub.subscription.unsubscribe(); removeEventListener('one:session-expired', forget); };
   }, []);
   const load = useCallback(async (fresh: boolean) => {
     if (!activeId) return;

@@ -17,9 +17,15 @@ export function PartnerApi({ country }: { country: string }) {
   const [data, setData] = useState<{ apps: App[]; requests: Req[] } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [key, setKey] = useState<{ app: string; key: string } | null>(null);
   const [form, setForm] = useState({ appName: '', family: 'PARTNER', useCase: '', scopes: ['catalog:read'] as string[], countries: [country] });
-  const load = () => request<{ apps: App[]; requests: Req[] }>('/v2/partner/api').then(setData).catch(e => setError(e instanceof Error ? e.message : L('Chargement impossible.')));
+  const load = async () => {
+    setLoading(true); setError('');
+    try { setData(await request<{ apps: App[]; requests: Req[] }>('/v2/partner/api', { fresh: true })); }
+    catch (e) { setError(e instanceof Error ? e.message : L('Chargement impossible.')); }
+    finally { setLoading(false); }
+  };
   useEffect(() => { void load(); }, []);
   async function run(task: () => Promise<void>) { setBusy(true); setError(''); try { await task(); } catch (e) { setError(e instanceof Error ? e.message : L('Action impossible. Réessaie.')); } finally { setBusy(false); } }
   const rotate = (a: App) => run(async () => {
@@ -33,7 +39,7 @@ export function PartnerApi({ country }: { country: string }) {
     <h3><Plug size={22} /> {L('API partenaire')}</h3>
     <p>{L('Branche l’application de ton cabinet sur SANKOFA ONE : lire l’état des démarches de tes clients (avec leur accord), recevoir des alertes signées, envoyer des prospects ou des dossiers à préparer. Aucun dépôt officiel n’est jamais déclenché par l’API.')} <a href="/developpeurs" target="_blank" rel="noreferrer">{L('Documentation')} ↗</a></p>
     {key && <div className="pv-note" role="status"><p><KeyRound size={16} /> {L('Nouvelle clé pour')} <strong>{key.app}</strong> — {L('copie-la maintenant : elle ne sera plus jamais affichée.')}</p><code style={{ wordBreak: 'break-all' }}>{key.key}</code> <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard?.writeText(key.key); }}><Copy size={14} />{L('Copier')}</Button> <Button size="sm" variant="ghost" onClick={() => setKey(null)}>{L('J’ai copié la clé')}</Button></div>}
-    {!data ? <p>{L('Chargement…')}</p> : <>
+    {!data ? loading ? <p role="status">{L('Chargement…')}</p> : <Button variant="outline" onClick={() => void load()}>{L('Réessayer')}</Button> : <>
       {data.apps.length > 0 ? <ul className="aux-business-list">{data.apps.map(a => <li key={a.publicId}>
         <strong>{a.name}</strong> · <code>{a.publicId}</code> · {L(a.status === 'ACTIVE' ? 'Active' : 'Révoquée')}<br />
         <small>{a.scopes.map(s => L(scopeLabel(s))).join(' · ')}</small><br />

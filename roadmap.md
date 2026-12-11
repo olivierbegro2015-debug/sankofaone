@@ -54,3 +54,5 @@
 - [x] Vitesse : 7 jours visiteurs mesurés ; 6 essais publiés. Image d’accueil mobile 700 px ajoutée et sélection vérifiée ; gain réel après publication à mesurer.
 
 - [x] Domaines : sankofaone.com et www vérifiés (11 déc.), aucune source nginx trouvée ; réindexer Google après publication
+- [ ] Fluidité (11 décembre) : corriger les reprises partenaires et les réponses de connexion périmées ; retester les parcours publics et connectés sans écriture réelle.
+- [ ] Tutoriel officiel français : vérifier la vidéo terminée, l’installer dans Tutoriels et retester lecture et chapitres, sans logo Legalis Africa ni publication.

@@ -24,14 +24,14 @@ export function PartnerContractCard({ onStatus, onlyIfToSign = false }: { onStat
   const [signing, setSigning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const load = useCallback(() => request<ContractSummary>('/v2/partner/contract').then(r => { setC(r); onStatus?.(r.status); }).catch(e => { setC(null); setError(e instanceof Error ? e.message : L('Convention indisponible.')); }), [onStatus]);
+  const load = useCallback(() => { setError(''); setC(undefined); return request<ContractSummary>('/v2/partner/contract', { fresh: true }).then(r => { setC(r); onStatus?.(r.status); }).catch(e => { setC(null); setError(e instanceof Error ? e.message : L('Convention indisponible.')); }); }, [onStatus]);
   useEffect(() => { void load(); }, [load]);
   async function get(id: string | null) {
     if (!id) return; setBusy(true); setError('');
     try { await save(`/v2/partner/contract/file/${id}`); } catch (e) { setError(e instanceof Error ? e.message : L('Téléchargement impossible.')); } finally { setBusy(false); }
   }
   if (c === undefined) return onlyIfToSign ? null : <p className="pc-loading"><LoaderCircle className="animate-spin" size={16} /> {L('Préparation de ta convention…')}</p>;
-  if (c === null) return onlyIfToSign ? null : <p role="alert" className="pv-error">{error}</p>;
+  if (c === null) return onlyIfToSign ? null : <><p role="alert" className="pv-error">{error}</p><button type="button" className="c5-btn secondary small" onClick={() => void load()}>{L('Réessayer')}</button></>;
   if (onlyIfToSign && c.status !== 'TO_SIGN') return null;
   const law = c.basis === 'OHADA' ? `${L('Droit OHADA et droit national')} · ${countryName(c.country)}` : `${L('Droit national')} · ${countryName(c.country)}`;
   const done = c.status === 'COUNTERSIGNED';

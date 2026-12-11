@@ -15,9 +15,9 @@ const STATUS: Record<string, string> = { PROPOSED: 'En attente de validation par
 export function DeskTariffs({ organization }: { organization: string }) {
   const [view, setView] = useState<TariffsView | null>(null);
   const [error, setError] = useState('');
-  const load = useCallback(() => request<TariffsView>('/v2/desk/tariffs', { fresh: true }).then(v => { setView(v); setError(''); }).catch(e => setError(errorText(e, L('Chargement impossible.')))), []);
+  const load = useCallback(() => { setError(''); return request<TariffsView>('/v2/desk/tariffs', { fresh: true }).then(v => { setView(v); setError(''); }).catch(e => setError(errorText(e, L('Chargement impossible.')))); }, []);
   useEffect(() => { void load(); }, [load]);
-  if (!view) return error ? <p role="alert" className="gd-error">{error}</p> : <p role="status"><LoaderCircle className="animate-spin" size={18} /></p>;
+  if (!view) return error ? <><p role="alert" className="gd-error">{error}</p><button type="button" className="c5-btn secondary small" onClick={() => void load()}>{L('Réessayer')}</button></> : <p role="status"><LoaderCircle className="animate-spin" size={18} /></p>;
   const pending = view.items.find(i => i.status === 'PROPOSED');
   return <>
     <C5Head eyebrow={L('Guichet numérique')} title={L('Frais du guichet')} sub={L('Qui paie quoi pour chaque dossier ouvert.')} />

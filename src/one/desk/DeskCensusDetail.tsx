@@ -33,6 +33,7 @@ export function DeskCensusDetail({ id, organization, lang, onBack }: { id: strin
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
+    setError('');
     try { setD(await request<Detail>(`/v2/desk/census/${id}`, { fresh: true })); setError(''); }
     catch (e) { setError(errorText(e, L('Chargement impossible.'))); }
   }, [id]);
@@ -43,7 +44,7 @@ export function DeskCensusDetail({ id, organization, lang, onBack }: { id: strin
     catch (e) { setError(errorText(e, L('Action impossible.'))); return false; }
     finally { setBusy(false); }
   };
-  if (!d) return <>{error ? <p role="alert" className="gd-error">{error}</p> : <p role="status"><LoaderCircle className="animate-spin" size={18} /> {L('Chargement du dossier…')}</p>}<button type="button" className="c5-btn secondary small" onClick={onBack}><ArrowLeft size={15} />{L('Retour aux dossiers')}</button></>;
+  if (!d) return <>{error ? <><p role="alert" className="gd-error">{error}</p><button type="button" className="c5-btn secondary small" onClick={() => void load()}>{L('Réessayer')}</button></> : <p role="status"><LoaderCircle className="animate-spin" size={18} /> {L('Chargement du dossier…')}</p>}<button type="button" className="c5-btn secondary small" onClick={onBack}><ArrowLeft size={15} />{L('Retour aux dossiers')}</button></>;
   const can = (a: string) => d.can.actions.includes(a as never);
   return <>
     <button type="button" className="c5-btn secondary small gd-noprint" onClick={onBack} style={{ justifySelf: 'start' }}><ArrowLeft size={15} />{L('Retour aux dossiers')}</button>
@@ -163,12 +164,13 @@ function DossierWork({ d, lang, onChanged }: { d: Detail; lang: UiLang; onChange
   const [error, setError] = useState('');
   const bid = d.dossier!.businessId;
   const loadWs = useCallback(async () => {
+    setError('');
     try { setWs(await request<Workspace>(`/v2/businesses/${bid}/workspace`, { fresh: true })); }
     catch (e) { setError(errorText(e, L('Chargement impossible.'))); }
   }, [bid]);
   useEffect(() => { void loadWs(); }, [loadWs]);
   const refresh = useCallback(async () => { await loadWs(); await onChanged(); }, [loadWs, onChanged]);
-  if (error) return <p role="alert" className="gd-error">{error}</p>;
+  if (error) return <><p role="alert" className="gd-error">{error}</p><button type="button" className="c5-btn secondary small" onClick={() => void loadWs()}>{L('Réessayer')}</button></>;
   if (!ws) return <p role="status"><LoaderCircle className="animate-spin" size={18} /> {L('Chargement du dossier…')}</p>;
   const record: RecordItem | undefined = ws.records.filter(r => r.kind === 'formalizations').sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0];
   const generated = ws.documents.filter(x => x.category === 'Formalisation' || /statuts|formulaire|déclaration|acte|cepici/i.test(x.name));

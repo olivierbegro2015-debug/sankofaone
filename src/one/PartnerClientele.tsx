@@ -25,7 +25,13 @@ export function PartnerClientele({ onCreateClient, onBatches }: { onCreateClient
   const [handover, setHandover] = useState<{ name: string; token: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const load = () => request<Clientele>('/v2/partner/clientele', { fresh: true }).then(setD).catch(e => { reportLoadError(e); setError(e instanceof Error ? e.message : L('Chargement impossible.')); });
+  const [loading, setLoading] = useState(true);
+  const load = async () => {
+    setLoading(true); setError('');
+    try { setD(await request<Clientele>('/v2/partner/clientele', { fresh: true })); }
+    catch (e) { reportLoadError(e); setError(e instanceof Error ? e.message : L('Chargement impossible.')); }
+    finally { setLoading(false); }
+  };
   useEffect(() => { void load(); }, []);
   async function makeHandover(b: { id: string; name: string }) {
     setBusy(b.id); setError('');
@@ -33,7 +39,9 @@ export function PartnerClientele({ onCreateClient, onBatches }: { onCreateClient
     catch (e) { setError(e instanceof Error ? e.message : L('Action impossible.')); }
     finally { setBusy(null); }
   }
-  if (!d) return error ? <p role="alert" className="pv-error">{error}</p> : <p>{L('Chargement…')}</p>;
+  if (!d) return <section className="one-panel pv-box" aria-busy={loading}>
+    {loading ? <p role="status">{L('Chargement…')}</p> : <><p role="alert" className="pv-error">{error}</p><button type="button" className="c5-btn secondary small" onClick={() => void load()}>{L('Réessayer')}</button></>}
+  </section>;
   const link = d.code ? partnerInviteLink(window.location.origin, d.country, d.code) : '';
   const pct = Math.round(REFERRAL_DISCOUNT_RATE * 100);
   return <section className="one-panel pv-box pcl">

@@ -23,13 +23,15 @@ export function DeskDashboard({ profile, units }: { profile: DeskProfile; units:
   const filters = { regionId: regionId || undefined, campaignId: campaignId || undefined, cohortId: cohortId || undefined, teamId: teamId || undefined };
   const [view, setView] = useState<StatsView | null>(null);
   const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     let live = true;
     setView(null);
+    setError('');
     request<StatsView>('/v2/desk/stats', { fresh: true, body: JSON.stringify(filters) })
       .then(v => { if (live) { setView(v); setError(''); } }).catch(e => { if (live) setError(errorText(e, L('Chargement impossible.'))); });
     return () => { live = false; };
-  }, [regionId, campaignId, cohortId, teamId]); // eslint-disable-line react-hooks/exhaustive-deps -- filters derive from these
+  }, [regionId, campaignId, cohortId, teamId, retry]); // eslint-disable-line react-hooks/exhaustive-deps -- filters derive from these
   async function exportStats() {
     try { const r = await request<{ name: string; csv: string }>('/v2/desk/export', { fresh: true, body: JSON.stringify({ kind: 'stats', ...filters }) }); saveCsv(r.name, r.csv); }
     catch (e) { setError(errorText(e, L('Export impossible.'))); }
@@ -47,6 +49,7 @@ export function DeskDashboard({ profile, units }: { profile: DeskProfile; units:
       {profile.actions.includes('export') && <button type="button" className="c5-btn secondary" onClick={() => void exportStats()}><Download size={15} />{L('Exporter les chiffres')}</button>}
     </div>
     {error && <p role="alert" className="gd-error">{error}</p>}
+    {error && !view && <button type="button" className="c5-btn secondary small" onClick={() => setRetry(n => n + 1)}>{L('Réessayer')}</button>}
     {!k ? !error && <p role="status"><LoaderCircle className="animate-spin" size={18} /> {L('Calcul des chiffres…')}</p> : <>
       <div className="gd-kpis">
         <Kpi label="Entrepreneurs recensés" value={k.census} />
@@ -100,8 +103,10 @@ const INCOME_LABEL = Object.fromEntries(INCOME_BANDS.map(b => [b.id, b.label]));
 function SelfCensusPanel() {
   const list = useServerFn(listSelfCensusForDesk);
   const [d, setD] = useState<SelfCensusDesk | null>(null);
-  useEffect(() => { void list().then(setD).catch(() => undefined); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!d) return null;
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  useEffect(() => { let live = true; setError(''); void list().then(value => { if (live) setD(value); }).catch(e => { if (live) setError(errorText(e, L('Chargement impossible.'))); }); return () => { live = false; }; }, [retry]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!d) return <section className="c5-panel"><h2 className="c5-panel-title">{L('Auto-recensements du secteur informel (PNRI)')}</h2>{error ? <><p role="alert" className="gd-error">{error}</p><button type="button" className="c5-btn secondary small" onClick={() => setRetry(n => n + 1)}>{L('Réessayer')}</button></> : <p role="status">{L('Chargement…')}</p>}</section>;
   return <section className="c5-panel" data-testid="self-census-panel"><h2 className="c5-panel-title">{L('Auto-recensements du secteur informel (PNRI)')}</h2>
     <div className="gd-kpis"><Kpi label="Auto-déclarés" value={d.total} /><Kpi label="Par le site" value={d.web} /><Kpi label="Par WhatsApp" value={d.whatsapp} /><Kpi label="Fiches partagées" value={d.shared.length} /></div>
     <ul className="gd-docs">{d.byPath.map(([k, n]) => <li key={k}><span>{L(k)}</span><b>{n}</b></li>)}</ul>

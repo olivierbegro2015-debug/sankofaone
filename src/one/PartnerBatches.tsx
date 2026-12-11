@@ -24,7 +24,7 @@ export function PartnerBatches() {
   const [links, setLinks] = useState<Link[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const load = () => request<Batch[]>('/v2/partner/batches').then(setBatches).catch(e => setError(e instanceof Error ? e.message : 'Chargement impossible.'));
+  const load = () => { setError(''); return request<Batch[]>('/v2/partner/batches', { fresh: true }).then(setBatches).catch(e => setError(e instanceof Error ? e.message : L('Chargement impossible.'))); };
   useEffect(() => { void load(); }, []);
   const items = parseBatchLines(lines, mandate);
   const input = { label, billing, conventionReference: convention, items };
@@ -52,6 +52,7 @@ export function PartnerBatches() {
   return <section className="one-panel pv-box" aria-labelledby="pb-title">
     <h3 id="pb-title"><Users size={20} /> {L('Inscrire des entrepreneurs par lot')}</h3>
     <p>{L('Chaque entrepreneur reçoit un lien personnel, crée son propre compte et garde son coffre. Tu suis l’avancement, sans accès à ses documents.')}</p>
+    {batches === null && error && <button type="button" className="c5-btn secondary small" onClick={() => void load()}>{L('Réessayer')}</button>}
     <form className="pv-form" onSubmit={create}>
       <label>{L('Nom du lot')}<input required minLength={2} maxLength={120} value={label} onChange={e => setLabel(e.target.value)} placeholder={L('Ex. Coopérative des couturières — novembre')} /></label>
       <label>{L('Qui paie les honoraires de formalisation ?')}<select value={billing} onChange={e => setBilling(e.target.value as Billing)}>
