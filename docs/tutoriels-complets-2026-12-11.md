@@ -15,6 +15,7 @@
 - Navigateur à 360 et 1280 pixels : lecture française, saut au stock à 110,3 secondes, cinq téléchargements Word par largeur, aucune vidéo téléchargée avant clic et aucune erreur JavaScript.
 - Navigation connectée : Créer, Gérer, Sécuriser, Développer et Mes dossiers par clic, deux largeurs, sans écriture métier ni débordement.
 - Reprise d'une lecture interrompue des étapes testée sans lancer la vidéo.
+- Suite complète terminée : 342 suites et 2 590 tests réussis ; dernière vérification de construction sans erreur.
 
 ## Limites
 
