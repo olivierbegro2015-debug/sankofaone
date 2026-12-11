@@ -52,3 +52,5 @@
 - [ ] Domaine/nginx : DNS correct et 8 ouvertures publiées testées sans nginx. Google garde l’ancienne canonical www sur l’accueil et voit /pays/ci en doublon ; texte nginx reçu sans adresse du résultat. Après publication, demander dans Search Console la réindexation de https://sankofaone.com/ et /pays/ci.
 - [x] Tutoriels : une seule vidéo complète de 9 min 47 par langue FR/EN/PT/ES/AR, 61 chapitres-raccourcis dans la même vidéo, étapes et cinq guides Word traduits ; testés téléphone/ordinateur et changement de langue. Traductions à relire par locuteur natif. Non publié.
 - [x] Vitesse : 7 jours visiteurs mesurés ; 6 essais publiés. Image d’accueil mobile 700 px ajoutée et sélection vérifiée ; gain réel après publication à mesurer.
+
+- [x] Domaines : sankofaone.com et www vérifiés (11 déc.), aucune source nginx trouvée ; réindexer Google après publication
