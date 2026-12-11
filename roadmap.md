@@ -46,6 +46,6 @@
 
 - [ ] Continuer les améliorations et corrections (demande du 10 déc.)
 - [ ] Revoir un à un les documents de corrections transmis (environ 69 pièces jointes) pour repérer ce qui manque encore
-- [ ] Reprise du 11 décembre : vérifier les changements précédents (recensement traduit, cache public, historique tarifs, rapports trimestriels) et corriger les anomalies observées.
-- [ ] Préparer les notifications mobiles sans envoi réel ; préciser les accès Google/Apple restant nécessaires.
-- [ ] Refaire les tutoriels vidéo et Word fonctionnalité par fonctionnalité, avec catalogue de tous les services, étapes, conditions d’accès et limites ; installer et tester sur téléphone.
+- [x] Reprise du 11 décembre : cache public et rapports trimestriels sécurisés, recensement traduit explicitement ; aucun tarif ou paiement réel modifié.
+- [ ] Notifications mobiles : connexion Firebase proposée et refusée ; attend Firebase et Apple/APNs, configuration des appareils et tests physiques. Procédure et garde-fous dans docs/reprise-2026-12-11.md.
+- [x] Tutoriels : 61 fonctionnalités, sept vidéos et guide de 64 pages installés ; recherche stock et saut à 3:44, sept lectures et téléchargement Word vérifiés à 390/1280 px, titres en cinq langues, sans erreur ni débordement. 337 suites / 2 576 tests passent. Rien publié.

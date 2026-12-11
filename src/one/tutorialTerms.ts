@@ -1,6 +1,19 @@
 import { addTranslations } from './appI18n';
 
 addTranslations({
+  'Édition du 11 décembre 2026': ['Edition of 11 December 2026', 'Edição de 11 de dezembro de 2026', 'Edición del 11 de diciembre de 2026', 'إصدار 11 ديسمبر 2026'],
+  'Fonctionnalité par fonctionnalité': ['Feature by feature', 'Funcionalidade por funcionalidade', 'Función por función', 'وظيفة بوظيفة'],
+  '61 fonctionnalités · 7 vidéos · Français': ['61 features · 7 videos · French', '61 funcionalidades · 7 vídeos · Francês', '61 funciones · 7 vídeos · Francés', '61 وظيفة · 7 فيديوهات · الفرنسية'],
+  'Rechercher une fonctionnalité': ['Search for a feature', 'Pesquisar uma funcionalidade', 'Buscar una función', 'البحث عن وظيفة'],
+  'Lire cette fonctionnalité': ['Watch this feature', 'Ver esta funcionalidade', 'Ver esta función', 'شاهد هذه الوظيفة'],
+  'Vidéo de la fonctionnalité': ['Feature video', 'Vídeo da funcionalidade', 'Vídeo de la función', 'فيديو الوظيفة'],
+  'Télécharger cette vidéo': ['Download this video', 'Descarregar este vídeo', 'Descargar este vídeo', 'تنزيل هذا الفيديو'],
+  'Étapes et vidéos en français. Les titres suivent la langue choisie.': ['Steps and videos in French. Titles follow your chosen language.', 'Etapas e vídeos em francês. Os títulos seguem o idioma escolhido.', 'Pasos y vídeos en francés. Los títulos siguen el idioma elegido.', 'الخطوات والفيديوهات بالفرنسية. العناوين تتبع اللغة المختارة.'],
+  'Aucune fonctionnalité trouvée.': ['No feature found.', 'Nenhuma funcionalidade encontrada.', 'No se ha encontrado ninguna función.', 'لم يتم العثور على وظيفة.'],
+  'La vidéo ne peut pas être lue. Télécharge-la ou réessaie.': ['The video cannot play. Download it or try again.', 'Não é possível reproduzir o vídeo. Descarrega-o ou tenta novamente.', 'No se puede reproducir el vídeo. Descárgalo o vuelve a intentarlo.', 'تعذّر تشغيل الفيديو. نزّله أو حاول مجددًا.'],
+  'Vue d’ensemble en vidéo': ['Video overview', 'Visão geral em vídeo', 'Resumen en vídeo', 'نظرة عامة بالفيديو'],
+  'Français · 4 min 08 · MP4': ['French · 4 min 08 · MP4', 'Francês · 4 min 08 · MP4', 'Francés · 4 min 08 · MP4', 'الفرنسية · 4 دقائق و8 ثوانٍ · MP4'],
+  'Français · 61 fonctionnalités · 64 pages · Word': ['French · 61 features · 64 pages · Word', 'Francês · 61 funcionalidades · 64 páginas · Word', 'Francés · 61 funciones · 64 páginas · Word', 'الفرنسية · 61 وظيفة · 64 صفحة · Word'],
   'Français · 2 min 59 · MP4': ['French · 2 min 59 · MP4', 'Francês · 2 min 59 · MP4', 'Francés · 2 min 59 · MP4', 'الفرنسية · دقيقتان و59 ثانية · MP4'],
   'Musique et textes à l’écran · sans narration': ['Music and on-screen text · no narration', 'Música e texto no ecrã · sem narração', 'Música y texto en pantalla · sin narración', 'موسيقى ونصوص على الشاشة · دون تعليق صوتي'],
   'Édition du 6 décembre 2026': ['Edition of 6 December 2026', 'Edição de 6 de dezembro de 2026', 'Edición del 6 de diciembre de 2026', 'إصدار 6 ديسمبر 2026'],

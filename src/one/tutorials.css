@@ -38,3 +38,21 @@
 @media (max-width: 540px) { .tutorial-country-grid { grid-template-columns: 1fr; } .tutorial-diaspora > img { height: 260px; } .tutorial-diaspora-copy { position: relative; width: 100%; padding: 20px 0; background: var(--c5-paper); } }
 @media (prefers-reduced-motion: reduce) { .tutorial-country-photo img { transition: none; } }.tutorial-page fieldset { min-width: 0; } .tutorial-page input, .tutorial-page select, .tutorial-page textarea { max-width: 100%; box-sizing: border-box; }
 .tutorial-page label { max-width: 100%; min-width: 0; box-sizing: border-box; } .tutorial-page label > input, .tutorial-page label > select { display: block; width: 100%; }
+.tutorial-search { display: flex; gap: 10px; align-items: center; border: 1px solid var(--c5-line); border-radius: 6px; padding: 10px 12px; margin: 18px 0; max-width: 620px; }
+.tutorial-search input { min-width: 0; border: 0; outline: none; color: var(--c5-ink); background: transparent; font: inherit; }
+.tutorial-search:focus-within { outline: 2px solid var(--c5-accent); }
+.tutorial-families { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.tutorial-families button { white-space: normal; height: auto; min-height: 44px; }
+.tutorial-library { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: 24px; }
+.tutorial-chapters { display: flex; flex-direction: column; max-height: 620px; overflow-y: auto; gap: 3px; }
+.tutorial-chapters .tutorial-chapter { display: flex; gap: 8px; width: 100%; min-height: 48px; height: auto; white-space: normal; text-align: start; justify-content: flex-start; padding: 12px; }
+.tutorial-chapter span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tutorial-chapter small, .tutorial-chapter svg { flex: none; }
+.tutorial-chapter[aria-pressed=true] { background: var(--c5-soft); color: var(--c5-accent); }
+.tutorial-detail { min-width: 0; }
+.tutorial-detail h3 { font-size: 22px; margin: 0 0 16px; overflow-wrap: anywhere; }
+.tutorial-detail .tutorial-player { margin-top: 0; }
+.tutorial-start { width: 100%; min-height: 110px; white-space: normal; height: auto; }
+.tutorial-instructions { padding-inline-start: 24px; line-height: 1.7; }
+.tutorial-instructions li { padding: 6px 0; }
+@media (max-width: 700px) { .tutorial-library { grid-template-columns: minmax(0, 1fr); } .tutorial-chapters { max-height: 240px; } }
