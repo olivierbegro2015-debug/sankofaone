@@ -60,3 +60,4 @@
 - [x] Installation immédiate demandée à 20:09 UTC : tutoriels et corrections dans l’aperçu, dix changements d’espace par clic vérifiés sans écriture métier ; publication seulement sur accord explicite.
 - [x] Word fusionné demandé à 20:10 UTC : les 61 services et dix fiches pratiques sont dans un seul document de 76 pages par langue, sans guide distinct par service.
 - [x] E-mail infrastructure : sankofaone.com affecté au projet et actif ; modèles existants conservés, envoi mis à jour, notifications dossier connectées ; 18 tests passent sans envoi réel, aperçu privé refuse les appels anonymes (401). Publication attend l’accord d’Olivier ; livraison réelle non testée.
+- [x] Lien ONECI (extrait de naissance) : au back-office seulement, sur la fiche du dossier CI, actif tant qu’aucun extrait de naissance n’est fourni.

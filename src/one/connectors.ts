@@ -5,6 +5,8 @@ export type Partner = {
   id: PartnerId; name: string; role: string; url: string; urlConfirmed: boolean;
   uses: string[]; envBase: string; envKey: string; agreement: string;
 };
+/** Public ONECI e-service: online request for a birth certificate extract. Plain link, no API access. */
+export const ONECI_BIRTH_URL = 'https://e-services.oneci.ci/#/birth';
 export const PARTNERS: Partner[] = [
   { id: 'CEPICI', name: 'CEPICI — Guichet unique', role: 'Création d’entreprise, RCCM, immatriculation', url: 'https://www.cepici.gouv.ci', urlConfirmed: true,
     uses: ['Dépôt du dossier de création', 'Suivi du statut', 'Récupération du RCCM / IDU'], envBase: 'CEPICI_API_URL', envKey: 'CEPICI_API_KEY', agreement: 'Adresse et clé d’accès à l’API fournies par le CEPICI' },

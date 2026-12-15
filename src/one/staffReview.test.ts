@@ -19,3 +19,15 @@ describe('back-office dossier sheet helpers', () => {
     expect(previewKind('application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe(null);
   });
 });
+
+import { birthExtractProvided } from './staffReview';
+describe('ONECI birth extract link (back office)', () => {
+  it('stays active while no birth extract is among the documents', () => {
+    expect(birthExtractProvided([])).toBe(false);
+    expect(birthExtractProvided(['CNI recto.jpg', 'Bail commercial.pdf'])).toBe(false);
+  });
+  it('is switched off once a birth extract is provided', () => {
+    expect(birthExtractProvided(['CNI.jpg', 'Extrait d’acte de naissance.pdf'])).toBe(true);
+    expect(birthExtractProvided(['birth certificate.pdf'])).toBe(true);
+  });
+});

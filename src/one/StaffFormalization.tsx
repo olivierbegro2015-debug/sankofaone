@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Check, Download, Eye, LoaderCircle, MapPinned, RotateCcw, X } from 'lucide-react';
+import { Check, Download, ExternalLink, Eye, LoaderCircle, MapPinned, RotateCcw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { request } from './api';
 import { NATIONAL_FORMALIZATION, countryName } from './countries';
@@ -16,7 +16,8 @@ import { EntreprenantSources } from './EntreprenantSources';
 import { dossierReference } from './v5/track';
 import { groupDossierDocuments, pairFormats, fieldLabel, type DocumentReview, type DossierLink, type LinkedDocument } from './dossierDocuments';
 import { ActRow } from './AdminFormalizationDocs';
-import { REVIEW_NOTES, addReviewNote, idExpired, previewKind } from './staffReview';
+import { REVIEW_NOTES, addReviewNote, birthExtractProvided, idExpired, previewKind } from './staffReview';
+import { ONECI_BIRTH_URL } from './connectors';
 import { downloadAdminFile, fetchAdminFile, zipAdminFiles } from './adminFiles';
 import { StateDeskTransmit } from './StateDeskTransmit';
 import { atStateDesk } from './stateDesk';
@@ -152,6 +153,9 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     <div className="one-library-pack">
       <h4>1. Pièces fournies par le client · {originals.length}</h4>
       {originals.length ? <ul className="c5-doclist">{g.clientPieces.map(pieceRow)}</ul> : <p className="one-journey-note">Aucune pièce rattachée à ce dossier.</p>}
+      {country === 'CI' && !ent && (birthExtractProvided(documents.map(x => x.name))
+        ? <Button type="button" variant="outline" disabled>Extrait de naissance fourni</Button>
+        : <Button asChild variant="outline"><a href={ONECI_BIRTH_URL} target="_blank" rel="noopener noreferrer">Extrait de naissance non fourni : le demander à l’ONECI <ExternalLink size={14} /></a></Button>)}
       {preview && <PiecePreview doc={preview} onClose={() => setPreview(null)} onError={setError} facts={!g.clientPieces.find(x => x.doc.id === preview.id)?.fields.some(f => f === 'identityDocumentId' || f === 'idDocumentId') ? <dl className="one-r-detail-grid">
         {fact('Nom de l’entreprise', v('companyName') || item.business?.name || '')}
         {fact('Forme', v('legalForm') || item.business?.legalForm || '')}
