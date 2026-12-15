@@ -27,8 +27,9 @@ export function idExpired(expiry: unknown, today: string): boolean {
 /** Previewable in the sheet: images and PDF only; other files are downloaded. */
 export const previewKind = (mime: string): 'image' | 'pdf' | null => mime === 'application/pdf' ? 'pdf' : /^image\/(png|jpe?g|webp|gif)$/.test(mime) ? 'image' : null;
 
-/** True when one of the business's documents is named as a birth certificate extract. The back-office ONECI
- * request link is active only when this is false (owner rule, 15 Dec. 2026). */
-export function birthExtractProvided(names: readonly string[]): boolean {
-  return names.some(n => /naissance|birth\s*certificate/i.test(n));
+/** True only when the dossier's own birth-extract field points to an original of this business (never a file
+ * name, never a generated draft). The back-office ONECI request link is active only when this is false. */
+export function birthExtractProvided(data: Record<string, unknown>, documents: readonly { id: string; category: string }[]): boolean {
+  const id = data['birthExtractDocumentId'];
+  return typeof id === 'string' && id.length > 0 && documents.some(d => d.id === id && d.category !== 'Formalisation');
 }

@@ -18,6 +18,8 @@ export const formalizationStageLabels: Record<string, string> = {
 // which lengthens the submission delay: non-personal pieces (seat, statutes) vs personal ones.
 export const NON_PERSONAL_FIELDS = ['seatDocumentId', 'constitutionDocumentId'] as const;
 export const PERSONAL_FIELDS = ['criminalRecordDocumentId', 'residenceDocumentId'] as const;
+/** Optional birth certificate extract of the manager, stored as its own dossier field so the back office never guesses from a file name. */
+export const BIRTH_EXTRACT_FIELD = 'birthExtractDocumentId';
 export const evidenceLabels: Record<string, string> = {
   identityDocumentId: 'CNI ou passeport (obligatoire)', seatDocumentId: 'Justificatif du siège / bail',
   constitutionDocumentId: 'Statuts / acte constitutif', criminalRecordDocumentId: 'Extrait de casier judiciaire', residenceDocumentId: 'Certificat de résidence',

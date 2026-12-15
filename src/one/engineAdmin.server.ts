@@ -13,7 +13,7 @@ import { taxReviewError } from './v52/taxProfile';
 import { toCsv } from './csv';
 import { cepiciConfigured, cepiciStatus, cepiciSubmit } from './cepici.server';
 import { notifyUsers } from './notify.server';
-import { EVIDENCE_FIELDS, evidenceError } from './compliance';
+import { BIRTH_EXTRACT_FIELD, EVIDENCE_FIELDS, evidenceError } from './compliance';
 import { atStateDesk, STATE_DESK_LOCK } from './stateDesk';
 import { SEAT_DOC_FIELDS } from './seatPlan';
 import type { ResourceKind } from './types';
@@ -688,7 +688,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     // CEPICI is the Ivorian one-stop shop: never send another country's dossier there.
     if (biz.country !== 'CI') fail(409, 'COUNTRY_UNSUPPORTED', 'Le dépôt CEPICI est réservé aux dossiers de Côte d’Ivoire.');
     // Only the pieces linked to this dossier are transmitted, never the rest of the company's vault.
-    const linked = [...new Set(['proofDocumentId', ...EVIDENCE_FIELDS, ...SEAT_DOC_FIELDS, 'marriageDocumentId', 'authorizationDocumentId', 'idDocumentId'].map(k => current.data[k]).filter((v): v is string => typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v)))];
+    const linked = [...new Set(['proofDocumentId', ...EVIDENCE_FIELDS, BIRTH_EXTRACT_FIELD, ...SEAT_DOC_FIELDS, 'marriageDocumentId', 'authorizationDocumentId', 'idDocumentId'].map(k => current.data[k]).filter((v): v is string => typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v)))];
     if (!linked.length) fail(409, 'INCOMPLETE_RECORD', 'Aucune pièce rattachée à ce dossier.');
     const docs = await q(db.from('documents').select('*').eq('business_id', businessId).in('id', linked)) as Row[];
     if (docs.length !== linked.length) fail(409, 'INCOMPLETE_RECORD', 'Une pièce rattachée au dossier est introuvable.');

@@ -22,12 +22,14 @@ describe('back-office dossier sheet helpers', () => {
 
 import { birthExtractProvided } from './staffReview';
 describe('ONECI birth extract link (back office)', () => {
-  it('stays active while no birth extract is among the documents', () => {
-    expect(birthExtractProvided([])).toBe(false);
-    expect(birthExtractProvided(['CNI recto.jpg', 'Bail commercial.pdf'])).toBe(false);
+  const docs = [{ id: 'a', category: 'Identité' }, { id: 'g', category: 'Formalisation' }];
+  it('stays active while the dossier has no birth extract, whatever the file names', () => {
+    expect(birthExtractProvided({}, docs)).toBe(false);
+    expect(birthExtractProvided({ identityDocumentId: 'a' }, docs)).toBe(false);
+    expect(birthExtractProvided({ birthExtractDocumentId: 'missing' }, docs)).toBe(false);
+    expect(birthExtractProvided({ birthExtractDocumentId: 'g' }, docs)).toBe(false);
   });
-  it('is switched off once a birth extract is provided', () => {
-    expect(birthExtractProvided(['CNI.jpg', 'Extrait d’acte de naissance.pdf'])).toBe(true);
-    expect(birthExtractProvided(['birth certificate.pdf'])).toBe(true);
+  it('is switched off once the dossier links a birth extract of this business', () => {
+    expect(birthExtractProvided({ birthExtractDocumentId: 'a' }, docs)).toBe(true);
   });
 });

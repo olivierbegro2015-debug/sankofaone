@@ -9,7 +9,7 @@ import { FNE_TEMPLATES, FNE_PAYMENT_METHODS, FNE_VAT_TYPES, fneFieldError, fneRe
 import { PARITY_FEATURES, parityFields, parityError } from './whatsappParity';
 
 // Client-supplied pieces only: official proofs and Sankofa drafts are never attachable from WhatsApp.
-export const DOSSIER_PIECE_SLOTS = { identityDocumentId: 'CNI ou passeport', residenceDocumentId: 'Justificatif de résidence', seatDocumentId: 'Bail ou titre du siège', utilityBillDocumentId: 'Facture d’eau ou d’électricité', lessorIdDocumentId: 'Pièce du bailleur', marriageDocumentId: 'Acte de mariage', criminalRecordDocumentId: 'Casier judiciaire' } as const;
+export const DOSSIER_PIECE_SLOTS = { identityDocumentId: 'CNI ou passeport', residenceDocumentId: 'Justificatif de résidence', seatDocumentId: 'Bail ou titre du siège', utilityBillDocumentId: 'Facture d’eau ou d’électricité', lessorIdDocumentId: 'Pièce du bailleur', marriageDocumentId: 'Acte de mariage', criminalRecordDocumentId: 'Casier judiciaire', birthExtractDocumentId: 'Extrait de naissance' } as const;
 export const ADVANCED_FEATURES = ['dossiers', 'changes', 'activity-book', 'travel', 'ledger', 'tax-profile', 'statements', 'documents', 'payments', 'fne', ...PARITY_FEATURES] as const;
 const labels = (fr: string, en = fr, pt = fr, es = fr, ar = fr): Field['label'] => [fr, en, pt, es, ar];
 const field = (key: string, fr: string, type?: Field['type'], min = 1): Field => ({ key, label: labels(fr), ...(type ? { type, min } : {}) });

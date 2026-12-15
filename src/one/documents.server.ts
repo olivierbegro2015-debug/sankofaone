@@ -5,7 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Business, RecordItem } from './types';
 import { COUNTRIES, countryName } from './countries';
 import { evidenceLabels } from './compliance';
-const PIECE_LABELS: Record<string, string> = { lessorIdDocumentId: 'Pièce d’identité du bailleur', utilityBillDocumentId: 'Facture d’eau ou d’électricité du local', seatPlanDocumentId: 'Plan de localisation', marriageDocumentId: 'Extrait d’acte de mariage', authorizationDocumentId: 'Autorisation préalable d’exercer', mandateDocumentId: 'Mandat signé' };
+const PIECE_LABELS: Record<string, string> = { lessorIdDocumentId: 'Pièce d’identité du bailleur', utilityBillDocumentId: 'Facture d’eau ou d’électricité du local', seatPlanDocumentId: 'Plan de localisation', marriageDocumentId: 'Extrait d’acte de mariage', birthExtractDocumentId: 'Extrait de naissance', authorizationDocumentId: 'Autorisation préalable d’exercer', mandateDocumentId: 'Mandat signé' };
 import QRCode from 'qrcode';
 import { trackingToken, trackingBase } from './trackingToken.server';
 

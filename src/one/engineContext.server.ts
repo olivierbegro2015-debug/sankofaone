@@ -12,7 +12,7 @@ import { alertFor } from './alerts';
 import { staffAlertFor } from './staffAlerts';
 import { alertStaffForAudit } from './staffAlerts.server';
 import { notifyUsers, type WaAlert } from './notify.server';
-import { dossierChecks, EVIDENCE_FIELDS, formalizationNextAction } from './compliance';
+import { BIRTH_EXTRACT_FIELD, dossierChecks, EVIDENCE_FIELDS, formalizationNextAction } from './compliance';
 import { atStateDesk, STATE_DESK_LOCK } from './stateDesk';
 import { SEAT_DOC_FIELDS } from './seatPlan';
 import type { Business, RecordItem, ResourceKind, Session } from './types';
@@ -56,7 +56,7 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
   };
   const hasDocument = async (bid: string, documentId: unknown) => typeof documentId === 'string' && /^[0-9a-f-]{36}$/i.test(documentId) && Boolean(await q(db.from('documents').select('id').eq('id', documentId).eq('business_id', bid).maybeSingle()));
   const anyDocument = async (bid: string) => Boolean(await q(db.from('documents').select('id').eq('business_id', bid).limit(1).maybeSingle()));
-  const assertLinks = async (bid: string, f: Data) => { for (const key of ['proofDocumentId', ...EVIDENCE_FIELDS, ...SEAT_DOC_FIELDS, 'marriageDocumentId', 'authorizationDocumentId', 'decisionDocumentId', 'statutesDocumentId']) if (f[key] && !(await hasDocument(bid, f[key]))) fail(400, 'INVALID_PROOF', 'Le justificatif doit appartenir à cette entreprise.'); };
+  const assertLinks = async (bid: string, f: Data) => { for (const key of ['proofDocumentId', ...EVIDENCE_FIELDS, BIRTH_EXTRACT_FIELD, ...SEAT_DOC_FIELDS, 'marriageDocumentId', 'authorizationDocumentId', 'decisionDocumentId', 'statutesDocumentId']) if (f[key] && !(await hasDocument(bid, f[key]))) fail(400, 'INVALID_PROOF', 'Le justificatif doit appartenir à cette entreprise.'); };
   const checkDossier = async (business: Business, record: RecordItem) => {
     const documents = await q(db.from('documents').select('*').eq('business_id', business.id)) as Row[];
     const missing = dossierChecks(business, record, documents.map(toDoc)).filter(check => !check.ok);

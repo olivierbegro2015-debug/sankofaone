@@ -21,7 +21,7 @@ export const DOC_PAGE_SIZE = 20;
 export const FIELD_LABELS: Record<string, string> = {
   identityDocumentId: 'Pièce d’identité', idDocumentId: 'Pièce d’identité', seatDocumentId: 'Justificatif du siège',
   constitutionDocumentId: 'Acte ou projet constitutif', utilityBillDocumentId: 'Facture d’eau ou d’électricité', lessorIdDocumentId: 'Pièce du bailleur',
-  seatPlanDocumentId: 'Plan de localisation (PDF)', seatPlanWordDocumentId: 'Plan de localisation (Word)', marriageDocumentId: 'Acte de mariage',
+  seatPlanDocumentId: 'Plan de localisation (PDF)', seatPlanWordDocumentId: 'Plan de localisation (Word)', marriageDocumentId: 'Acte de mariage', birthExtractDocumentId: 'Extrait de naissance',
   authorizationDocumentId: 'Autorisation d’exercer', claimDocumentId: 'Certificat déclaré', mandateDocumentId: 'Mandat', receiptDocumentId: 'Accusé de réception',
   depositDocumentId: 'Récépissé de dépôt', officialDocumentId: 'Preuve officielle',
 };
