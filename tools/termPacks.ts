@@ -12,6 +12,9 @@ import type { Plugin } from 'vite';
 const LANGS = ['en', 'pt', 'es', 'ar'] as const;
 const ROOT = join(process.cwd(), 'src');
 const VIRTUAL = 'virtual:term-pack-urls';
+// Server only: every pure term module, in the pack's own order, so server rendering resolves L() exactly like the
+// browser pack does (same rows, same first-wins precedence). Empty in the browser bundle.
+const VIRTUAL_ALL = 'virtual:all-term-modules';
 
 /** Only `import { addTranslations } from '…appI18n'` and one or more addTranslations calls; nothing exported. */
 export function isPureTermModule(code: string): boolean {
@@ -62,8 +65,13 @@ export function termPacks(): Plugin {
     name: 'sankofa-term-packs',
     enforce: 'pre',
     configResolved(c) { dev = c.command === 'serve'; },
-    resolveId(id) { return id === VIRTUAL ? '\0' + VIRTUAL : null; },
-    async load(id) {
+    resolveId(id) { return id === VIRTUAL ? '\0' + VIRTUAL : id === VIRTUAL_ALL ? '\0' + VIRTUAL_ALL : null; },
+    async load(id, opts) {
+      if (id === '\0' + VIRTUAL_ALL) {
+        const server = opts?.ssr || (this.environment ? this.environment.config.consumer !== 'client' : false);
+        if (!server) return 'export {};';
+        return [...(await get()).files].sort().map(f => `import ${JSON.stringify(f)};`).join('\n') + '\nexport {};';
+      }
       if (id !== '\0' + VIRTUAL) return null;
       const p = await get();
       const urls = Object.fromEntries(LANGS.map(l => [l, dev ? `/@term-pack/${l}.js` : `/assets/${p.name[l]}`]));

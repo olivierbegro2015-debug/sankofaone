@@ -1,3 +1,6 @@
+// First import: on the server, every curated translation row is loaded before any page module, in the same order as
+// the browser's language pack, so the first render of a non-French page matches what the browser hydrates.
+import 'virtual:all-term-modules';
 import { lastCountryHome } from "@/one/countryChoice";
 import { BackButton } from '@/one/BackButton';
 import { canonicalUrl } from "@/lib/seo";

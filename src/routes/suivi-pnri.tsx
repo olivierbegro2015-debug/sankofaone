@@ -29,11 +29,11 @@ function Suivi() {
   useLangRefresh();
   const country = usePublicCountry();
   const s = useManagementSave('pnri_followup');
-  const m = s.meta as Meta; const set = (patch: Meta) => s.setMeta({ ...m, ...patch });
+  const m = s.meta as Meta; const set = (patch: Meta) => s.setMeta(current => ({ ...current, ...patch })); // functional: a late answer (position) must not erase edits made meanwhile
   const [geoMsg, setGeoMsg] = useState('');
   const [answers, setAnswers] = useState<(number | null)[]>(PNRI_QUIZ.map(() => null));
   if (!isPnriCountry(country)) return <PublicShell><div className="tutorial-page"><h1>{L('Parcours réservé à la Côte d’Ivoire')}</h1></div></PublicShell>;
-  const track = (m['track'] as PnriTrack | null) ?? null;
+  const rawTrack = m['track']; const track = typeof rawTrack === 'string' && Object.hasOwn(PNRI_TRACKS, rawTrack) ? rawTrack as PnriTrack : null;
   const paid = String(m['paidMonths'] ?? '').split(/[\s,;]+/).filter(x => /^\d{4}-\d{2}$/.test(x));
   const missing = missingContributionMonths(String(m['contribStart'] ?? ''), paid);
   const loan = loanFollowup(String(m['loanFirst'] ?? ''), Number(m['loanMonthly']) || 0, Number(m['loanMonths']) || 0, Number(m['loanPaid']) || 0);

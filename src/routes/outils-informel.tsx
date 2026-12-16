@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, useRef } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, MessageCircle } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
 import { loadTransition, saveTransition } from '@/one/pnriSave.functions';
@@ -58,16 +58,25 @@ function Transition() {
   const str = stockStatus(st.qty, st.perDay, st.lead);
   const load = useServerFn(loadTransition), save = useServerFn(saveTransition);
   const [saveMsg, setSaveMsg] = useState('');
-  useEffect(() => { void load().then(r => {
+  // 'loading' → 'read' (stored copy applied or none) or 'unread' (read failed): saving before a successful read would overwrite it.
+  const stored = useRef<'loading' | 'read' | 'unread'>('loading');
+  const applyStored = (r: Awaited<ReturnType<typeof load>>) => {
+    stored.current = 'read';
     if (!r.data) return; const g = r.data.groups as Record<string, Record<string, number | string>>;
     setP(v => ({ ...v, ...r.data!.itf }));
     if (g['day']) setDay(v => ({ ...v, ...g['day'] })); if (g['loan']) setLoan(v => ({ ...v, ...g['loan'] }));
     if (g['rsti']) setRsti(v => ({ ...v, ...g['rsti'] } as typeof v)); if (g['mg']) setMg(v => ({ ...v, ...g['mg'] }));
     if (g['sp']) setSp(v => ({ ...v, ...g['sp'] })); if (g['cr']) setCr(v => ({ ...v, ...g['cr'] })); if (g['fc']) setFc(v => ({ ...v, ...g['fc'] })); if (g['st']) setSt(v => ({ ...v, ...g['st'] }));
     if (r.updatedAt) setSaveMsg(`${L('Mes calculs retrouvés du')} ${new Date(r.updatedAt).toLocaleDateString('fr-FR')}`);
-  }).catch(() => undefined); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  };
+  useEffect(() => { let live = true; void load().then(r => { if (live) applyStored(r); }).catch(() => { if (live) stored.current = 'unread'; }); return () => { live = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const doSave = async () => {
     setSaveMsg('');
+    if (stored.current === 'loading') { setSaveMsg(L('Chargement en cours, réessaie dans un instant.')); return; }
+    if (stored.current === 'unread') {
+      try { const r = await load(); const had = Boolean(r.data); applyStored(r); if (had) { setSaveMsg(L('Tes calculs enregistrés viennent d’être retrouvés. Vérifie-les, puis enregistre.')); return; } }
+      catch { setSaveMsg(L('Connecte-toi pour enregistrer tes calculs.')); return; }
+    }
     try { const r = await save({ data: { itf: p, groups: { day, loan, rsti, mg, sp, cr, fc, st } } }); setSaveMsg(r.ok ? L('Mes calculs sont enregistrés.') : L(r.message ?? 'Enregistrement impossible. Réessaie.')); }
     catch { setSaveMsg(L('Connecte-toi pour enregistrer tes calculs.')); }
   };

@@ -173,14 +173,18 @@ export default function OneApp() {
   const activeRef = useRef(activeId);
   activeRef.current = activeId;
 
+  // Bumped whenever the account leaves (sign-out, refused session): a session read still in flight is then ignored.
+  const accountEpoch = useRef(0);
   const loadSession = useCallback(async () => {
+    const epoch = accountEpoch.current;
     const data = await request<Session>('/v2/session');
+    if (epoch !== accountEpoch.current) return data;
     setSession(data);
     setActiveId(previous => data.businesses.some(b => b.id === previous) ? previous : data.businesses[0]?.id || '');
     return data;
   }, []);
   useEffect(() => {
-    const expired = () => { setSession(null); setWorkspace(null); setActiveId(''); setDialog(null); };
+    const expired = () => { accountEpoch.current++; setSession(null); setWorkspace(null); setActiveId(''); setDialog(null); };
     addEventListener('one:session-expired', expired);
     return () => removeEventListener('one:session-expired', expired);
   }, []);
@@ -190,7 +194,7 @@ export default function OneApp() {
     let loadedFor: string | null = null;
     const load = async (signedIn: boolean, isCurrent: () => boolean) => {
       if (!isCurrent()) return;
-      if (!signedIn) { clearOfflinePrivateData(); lockVault(); setSession(null); setWaGate(null); setWorkspace(null); setActiveId(''); setInitializing(false); return; }
+      if (!signedIn) { accountEpoch.current++; clearOfflinePrivateData(); lockVault(); setSession(null); setWaGate(null); setWorkspace(null); setActiveId(''); setInitializing(false); return; }
       try {
         // Les deux lectures partent ensemble (un aller-retour de moins) : le serveur refuse déjà /v2/session (428)
         // tant que le second facteur n'est pas validé, donc la réponse de session est ignorée si l'écran WhatsApp s'impose.
@@ -243,10 +247,14 @@ export default function OneApp() {
   useEffect(() => { if (!session) return; const n = takeRememberedNext(); if (n && location.pathname === '/') location.href = n; }, [session]);
   // A referral or partner link kept since sign-up is attached right after sign-in, before any first payment.
   useEffect(() => { if (!session) return; let code: string | null = null; try { code = localStorage.getItem('sankofa-parrain'); } catch { /* storage unavailable */ } if (!code) return; const referral = code; try { localStorage.removeItem('sankofa-parrain'); } catch { /* ignore */ } void import('./referrals.functions').then(m => m.claimReferral({ data: { code: referral } })).catch(() => {}); }, [session?.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Notifications belong to one account: emptied and closed as soon as the account changes or leaves.
+  const noteUser = useRef<string | undefined>(undefined);
+  noteUser.current = session?.user?.id;
+  useEffect(() => { setNotes([]); setNotesFailed(false); setNotifications(false); }, [session?.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (session) void reloadNotes(); }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (session?.isAdmin) void loadAdminView().catch(() => {}); }, [session?.isAdmin]);
   const [notesFailed, setNotesFailed] = useState(false);
-  const reloadNotes = () => request<NotificationItem[]>('/v2/notifications').then(n => { setNotesFailed(false); setNotes(n); }).catch(() => setNotesFailed(true));
+  const reloadNotes = () => { const uid = noteUser.current; return request<NotificationItem[]>('/v2/notifications').then(n => { if (uid !== noteUser.current) return; setNotesFailed(false); setNotes(n); }).catch(() => { if (uid === noteUser.current) setNotesFailed(true); }); };
   useEffect(() => {
     if (!notifications || !session) return;
     void reloadNotes();

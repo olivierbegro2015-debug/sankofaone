@@ -82,7 +82,10 @@ export function missingContributionMonths(start: string, paid: string[], now = n
 }
 
 /** PNRI-088 — loan follow-up after financing: instalments due so far vs paid. */
-export function loanFollowup(firstDue: string, monthly: number, months: number, paidCount: number, now = Date.now()) {
+/** Longest loan followed here (50 years): a pasted huge number must never freeze the page. */
+export const MAX_LOAN_MONTHS = 600;
+export function loanFollowup(firstDue: string, monthly: number, monthsAsked: number, paidCount: number, now = Date.now()) {
+  const months = Math.min(MAX_LOAN_MONTHS, Math.max(0, Math.round(Number.isFinite(monthsAsked) ? monthsAsked : 0)));
   const f = dayOf(firstDue); if (!Number.isFinite(f) || months <= 0) return { due: 0, paid: Math.max(0, paidCount), late: 0, left: Math.max(0, months) };
   const d = new Date(f); let due = 0;
   for (let i = 0; i < months; i++) { const t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + i, d.getUTCDate()); if (t <= now) due++; }

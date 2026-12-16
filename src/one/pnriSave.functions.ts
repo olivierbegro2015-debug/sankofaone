@@ -14,7 +14,9 @@ export type TransitionSave = z.infer<typeof transitionSaveSchema>;
 export const loadTransition = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ data: TransitionSave | null; updatedAt: string | null }> => {
-    const { data } = await context.supabase.from('pnri_transition_saves').select('data, updated_at').eq('user_id', context.userId).maybeSingle();
+    const { data, error } = await context.supabase.from('pnri_transition_saves').select('data, updated_at').eq('user_id', context.userId).maybeSingle();
+    // A failed read must never look like « nothing saved yet »: the next save would overwrite the stored copy.
+    if (error) throw new Error('transition read failed');
     const parsed = data ? transitionSaveSchema.safeParse(data.data) : null;
     return { data: parsed?.success ? parsed.data : null, updatedAt: data?.updated_at ?? null };
   });

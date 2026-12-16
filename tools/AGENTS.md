@@ -1,3 +1,4 @@
 # build
 - termPacks.ts: in the browser bundle, pure term modules (only addTranslations, no exports) are emptied and served as one hashed pack per language (loaded in <head> for non-French pages, ensureTermPack on switch); server bundle unchanged. Why: visitors download only their language. New translation files must stay pure to benefit.
 - dedupeUiDict.ts (`bun tools/dedupeUiDict.ts write`): removes from src/one/i18n/ui.*.json the exact rows a curated term pack already translates for that language. Why: term packs load on every non-French page and win, so those rows were dead weight on slow phones.
+- termPacks.ts also serves `virtual:all-term-modules` (first import of src/routes/__root.tsx): on the server it imports every pure term module in the pack's order, in the browser it is empty. Why: the first server render of a non-French page must resolve L() like the browser pack, or React reports a hydration mismatch.

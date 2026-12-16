@@ -40,6 +40,12 @@ describe('suivi PNRI', () => {
     const r = loanFollowup('2026-01-05', 10_000, 12, 2, Date.parse('2026-04-10'));
     expect(r.due).toBe(4); expect(r.late).toBe(2); expect(r.lateAmount).toBe(20_000);
   });
+  it('088 : un nombre de mensualités démesuré est plafonné, sans bloquer la page', () => {
+    const t0 = Date.now();
+    const r = loanFollowup('2026-01-05', 10_000, 1e12, 0, Date.parse('2026-04-10'));
+    expect(Date.now() - t0).toBeLessThan(500);
+    expect(r.due).toBe(4); expect(r.left).toBe(600);
+  });
   it('091/092 : attestation à partir de 4 bonnes réponses sur 5', () => {
     const good = PNRI_QUIZ.map(q => q.answer);
     expect(quizScore(good).passed).toBe(true);

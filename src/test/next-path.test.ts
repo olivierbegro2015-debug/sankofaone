@@ -34,4 +34,12 @@ describe('return to the partner journey after sign-up', () => {
     const s = mem(); rememberNext('/partenaires', s, 0);
     expect(takeRememberedNext(s, 4 * 24 * 3600 * 1000)).toBeNull();
   });
+  it('never throws when the browser refuses access to its storage', () => {
+    const real = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+    try {
+      expect(takeRememberedNext()).toBeNull();
+      expect(() => rememberNext('/partenaires')).not.toThrow();
+    } finally { if (real) Object.defineProperty(globalThis, 'localStorage', real); else delete (globalThis as { localStorage?: unknown }).localStorage; }
+  });
 });

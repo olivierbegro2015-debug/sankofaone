@@ -13,19 +13,33 @@ const toOp = (r: Row): Operation => ({
   amountFcfa: r.amount_fcfa ?? null, dueOn: r.due_on ?? null, closes: r.closes ?? null, by: r.created_by_name, at: r.created_at,
 });
 
+/** Every reminder and « reminder done » row, page by page: an open reminder must never drop out of view behind newer rows. */
+async function reminderRows(ctx: EngineContext, institutionId?: string): Promise<Row[]> {
+  const { db, q } = ctx; const out: Row[] = [];
+  for (let from = 0; from < 20000; from += 1000) {
+    let query = db.from('institution_operations').select('*').eq('country', 'CI').in('action', ['REMINDER', 'REMINDER_DONE']);
+    if (institutionId) query = query.eq('institution_id', institutionId);
+    const rows = await q(query.order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, from + 999)) as Row[];
+    out.push(...rows); if (rows.length < 1000) break;
+  }
+  return out;
+}
+
 export async function institutionOpsRoutes(ctx: EngineContext, scope: Scope, method: string, parts: string[], body: unknown): Promise<unknown> {
   const { db, actor, q } = ctx;
   if (!scope.global && !scope.countries.includes('CI')) fail(403, 'FORBIDDEN', 'Ces fiches concernent la Côte d’Ivoire.');
   // GET admin/institution-ops : relances ouvertes de toutes les fiches (compteurs des cartes).
   if (!parts[2] && method === 'GET') {
-    const rows = await q(db.from('institution_operations').select('*').eq('country', 'CI').in('action', ['REMINDER', 'REMINDER_DONE']).order('created_at', { ascending: false }).limit(1000)) as Row[];
-    return { operations: rows.map(toOp) };
+    return { operations: (await reminderRows(ctx)).map(toOp) };
   }
   const institution = INSTITUTIONS.find(x => x.id === parts[2]);
   if (!institution) fail(404, 'NOT_FOUND', 'Administration inconnue.');
   if (method === 'GET') {
     const rows = await q(db.from('institution_operations').select('*').eq('country', 'CI').eq('institution_id', institution.id).order('created_at', { ascending: false }).limit(200)) as Row[];
-    return { operations: rows.map(toOp) };
+    // The history is the 200 latest rows; reminders are added in full so an old open one can still be closed.
+    const seen = new Set(rows.map(r => r.id));
+    const older = (await reminderRows(ctx, institution.id)).filter(r => !seen.has(r.id));
+    return { operations: [...rows, ...older].map(toOp) };
   }
   if (method !== 'POST') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
   const o = object(body);

@@ -11,7 +11,9 @@ export const loadManagement = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ tool: toolSchema }).parse(d))
   .handler(async ({ data, context }): Promise<{ data: ManagementData | null; updatedAt: string | null }> => {
-    const { data: row } = await context.supabase.from('management_saves').select('data, updated_at').eq('user_id', context.userId).eq('tool', data.tool).maybeSingle();
+    const { data: row, error } = await context.supabase.from('management_saves').select('data, updated_at').eq('user_id', context.userId).eq('tool', data.tool).maybeSingle();
+    // A failed read must never look like « nothing saved yet »: the next save would overwrite the stored copy.
+    if (error) throw new Error('management read failed');
     const parsed = row ? managementDataSchema.safeParse(row.data) : null;
     return { data: parsed?.success ? parsed.data : null, updatedAt: row?.updated_at ?? null };
   });
