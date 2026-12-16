@@ -1,5 +1,6 @@
 // In-memory database only: no client data or production writes.
 import { beforeEach, describe, expect, it } from 'vitest';
+import { birthExtractProvided } from '@/one/staffReview';
 import { createEngine } from '../one/engine.server';
 import { forgetSwitches } from '../one/switches.server';
 import { WA_DRAFT_KEY, startNative, type WaDraft } from '../one/whatsappNative';
@@ -173,6 +174,15 @@ describe('Confirmation WhatsApp par le moteur métier existant', () => {
     tables['documents'] = [{ id: docId, business_id: businessId, name: 'Facture', mime_type: 'application/pdf', category: 'Pièces reçues' }];
     const result = await engine.handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, recordId: rid, expectedRevision: 7, documentId: docId }) as { status: string; data: Row };
     expect(result.status).toBe('DRAFT'); expect(result.data['residenceDocumentId']).toBe(docId); expect(result.data['officialDocumentId']).toBeUndefined();
+  });
+  it('range l’extrait de naissance reçu dans sa propre case du dossier, quel que soit le nom du fichier', async () => {
+    const rid = '66666666-6666-4666-8666-666666666667', docId = '44444444-4444-4444-8444-444444444445';
+    tables['records']?.push({ id: rid, business_id: businessId, kind: 'formalizations', title: 'Dossier extrait fictif', status: 'DRAFT', revision: 3, data: {} });
+    setDraft({ ...stagedDraft('dossiers'), values: { dossierAction: 'ATTACH', recordTitle: 'Dossier extrait fictif', pieceSlot: 'birthExtractDocumentId' } });
+    tables['documents'] = [{ id: docId, business_id: businessId, name: 'IMG_0042.jpg', mime_type: 'image/jpeg', category: 'Pièces reçues' }];
+    const result = await createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, recordId: rid, expectedRevision: 3, documentId: docId }) as { data: Row };
+    expect(result.data['birthExtractDocumentId']).toBe(docId);
+    expect(birthExtractProvided(result.data, [{ id: docId, category: 'Pièces reçues' }])).toBe(true);
   });
   it('la pièce reçue sur un autre numéro ne peut pas entrer dans le coffre', async () => {
     setDraft({ ...stagedDraft('documents'), values: { documentAction: 'UPLOAD', name: 'Pièce fictive', mediaMessageId: 'message-fictif' } });

@@ -155,7 +155,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
       {originals.length ? <ul className="c5-doclist">{g.clientPieces.map(pieceRow)}</ul> : <p className="one-journey-note">Aucune pièce rattachée à ce dossier.</p>}
       {country === 'CI' && !ent && (birthExtractProvided(d, documents)
         ? <Button type="button" variant="outline" disabled>Extrait de naissance fourni</Button>
-        : <Button asChild variant="outline"><a href={ONECI_BIRTH_URL} target="_blank" rel="noopener noreferrer">Extrait de naissance non fourni : le demander à l’ONECI <ExternalLink size={14} /></a></Button>)}
+        : <Button asChild variant="outline" className="h-auto max-w-full whitespace-normal text-left"><a href={ONECI_BIRTH_URL} target="_blank" rel="noopener noreferrer">Extrait de naissance non fourni : le demander à l’ONECI <ExternalLink size={14} /></a></Button>)}
       {preview && <PiecePreview doc={preview} onClose={() => setPreview(null)} onError={setError} facts={!g.clientPieces.find(x => x.doc.id === preview.id)?.fields.some(f => f === 'identityDocumentId' || f === 'idDocumentId') ? <dl className="one-r-detail-grid">
         {fact('Nom de l’entreprise', v('companyName') || item.business?.name || '')}
         {fact('Forme', v('legalForm') || item.business?.legalForm || '')}

@@ -41,6 +41,7 @@ addTranslations({
   'Notaire': ['Notary', 'Notário', 'Notario', 'الموثق'],
   'Sans notaire': ['Without a notary', 'Sem notário', 'Sin notario', 'بدون موثق'],
   'Chez un notaire': ['With a notary', 'Num notário', 'Ante notario', 'عند موثق'],
+  'Extrait de naissance': ['Birth certificate extract', 'Certidão de nascimento', 'Extracto de nacimiento', 'مستخرج شهادة الميلاد'],
   'Faire ma DFE en ligne': ['File my DFE online', 'Fazer a minha DFE online', 'Hacer mi DFE en línea', 'أقدّم تصريحي الضريبي DFE عبر الإنترنت'],
   'Liste prévue par la loi OHADA. L’autorité peut en demander d’autres. Sankofa ne vérifie pas si les papiers sont authentiques.': ['List set by OHADA law. The authority may ask for others. Sankofa does not check whether papers are genuine.', 'Lista prevista pela lei OHADA. A autoridade pode pedir outros. A Sankofa não verifica se os documentos são autênticos.', 'Lista prevista por la ley OHADA. La autoridad puede pedir otros. Sankofa no verifica si los papeles son auténticos.', 'قائمة ينص عليها قانون أوهادا. قد تطلب الجهة المختصة غيرها. لا تتحقق Sankofa من صحة الأوراق.'],
   // Vérification

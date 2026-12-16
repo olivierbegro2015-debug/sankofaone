@@ -58,4 +58,10 @@ describe('dossier express', () => {
     expect(journeyStep(rec(project, 'DEPOSIT_REPORTED'), [])).toBe(3);
     expect(journeyStep(rec(project, 'OFFICIAL_PROOF_RECORDED'), [])).toBe(4);
   });
+  it('offers the optional birth extract in Côte d’Ivoire only, and counts it once linked', () => {
+    expect(expressPieces('CI', 'SARLU', {}, []).find(p => p.key === 'birthExtractDocumentId')).toMatchObject({ status: 'SANKOFA', uploadable: true });
+    expect(expressPieces('CI', 'EI', { birthExtractDocumentId: 'b' }, [doc('b')]).find(p => p.key === 'birthExtractDocumentId')?.status).toBe('PROVIDED');
+    expect(expressPieces('SN', 'EI', {}, []).some(p => p.key === 'birthExtractDocumentId')).toBe(false);
+    expect(submitBlockers(rec({ ...project, manager: 'Awa', contact: '+2250700000000', identityDocumentId: 'i' }), 'SARLU', [doc('i')])).toEqual([]);
+  });
 });
