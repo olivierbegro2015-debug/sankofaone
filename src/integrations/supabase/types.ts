@@ -4495,6 +4495,63 @@ export type Database = {
         }
         Relationships: []
       }
+      institution_operations: {
+        Row: {
+          action: string
+          amount_fcfa: number | null
+          closes: string | null
+          country: string
+          created_at: string
+          created_by: string
+          created_by_name: string
+          due_on: string | null
+          id: string
+          institution_id: string
+          note: string
+          reference: string
+          subject: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          amount_fcfa?: number | null
+          closes?: string | null
+          country?: string
+          created_at?: string
+          created_by: string
+          created_by_name?: string
+          due_on?: string | null
+          id?: string
+          institution_id: string
+          note?: string
+          reference?: string
+          subject: string
+        }
+        Update: {
+          action?: string
+          amount_fcfa?: number | null
+          closes?: string | null
+          country?: string
+          created_at?: string
+          created_by?: string
+          created_by_name?: string
+          due_on?: string | null
+          id?: string
+          institution_id?: string
+          note?: string
+          reference?: string
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "institution_operations_closes_fkey"
+            columns: ["closes"]
+            isOneToOne: false
+            referencedRelation: "institution_operations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoice_counters: {
         Row: {
           business_id: string

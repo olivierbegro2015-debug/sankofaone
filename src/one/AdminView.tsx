@@ -2,6 +2,7 @@ import { AdminDashboard } from './AdminDashboard';
 import { AdminDataAnalysis } from './AdminDataAnalysis';
 import './adminDashboard.css';
 import { L, appLocale } from './appI18n';
+import './institutionsTerms';
 import { SlideRow } from './SlideRow';
 import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Activity, Landmark, ArrowRight, BadgeCheck, BarChart3, Bot, Building2, Check, ChevronUp, CircleCheck, ClipboardList, FileCheck2, FileStack, FileText, Filter, Globe2, Grid3x3, Handshake, Inbox, ListTodo, LoaderCircle, MapPinned, PenLine, MessageCircle, Mic, Plug, Radar, RefreshCw, RotateCcw, Scale, ScanSearch, Search, Settings2, ShieldCheck, Sparkles, TriangleAlert, Users, type LucideIcon } from 'lucide-react';

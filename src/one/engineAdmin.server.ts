@@ -72,6 +72,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     if (method === 'POST') return steps.appendProcedureEvent(ctx, row.business_id, recordId, body);
     fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
   }
+  if (parts[1] === 'institution-ops') return (await import('./institutionOps.server')).institutionOpsRoutes(ctx, scope, method, parts, body);
   if (parts[1] === 'campaigns') return (await import('./campaigns.server')).adminCampaignRoutes(ctx, scope, method, parts, body);
   if (parts[1] === 'partner-commissions') {
     // Partner commissions: the rate and the payouts are decided by global administrators only.

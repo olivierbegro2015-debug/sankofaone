@@ -172,3 +172,16 @@
 .inst-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
 .inst-actions .c5-btn { white-space: normal; text-align: left; }
 .inst-level { font-size: 12px; color: var(--c5-muted); }
+.inst-fiche-head { margin: 14px 0 6px; display: grid; gap: 4px; }
+.inst-fiche-head p { margin: 0; }
+.inst-sub { margin: 18px 0 6px; font-size: 1rem; }
+.inst-form { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--c5-line); border-radius: var(--c5-radius); background: var(--c5-paper); }
+.inst-form .inst-wide { grid-column: 1 / -1; }
+.inst-form textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--c5-line); border-radius: 6px; resize: vertical; }
+.inst-error { color: var(--c5-danger, #b42318); font-weight: 700; }
+.inst-log { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.inst-log li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--c5-line); border-radius: var(--c5-radius); overflow-wrap: anywhere; }
+.inst-log p { margin: 2px 0 0; }
+.inst-log .c5-badge { margin-inline-start: 8px; }
+.inst-due { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-inline-start: 6px; padding: 0 5px; border-radius: 999px; background: var(--c5-accent); color: var(--c5-paper); font-size: 12px; }
+@media (max-width: 560px) { .inst-form .c5-form { grid-template-columns: minmax(0, 1fr); } .inst-log li { grid-template-columns: minmax(0, 1fr); } }

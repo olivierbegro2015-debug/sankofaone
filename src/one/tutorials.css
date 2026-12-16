@@ -56,3 +56,7 @@
 .tutorial-instructions { padding-inline-start: 24px; line-height: 1.7; }
 .tutorial-instructions li { padding: 6px 0; }
 @media (max-width: 700px) { .tutorial-library { grid-template-columns: minmax(0, 1fr); } .tutorial-chapters { max-height: 240px; } }
+
+.tutorial-film { display: grid; gap: 16px; justify-items: start; }
+.tutorial-film .tutorial-player { margin: 0; max-width: 1100px; border-radius: 10px; }
+.tutorial-film .tutorial-start { max-width: 1100px; aspect-ratio: 16 / 9; min-height: 0; font-size: 18px; border-radius: 10px; background: var(--c5-top); color: var(--c5-paper); }
