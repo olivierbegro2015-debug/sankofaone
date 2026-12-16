@@ -212,7 +212,8 @@ export default function OneApp() {
       const isCurrent = authLoad.begin();
       setTimeout(() => void load(Boolean(s), isCurrent), 0);
     });
-    const forget = () => { loadedFor = null; authLoad.invalidate(); };
+    // The running load is abandoned here, so its finally no longer leaves the boot screen: do it now.
+    const forget = () => { loadedFor = null; authLoad.invalidate(); setInitializing(false); };
     addEventListener('one:session-expired', forget);
     return () => { authLoad.invalidate(); sub.subscription.unsubscribe(); removeEventListener('one:session-expired', forget); };
   }, []);
