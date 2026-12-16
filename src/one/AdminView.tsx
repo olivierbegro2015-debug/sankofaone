@@ -42,19 +42,21 @@ const AdminChanges = lazy(() => import('./AdminChanges').then(m => ({ default: m
 const AdminCountryAdmins = lazy(() => import('./AdminCountryAdmins').then(m => ({ default: m.AdminCountryAdmins })));
 const AdminDataDeletion = lazy(() => import('./AdminDataDeletion').then(m => ({ default: m.AdminDataDeletion })));
 const AdminWaCenter = lazy(() => import('./AdminWaCenter').then(m => ({ default: m.AdminWaCenter })));
+const AdminInstitutions = lazy(() => import('./AdminInstitutions').then(m => ({ default: m.AdminInstitutions })));
 const AdminReviewers = lazy(() => import('./AdminReviewers').then(m => ({ default: m.AdminReviewers })));
 
-type TabId = 'queue' | 'ops' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'state' | 'desks' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto' | 'rules' | 'changes' | 'access' | 'circuits' | 'deletion' | 'conversations';
+type TabId = 'queue' | 'ops' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'state' | 'desks' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto' | 'rules' | 'changes' | 'access' | 'circuits' | 'deletion' | 'conversations' | 'institutions';
 type Tab = { id: TabId; label: string; icon: LucideIcon };
 /** Rubriques groupées : le quotidien d'abord, puis le pilotage, puis les réglages techniques. */
 const GROUPS: { id: string; label: string; icon: LucideIcon; tabs: Tab[] }[] = [
-  { id: 'daily', label: 'Au quotidien', icon: ClipboardList, tabs: [{ id: 'queue', label: 'File des dossiers', icon: Inbox }, { id: 'ops', label: 'À faire', icon: ListTodo }, { id: 'auto', label: 'Automatique', icon: Bot }, { id: 'docs', label: 'Documents', icon: FileStack }, { id: 'changes', label: 'Modifications', icon: PenLine }, { id: 'partners', label: 'Partenaires', icon: Handshake }, { id: 'state', label: 'Guichets État', icon: Landmark }, { id: 'desks', label: 'Guichets agences', icon: Building2 }, { id: 'watch', label: 'Veille IA', icon: Radar }, { id: 'deletion', label: 'Suppressions de données', icon: ShieldCheck }] },
+  { id: 'daily', label: 'Au quotidien', icon: ClipboardList, tabs: [{ id: 'queue', label: 'File des dossiers', icon: Inbox }, { id: 'ops', label: 'À faire', icon: ListTodo }, { id: 'auto', label: 'Automatique', icon: Bot }, { id: 'docs', label: 'Documents', icon: FileStack }, { id: 'changes', label: 'Modifications', icon: PenLine }, { id: 'partners', label: 'Partenaires', icon: Handshake }, { id: 'institutions', label: 'Administrations', icon: Landmark }, { id: 'state', label: 'Guichets État', icon: Landmark }, { id: 'desks', label: 'Guichets agences', icon: Building2 }, { id: 'watch', label: 'Veille IA', icon: Radar }, { id: 'deletion', label: 'Suppressions de données', icon: ShieldCheck }] },
   { id: 'comms', label: 'Communications', icon: MessageCircle, tabs: [{ id: 'conversations', label: 'Conversations WhatsApp', icon: MessageCircle }] },
   { id: 'pilot', label: 'Pilotage', icon: BarChart3, tabs: [{ id: 'stats', label: 'Statistiques', icon: BarChart3 }, { id: 'funnel', label: 'Entonnoir', icon: Filter }, { id: 'matrix', label: 'Pays × services', icon: Grid3x3 }, { id: 'packs', label: 'Packs pays', icon: Globe2 }, { id: 'circuits', label: 'Lieux de dépôt', icon: MapPinned }] },
   { id: 'setup', label: 'Réglages', icon: Settings2, tabs: [{ id: 'supervision', label: 'Supervision', icon: Activity }, { id: 'integrations', label: 'Connexions & API', icon: Plug }, { id: 'whatsapp', label: 'WhatsApp Business', icon: MessageCircle }, { id: 'security', label: 'Sécurité WhatsApp', icon: ShieldCheck }, { id: 'voices', label: 'Voix natives', icon: Mic }, { id: 'rules', label: 'Règles et relecteur', icon: Scale }, { id: 'access', label: 'Admins pays', icon: Users }] },
 ];
 const TAB_IDS = GROUPS.flatMap(g => g.tabs.map(t => t.id));
 const TITLES: Record<TabId, [string, string]> = {
+  institutions: ['Administrations', 'Les accès aux administrations de Côte d’Ivoire, classés par module : portail officiel vérifié ou démarche traitée dans SANKOFA ONE.'],
   conversations: ['WhatsApp Business Center', 'Conversations du numéro officiel : lire, répondre dans la fenêtre de 24 heures, reprendre la main ou réactiver Djeli.'],
   deletion: ['Suppressions de données', 'Demandes reçues par la page publique : vérifier l’identité, respecter le délai d’un mois, tout garder au journal.'],
   queue: ['Centre opérateur', 'Les dossiers sont classés par priorité, pays et niveau de vérification.'],
@@ -246,6 +248,7 @@ export function AdminView() {
     {tab === 'matrix' && <AdminMatrix />}
     {tab === 'circuits' && <><AdminAuthorityCircuits /><AdminCorrespondents /></>}
     {tab === 'partners' && <AdminPartners />}
+    {tab === 'institutions' && <Suspense fallback={null}><AdminInstitutions onOpenTab={t => setTab(t)} /></Suspense>}
     {tab === 'state' && <AdminStateDesks />}
     {tab === 'desks' && <AdminAgencyDesks />}
     {tab === 'security' && <AuthChannelAdmin />}
