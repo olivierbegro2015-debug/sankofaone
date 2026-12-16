@@ -16,8 +16,8 @@ import { EntreprenantSources } from './EntreprenantSources';
 import { dossierReference } from './v5/track';
 import { groupDossierDocuments, pairFormats, fieldLabel, type DocumentReview, type DossierLink, type LinkedDocument } from './dossierDocuments';
 import { ActRow } from './AdminFormalizationDocs';
-import { REVIEW_NOTES, addReviewNote, birthExtractProvided, idExpired, previewKind } from './staffReview';
-import { ONECI_BIRTH_URL } from './connectors';
+import { REVIEW_NOTES, addReviewNote, idExpired, previewKind } from './staffReview';
+import { pieceRequests } from './pieceRequests';
 import { downloadAdminFile, fetchAdminFile, zipAdminFiles } from './adminFiles';
 import { StateDeskTransmit } from './StateDeskTransmit';
 import { atStateDesk } from './stateDesk';
@@ -153,9 +153,16 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
     <div className="one-library-pack">
       <h4>1. Pièces fournies par le client · {originals.length}</h4>
       {originals.length ? <ul className="c5-doclist">{g.clientPieces.map(pieceRow)}</ul> : <p className="one-journey-note">Aucune pièce rattachée à ce dossier.</p>}
-      {country === 'CI' && !ent && (birthExtractProvided(d, documents)
-        ? <Button type="button" variant="outline" disabled>Extrait de naissance fourni</Button>
-        : <Button asChild variant="outline" className="h-auto max-w-full whitespace-normal text-left"><a href={ONECI_BIRTH_URL} target="_blank" rel="noopener noreferrer">Extrait de naissance non fourni : le demander à l’ONECI <ExternalLink size={14} /></a></Button>)}
+      {!ent && (() => { const requests = pieceRequests(country, d, documents); return requests.length > 0 && <div className="grid gap-2" role="group" aria-label="Demandes en ligne des pièces manquantes">
+        {requests.map(r => <div key={r.field} className="flex flex-wrap items-center gap-2">
+          {r.state === 'MISSING' && <Button asChild variant="outline" className="h-auto max-w-full whitespace-normal text-left"><a href={r.url} target="_blank" rel="noopener noreferrer">{r.label} non fourni : le demander sur {r.service} <ExternalLink size={14} /></a></Button>}
+          {r.state === 'LINKED' && <Button type="button" variant="outline" disabled>{r.label} fourni</Button>}
+          {r.state === 'FOUND' && r.doc && <>
+            <Button type="button" variant="outline" className="h-auto max-w-full whitespace-normal text-left" aria-pressed={preview?.id === r.doc.id} onClick={() => setPreview(preview?.id === r.doc!.id ? null : r.doc!)}><Eye size={14} />{r.label} déjà déposé à vérifier : {r.doc.name}</Button>
+            <a className="text-sm underline" href={r.url} target="_blank" rel="noopener noreferrer">Ce n’est pas la bonne pièce ? Demander sur {r.service}</a>
+          </>}
+        </div>)}
+      </div>; })()}
       {preview && <PiecePreview doc={preview} onClose={() => setPreview(null)} onError={setError} facts={!g.clientPieces.find(x => x.doc.id === preview.id)?.fields.some(f => f === 'identityDocumentId' || f === 'idDocumentId') ? <dl className="one-r-detail-grid">
         {fact('Nom de l’entreprise', v('companyName') || item.business?.name || '')}
         {fact('Forme', v('legalForm') || item.business?.legalForm || '')}

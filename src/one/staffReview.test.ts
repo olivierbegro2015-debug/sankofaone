@@ -19,17 +19,3 @@ describe('back-office dossier sheet helpers', () => {
     expect(previewKind('application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe(null);
   });
 });
-
-import { birthExtractProvided } from './staffReview';
-describe('ONECI birth extract link (back office)', () => {
-  const docs = [{ id: 'a', category: 'Identité' }, { id: 'g', category: 'Formalisation' }];
-  it('stays active while the dossier has no birth extract, whatever the file names', () => {
-    expect(birthExtractProvided({}, docs)).toBe(false);
-    expect(birthExtractProvided({ identityDocumentId: 'a' }, docs)).toBe(false);
-    expect(birthExtractProvided({ birthExtractDocumentId: 'missing' }, docs)).toBe(false);
-    expect(birthExtractProvided({ birthExtractDocumentId: 'g' }, docs)).toBe(false);
-  });
-  it('is switched off once the dossier links a birth extract of this business', () => {
-    expect(birthExtractProvided({ birthExtractDocumentId: 'a' }, docs)).toBe(true);
-  });
-});

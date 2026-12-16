@@ -1,6 +1,6 @@
 // In-memory database only: no client data or production writes.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { birthExtractProvided } from '@/one/staffReview';
+import { pieceRequests } from '@/one/pieceRequests';
 import { createEngine } from '../one/engine.server';
 import { forgetSwitches } from '../one/switches.server';
 import { WA_DRAFT_KEY, startNative, type WaDraft } from '../one/whatsappNative';
@@ -182,7 +182,7 @@ describe('Confirmation WhatsApp par le moteur métier existant', () => {
     tables['documents'] = [{ id: docId, business_id: businessId, name: 'IMG_0042.jpg', mime_type: 'image/jpeg', category: 'Pièces reçues' }];
     const result = await createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true, recordId: rid, expectedRevision: 3, documentId: docId }) as { data: Row };
     expect(result.data['birthExtractDocumentId']).toBe(docId);
-    expect(birthExtractProvided(result.data, [{ id: docId, category: 'Pièces reçues' }])).toBe(true);
+    expect(pieceRequests('CI', result.data, [{ id: docId, name: 'IMG_0042.jpg', category: 'Pièces reçues' }])[0]).toMatchObject({ field: 'birthExtractDocumentId', state: 'LINKED' });
   });
   it('la pièce reçue sur un autre numéro ne peut pas entrer dans le coffre', async () => {
     setDraft({ ...stagedDraft('documents'), values: { documentAction: 'UPLOAD', name: 'Pièce fictive', mediaMessageId: 'message-fictif' } });

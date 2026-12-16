@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
+import '@/one/informalPathTerms';
 import { useLangRefresh } from '@/one/useUiLang';
 import { isPnriCountry } from '@/one/pnriCi';
 import { useManagementSave } from '@/one/useManagementSave';
@@ -42,11 +43,11 @@ function Suivi() {
   const status = (key: string, label: string) => <label style={{ display: 'block' }}>{L(label)}<select value={String(m[key] ?? 'NO')} onChange={e => set({ [key]: e.target.value })}><option value="NO">{L('Pas encore')}</option><option value="ASKED">{L('Demande faite')}</option><option value="YES">{L('Fait, j’ai le justificatif')}</option></select></label>;
   return <PublicShell><div className="tutorial-page">
     <h1>{L('Mon suivi PNRI')}</h1>
-    <p>{L('Garde ici ton suivi social, ton crédit et ta formation.')} <Link to="/transition">{L('Revenir aux 9 étapes')}</Link></p>
+    <p>{L('Garde ici ton suivi social, ton crédit et ta formation.')} <Link to="/transition">{L('Revenir à mon parcours')}</Link></p>
 
     <h2>{L('Mon parcours')}</h2>
     <div className="c5-actions" role="group" aria-label={L('Mon parcours')}>{(Object.keys(PNRI_TRACKS) as PnriTrack[]).map(k => <button key={k} type="button" className={`c5-btn small ${track === k ? '' : 'secondary'}`} aria-pressed={track === k} onClick={() => set({ track: k })}>{L(PNRI_TRACKS[k].label)}</button>)}</div>
-    {track && <div className="c5-card" style={{ padding: 12 }} data-testid="track"><p>{L('Commence par les étapes')} {PNRI_TRACKS[track].first.map((n, i) => <span key={n}>{i ? ', ' : ''}<Link to="/transition" search={{ etape: n }}>{n}</Link></span>)}.</p><ul>{PNRI_TRACKS[track].points.map(p => <li key={p}>{L(p)}</li>)}</ul></div>}
+    {track && <div className="c5-card" style={{ padding: 12 }} data-testid="track"><p>{L('Commence par les étapes')} {PNRI_TRACKS[track].first.map((n, i) => <span key={n}>{i ? ', ' : ''}<Link to="/outils-informel" search={{ etape: n }}>{n}</Link></span>)}.</p><ul>{PNRI_TRACKS[track].points.map(p => <li key={p}>{L(p)}</li>)}</ul></div>}
 
     <h2>{L('Où se trouve mon activité (facultatif)')}</h2>
     <p><small>{L('Seulement si tu le veux et pour une raison précise. La position est arrondie à environ 100 mètres.')}</small></p>
