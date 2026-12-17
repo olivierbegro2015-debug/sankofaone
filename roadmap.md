@@ -64,6 +64,6 @@
 - [x] 16 déc. : page Tutoriels réduite au lecteur vidéo (plus de liste ni d’étapes à côté) ; adresses DGI, FNE, TrésorPay, OIPI, Chambre de métiers ajoutées ; onglet Administrations traduit EN/PT/ES/AR ; fiche par administration avec journal (préparer, transmettre, suivre, récupérer, paiement, relance, informer, historique). Enregistrement réel d’une opération non exercé (journal non effaçable).
 
 - [x] Manuel utilisateur Word (prompt du 16 déc.) : manuel complet français (45 p.) et version anglaise (44 p.), Word + PDF, dans les Fichiers et sur la page Tutoriels (FR/EN). Captures de l'interface française dans les deux versions.
-- [ ] Manuel : logo officiel de l'ancien SANKOFA à recevoir d'Olivier pour la page « De SANKOFA à SANKOFA ONE » (emplacement réservé).
+- [x] Manuel : logo officiel de l'ancien SANKOFA reçu le 17 décembre, intégré à la page « De SANKOFA à SANKOFA ONE » dans les éditions FR/EN Word et PDF ; versions originales conservées.
 - [x] Audit global du 16 déc. : 9 défauts de code corrigés (alertes entre comptes, stockage refusé, mensualités démesurées, enregistrement après lecture ratée, relances anciennes, parcours PNRI invalide, position, session tardive), formulaire recette/dépense réaligné, ~1 100 textes traduits en EN/PT/ES/AR, rendu serveur des langues aligné sur le navigateur. Analyse de sécurité rapide : rien.
 - [ ] Manuel et vidéos en portugais, espagnol et arabe : non refaits (anciennes versions).

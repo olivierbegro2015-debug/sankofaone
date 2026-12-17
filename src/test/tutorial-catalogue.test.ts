@@ -32,7 +32,7 @@ describe('catalogue des tutoriels par fonctionnalité', () => {
       expect(rows.map(item => item.id)).toEqual(catalogue.items.map(item => item.id));
       expect(rows.every(item => item.steps.length === 3 && item.condition.length > 0)).toBe(true);
       expect(tutorialVideos[lang].url).toContain(lang === 'fr' ? 'officiel-fr-v6' : `complet-${lang}`);
-      expect(tutorialGuides[lang].url).toContain(lang === 'fr' ? 'Guide-officiel-FR' : lang === 'en' ? 'User-Guide-EN' : `detaille-${lang}`);
+      expect(tutorialGuides[lang].url).toContain(lang === 'fr' || lang === 'en' ? `manuel-officiel-${lang}-logo-2026-12` : `detaille-${lang}`);
     }
   });
 });

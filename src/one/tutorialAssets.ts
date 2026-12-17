@@ -1,6 +1,6 @@
 import type { UiLang } from './i18n';
-import guidefr from '@/assets/tutorials/manuel-officiel-fr-2026-12.docx.asset.json';
-import guideen from '@/assets/tutorials/manuel-officiel-en-2026-12.docx.asset.json';
+import guidefr from '@/assets/tutorials/manuel-officiel-fr-logo-2026-12.docx.asset.json';
+import guideen from '@/assets/tutorials/manuel-officiel-en-logo-2026-12.docx.asset.json';
 import guidept from '@/assets/tutorials/guide-detaille-pt.docx.asset.json';
 import guidees from '@/assets/tutorials/guide-detaille-es.docx.asset.json';
 import guidear from '@/assets/tutorials/guide-detaille-ar.docx.asset.json';
