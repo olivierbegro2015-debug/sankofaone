@@ -67,3 +67,4 @@
 - [x] Manuel : logo officiel de l'ancien SANKOFA reçu le 17 décembre, intégré à la page « De SANKOFA à SANKOFA ONE » dans les éditions FR/EN Word et PDF ; versions originales conservées.
 - [x] Audit global du 16 déc. : 9 défauts de code corrigés (alertes entre comptes, stockage refusé, mensualités démesurées, enregistrement après lecture ratée, relances anciennes, parcours PNRI invalide, position, session tardive), formulaire recette/dépense réaligné, ~1 100 textes traduits en EN/PT/ES/AR, rendu serveur des langues aligné sur le navigateur. Analyse de sécurité rapide : rien.
 - [ ] Manuel et vidéos en portugais, espagnol et arabe : non refaits (anciennes versions).
+- [x] Mention « Édition du… » retirée de la page Tutoriels, à la demande d’Olivier du 17 décembre ; absence vérifiée dans l’aperçu.

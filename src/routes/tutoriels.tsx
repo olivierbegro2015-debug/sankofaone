@@ -29,7 +29,6 @@ function Tutorials() {
   const guide = tutorialGuides[appLang()];
   return <PublicShell active="tutorials"><div className="tutorial-page">
     <header className="tutorial-heading">
-      <p className="c5-eyebrow">{L('Édition du 11 décembre 2026')}</p>
       <h1>{L('Tutoriels SANKOFA ONE')}</h1>
       <p>{L('Créer, gérer, sécuriser et développer ton entreprise, sur les différents canaux de SANKOFA ONE.')}</p>
       <p className="tutorial-meta">{L('54 pays prévus, avec un déploiement progressif. La diaspora peut préparer et suivre une création à distance, selon les formalités du pays.')}</p>
