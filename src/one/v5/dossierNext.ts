@@ -7,6 +7,8 @@ import { linkedDocument, submitBlockers } from './express';
 import { TRACK_STEPS, trackPosition } from './track';
 
 export type DossierNextTarget = 'create' | 'certificate' | 'documents' | 'wait';
+/** Who has to act now, in plain words: the client, or the team while the client waits. */
+export const dossierActor = (next: { target: DossierNextTarget }): 'Toi' | 'L’équipe SANKOFA ONE' => next.target === 'wait' ? 'L’équipe SANKOFA ONE' : 'Toi';
 export type DossierNext = { id: string; title: string; reason: string; target: DossierNextTarget };
 
 export const TRACK_STEP_TITLE: Record<(typeof TRACK_STEPS)[number], string> = {

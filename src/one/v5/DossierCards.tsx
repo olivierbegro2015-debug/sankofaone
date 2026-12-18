@@ -7,7 +7,10 @@ import { L } from '../appI18n';
 import type { DocumentItem, RecordItem } from '../types';
 import { DossierTrack } from './DossierTrack';
 import { TRACK_BADGE, dossierReference } from './track';
-import { dossierNext, dossierStep } from './dossierNext';
+import { dossierActor, dossierNext, dossierStep } from './dossierNext';
+import '../documentPhotoTerms';
+
+const day = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); };
 
 type Props = { records: RecordItem[]; legalForm: string; documents: DocumentItem[]; businessId: string; onRefresh: () => unknown; onCreate: () => void; onDocuments: () => void; onAdvisor: () => void };
 
@@ -23,6 +26,7 @@ export function DossierCards({ records, legalForm, documents, businessId, onRefr
       return <article key={r.id} className="c5-panel c5-dossier-card">
         <div className="c5-panel-head"><div><p className="c5-eyebrow">{dossierReference(r.id)}</p><h2 className="c5-panel-title">{r.title}</h2></div><span className="c5-badge">{L(TRACK_BADGE[r.status] ?? r.status)}</span></div>
         <p className="c5-dossier-step"><strong>{step.finished ? L('Terminé') : `${L('Étape')} ${step.number} ${L('sur')} ${step.of}`}</strong> · {L(step.title)}</p>
+        <p className="c5-td-sub">{L('Qui doit agir :')} <strong>{L(dossierActor(next))}</strong>{day(r.updatedAt) && <> · {L('Dernière mise à jour :')} {day(r.updatedAt)}</>}</p>
         <div className="c5-dossier-next">
           <p className="c5-eyebrow">{L('Ce que je dois faire maintenant')}</p>
           <strong>{L(next.title)}</strong>

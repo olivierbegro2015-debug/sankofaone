@@ -65,3 +65,18 @@ describe('règlement d’une agence au guichet', () => {
     expect(settlementMatches([5000], undefined, undefined)).toBe(false);
   });
 });
+
+describe('choix de l’entreprise et suivi des demandes', () => {
+  it('deux entreprises du même nom se distinguent par leur forme et leur pays', async () => {
+    const { businessLabel } = await import('@/one/businessLabel');
+    const all = [{ id: '1', name: 'Awa Couture', legalForm: 'SARL', country: 'CI' }, { id: '2', name: 'awa couture', legalForm: 'EI', country: 'SN' }, { id: '3', name: 'Koffi BTP', legalForm: 'SAS', country: 'CI' }];
+    expect(businessLabel(all[0]!, all)).toBe('Awa Couture — SARL · CI');
+    expect(businessLabel(all[1]!, all)).toBe('awa couture — EI · SN');
+    expect(businessLabel(all[2]!, all)).toBe('Koffi BTP');
+  });
+  it('la carte dit qui doit agir : le client, ou l’équipe pendant une attente', async () => {
+    const { dossierActor } = await import('@/one/v5/dossierNext');
+    expect(dossierActor({ target: 'wait' })).toBe('L’équipe SANKOFA ONE');
+    expect(dossierActor({ target: 'create' })).toBe('Toi');
+  });
+});

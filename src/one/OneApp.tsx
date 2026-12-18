@@ -1,6 +1,7 @@
 import { WhatsAppLinkCard } from './WhatsAppLinkCard';
 import './v5/homeSectionsTerms';
 import './documentPhotoTerms';
+import { businessLabel, lastEntryDay } from './businessLabel';
 import '@/one/v5/plainTerms';
 import { takeRememberedNext } from './nextPath';
 import { Suspense, lazy, type ComponentType, startTransition, useCallback, useEffect, useRef, useState } from 'react';
@@ -350,7 +351,7 @@ export default function OneApp() {
       { icon: BriefcaseBusiness, title: L('Opportunités'), text: L('Suis tes futurs clients et tes affaires.'), open: () => openTool('opportunities') },
     ], panel: [L('Accompagnement Legalis Africa'), L('On t’aide à préparer ta demande. Aucun crédit n’est promis, et rien n’est envoyé à une banque sans ton accord.')] },
   };
-  const businessSelect = session.businesses.length > 0 && <label className="c5-field c5-biz">{L('Mon entreprise')}<select value={activeId} onChange={e => { setActiveId(e.target.value); setNotifications(false); }}>{session.businesses.map(b => <option value={b.id} key={b.id}>{b.name}</option>)}</select></label>;
+  const businessSelect = session.businesses.length > 0 && <label className="c5-field c5-biz">{L('Mon entreprise')}<select value={activeId} onChange={e => { setActiveId(e.target.value); setNotifications(false); }}>{session.businesses.map(b => <option value={b.id} key={b.id}>{businessLabel(b, session.businesses)}</option>)}</select></label>;
   const notificationPanel = notifications && <section className="c5-panel c5-notes" aria-label={L("Notifications")}><div className="c5-panel-head"><h2 className="c5-panel-title">{L("Notifications")}</h2><button className="c5-iconbtn" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div><div className="c5-rows">{notesFailed && <p className="one-r-error" role="alert">{L('Les notifications n’ont pas pu être chargées.')} <button type="button" className="c5-btn secondary small" onClick={() => void reloadNotes()}>{L('Réessayer')}</button></p>}{notes.slice(0, 5).map(n => <div key={n.id} className="c5-row"><span>{n.title}<small>{n.body} · {date(n.createdAt)}</small></span></div>)}{tasks.slice(0, 5).map(r => <button key={r.id} className="c5-row c5-row-btn" onClick={() => go(spaceForKind[r.kind], r.kind)}><span>{r.title}<small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>)}{!notesFailed && !notes.length && !tasks.length && <p className="c5-note">{L("Aucune action en attente pour cette entreprise.")}</p>}</div></section>;
   const openTask = (t: Task) => { go(t.action.target); const tool = t.action.tool; if (tool) setTimeout(() => openTool(tool), 0); };
 
@@ -371,7 +372,7 @@ export default function OneApp() {
     : space === 'admin' && session.isAdmin ? <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du back-office…')}</div>}><AdminView /></Suspense>
     : !business && !addingBusiness && space === 'settings' ? <><C5Head eyebrow={L('Aide / paramètres')} title={L('Mon compte')} /><WhatsAppLinkCard /></>
     : !business || addingBusiness ? <FirstBusiness onCreated={async id => { setAddingBusiness(false); await loadSession(); setActiveId(id); go('create'); }} />
-    : !current ? <div className="c5-panel" role="status">{error ? L("Les données ne sont pas disponibles.") : L("Chargement de ton entreprise…")}</div> : <>
+    : !current ? <div className="c5-panel" role="status">{error ? L("Les données ne sont pas disponibles.") : L("Chargement de ton entreprise…")}{error && <div className="c5-actions"><button type="button" className="c5-btn" disabled={loading} onClick={() => void load(true)}>{L('Réessayer')}</button></div>}</div> : <>
       {space === 'home' && (() => {
         const first = (session.user.name || '').trim().split(/\s+/)[0] || '';
         const step = journeyStep(formalization, current.documents);
@@ -448,8 +449,8 @@ export default function OneApp() {
           {(space === 'manage' || space === 'secure') && !ledgerOpen && kindForSpace(space, kind) === 'obligations' && <LegalWatchPanel business={current.business} />}
           {space === 'manage' && !ledgerOpen && kindForSpace(space, kind) === 'invoices' && <BusinessPilot workspace={current} />}
           {space === 'manage' && ledgerOpen && ledgerIntent !== 'expense' && <TreasuryCard workspace={current} />}
+          {space === 'manage' && ledgerOpen && ledgerIntent === 'treasury' && <div className="c5-actions">{lastEntryDay(current.journal) && <span className="c5-td-sub">{L('Dernière opération enregistrée :')} {lastEntryDay(current.journal)}</span>}<button type="button" className="c5-btn secondary" onClick={() => setLedgerIntent('all')}>{L('Voir les opérations')}</button></div>}
           {space === 'manage' && ledgerOpen && ledgerIntent !== 'expense' && <VatDraftCard workspace={current} />}
-          {space === 'manage' && ledgerOpen && ledgerIntent === 'treasury' && <div className="c5-actions"><button type="button" className="c5-btn secondary" onClick={() => setLedgerIntent('all')}>{L('Voir les opérations')}</button></div>}
           {space === 'secure' && kindForSpace(space, kind) === 'registry' && <CapTable workspace={current} />}
           {space === 'secure' && kindForSpace(space, kind) === 'contracts' && <ContractLibraryPanel business={business} onGenerated={() => void refresh()} />}
           {space === 'secure' && kindForSpace(space, kind) === 'contracts' && <ContractReviewPanel business={business} documents={current.documents} />}
