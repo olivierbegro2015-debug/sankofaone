@@ -59,4 +59,3 @@
 - 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
 - Partner features: partnerServices.ts (no fake API).
 - PNRI: CI only; /transition 7-step path, rules informalPath.ts; calculators /outils-informel.
-- Automatic reading of a deposited document goes through src/one/documentAi.server.ts (carnet photo, vault, dossier paper check; rules in carnetPhoto.ts and documentKind.ts): proposals the person confirms, never an ID number, never blocking an upload; carnet photos are append-only rows + a private bucket reached only through the engine. Why: OCR is a help, not a verification, and evidence must stay immutable.
