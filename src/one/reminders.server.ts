@@ -27,10 +27,14 @@ export async function runReminders(db: Db, nowMs = Date.now()) {
   const started = Date.now();
   try {
     const since = new Date(nowMs - 40 * 864e5).toISOString();
-    const { data, error } = await db.from('records').select('id, business_id, title, status, data, updated_at, businesses(name, country, legal_form)').eq('kind', 'formalizations')
-      .in('status', ['DRAFT', 'IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED']).gte('updated_at', since).order('updated_at', { ascending: true }).limit(REMINDER_LIMITS.page);
-    if (error) throw new Error(`reminder candidates read failed: ${error.code}`);
-    const rows = (data ?? []) as Row[];
+    // Every dossier of the window, page by page: beyond one page the newest dossiers must still get their reminders and escalations.
+    const { readPages } = await import('./pagedRead');
+    const rows = await readPages(async (from, to) => {
+      const { data, error } = await db.from('records').select('id, business_id, title, status, data, updated_at, businesses(name, country, legal_form)').eq('kind', 'formalizations')
+        .in('status', ['DRAFT', 'IN_REVIEW', 'APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED']).gte('updated_at', since).order('updated_at', { ascending: true }).order('id').range(from, to);
+      if (error) throw new Error(`reminder candidates read failed: ${error.code}`);
+      return (data ?? []) as Row[];
+    }, 10000);
     const bids = [...new Set(rows.map(r => String(r.business_id)))];
     const docsBy = new Map<string, DocumentItem[]>(), piecesBy = new Map<string, DocumentItem[]>(), paysBy = new Map<string, Row[]>(), ownersBy = new Map<string, string[]>();
     for (let i = 0; i < bids.length; i += 100) {

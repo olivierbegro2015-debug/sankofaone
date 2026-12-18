@@ -1,7 +1,7 @@
 // Server-only: single-flight lease, pause and last result of the automatic jobs (automation_state, admin client).
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export type JobId = 'proof_scan' | 'reminders' | 'security_check';
+export type JobId = 'proof_scan' | 'reminders' | 'security_check' | 'daily';
 type Db = SupabaseClient<any>;
 const iso = (ms = Date.now()) => new Date(ms).toISOString();
 

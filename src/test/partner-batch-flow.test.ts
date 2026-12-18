@@ -16,6 +16,7 @@ function database(admin: boolean) {
         select: () => query, order: () => query, limit: () => query, gte: (k: string, v: any) => { filters.push(r => r[k] >= v); return query; },
         eq: (k: string, v: unknown) => { filters.push(r => k.includes('.') ? r[k.split('.')[0]!]?.[k.split('.')[1]!] === v : r[k] === v); return query; },
         neq: (k: string, v: unknown) => { filters.push(r => r[k] !== v); return query; },
+        or: (expr: string) => { const alts = expr.split(',').map(e => /^data->>(\w+)\.eq\.(.*)$/.exec(e)); filters.push(r => alts.some(m => m && r.data?.[m[1]!] === m[2])); return query; },
         in: (k: string, v: unknown[]) => { filters.push(r => v.includes(r[k])); return query; },
         is: (k: string, v: unknown) => { filters.push(r => (r[k] ?? null) === v); return query; },
         insert: (rows: any) => { inserted = (Array.isArray(rows) ? rows : [rows]).map(r => ({ id: r.id ?? crypto.randomUUID(), created_at: new Date().toISOString(), ...(table === 'partner_batch_items' ? { status: 'INVITED' } : {}), ...r })); return query; },

@@ -67,7 +67,8 @@ export function runPrecheck({ record, businessLegalForm, country, documents, act
   for (const b of submitBlockers(record, businessLegalForm, documents)) if (/téléphone/i.test(b)) add({ ruleId: 'PC-PHONE-01', severity: 'MAJOR', zone: 'FIX', field: 'contact', message: b, fix: b, missing: true });
 
   // Identity document validity, when a reading was confirmed.
-  const expiry = d['identityExpiryDate'];
+  // Same field as the confirmed ID reading (IdentityScan) and the staff form: idExpiryDate.
+  const expiry = d['idExpiryDate'];
   if (typeof expiry === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(expiry) && expiry < today) add({ ruleId: 'PC-ID-EXPIRED', severity: 'BLOCKER', zone: 'FIX', field: 'identityDocumentId', message: 'La pièce d’identité est expirée.', fix: 'Ajoute une pièce d’identité en cours de validité.' });
 
   // Same file used for two different pieces (V52-010): flagged, never deleted.

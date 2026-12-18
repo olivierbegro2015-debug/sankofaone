@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Business, RecordItem } from './types';
 import { COUNTRIES, countryName } from './countries';
 import { evidenceLabels } from './compliance';
+import { isOhadaCountry } from './countryForms';
 const PIECE_LABELS: Record<string, string> = { lessorIdDocumentId: 'Pièce d’identité du bailleur', utilityBillDocumentId: 'Facture d’eau ou d’électricité du local', seatPlanDocumentId: 'Plan de localisation', marriageDocumentId: 'Extrait d’acte de mariage', birthExtractDocumentId: 'Extrait de naissance', authorizationDocumentId: 'Autorisation préalable d’exercer', mandateDocumentId: 'Mandat signé' };
 import QRCode from 'qrcode';
 import { trackingToken, trackingBase } from './trackingToken.server';
@@ -212,7 +213,7 @@ export async function generateFormalizationDossier(
   // Legal notice
   text('3. Cadre et avertissements', 12, bold, ACCENT);
   gap(4);
-  text(`Ce dossier est généré automatiquement à partir des informations déclarées par le client sur SANKOFA ONE pour le pays : ${countryName(business.country)}. Il constitue une préparation administrative : le dépôt officiel ${business.country === 'CI' ? 'auprès du CEPICI / RCCM' : 'auprès des autorités nationales compétentes'} reste soumis à la revue d’un professionnel habilité et à la vérification des règles nationales et OHADA applicables. Aucune certification de conformité n’est délivrée par ce document.`, 9.5);
+  text(`Ce dossier est généré automatiquement à partir des informations déclarées par le client sur SANKOFA ONE pour le pays : ${countryName(business.country)}. Il constitue une préparation administrative : le dépôt officiel ${business.country === 'CI' ? 'auprès du CEPICI / RCCM' : 'auprès des autorités nationales compétentes'} reste soumis à la revue d’un professionnel habilité et à la vérification des règles nationales${isOhadaCountry(business.country) ? ' et OHADA' : ''} applicables. Aucune certification de conformité n’est délivrée par ce document.`, 9.5);
   gap(4);
   text('Les informations reproduites n’ont pas fait l’objet d’une vérification d’authenticité à ce stade.', 9.5, font, MUTED);
   gap(14);
@@ -222,7 +223,8 @@ export async function generateFormalizationDossier(
   newPageIfNeeded(90);
   text('Déclarant', 10, bold);
   gap(2);
-  text(`Nom : ${actorName}`, 9.5);
+  // The declarant is the company's manager named in the dossier, not whoever launched the generation (staff, assistant).
+  text(`Nom : ${String(record.data['manager'] || [record.data['idGivenNames'], record.data['idSurname']].filter(Boolean).join(' ') || actorName)}`, 9.5);
   text(`Date : ${new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}`, 9.5);
   gap(24);
   page.drawLine({ start: { x: M, y }, end: { x: M + 180, y }, thickness: 0.7, color: INK });
@@ -398,7 +400,7 @@ export async function generateMandate(db: SupabaseClient<any>, business: Busines
   const d = record.data; const form = String(d['legalForm'] ?? business.legalForm);
   const manager = String(d['manager'] || [d['idGivenNames'], d['idSurname']].filter(Boolean).join(' ') || '…');
   const name = String(d['companyName'] || business.name);
-  return storeDraftPdf(db, business, { title: record.title, version: 'MANDAT-2026-1', footer: 'Projet préparé par SANKOFA ONE — à signer par le mandant', heading: 'Mandat de formalités', category: 'Formalisation', refs: 'Code civil (mandat), art. 1984 et s. ; AUDCG (OHADA).', signers: [manager, `${COMPANY.manager}, pour ${COMPANY.name}`],
+  return storeDraftPdf(db, business, { title: record.title, version: 'MANDAT-2026-1', footer: 'Projet préparé par SANKOFA ONE — à signer par le mandant', heading: 'Mandat de formalités', category: 'Formalisation', refs: isOhadaCountry(business.country) ? 'Code civil (mandat), art. 1984 et s. ; AUDCG (OHADA).' : `Droit national applicable au mandat — ${countryName(business.country)}.`, signers: [manager, `${COMPANY.manager}, pour ${COMPANY.name}`],
     sections: [
       ['Mandant', `${manager}, ${form === 'EI' ? 'entrepreneur individuel' : `futur dirigeant de ${name} (${form}) en formation`}.`],
       ['Mandataire', `${COMPANY.name}, ${COMPANY.form}, RCCM ${COMPANY.rccm}, ${COMPANY.seat}, représentée par ${COMPANY.manager}.`],

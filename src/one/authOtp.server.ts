@@ -104,9 +104,20 @@ export async function purgeSecurityData(db: Db): Promise<{ purged: boolean; fail
   const { error: inboxErr } = await db.from('whatsapp_webhook_events').delete().lt('received_at', days(90)).not('processed_at', 'is', null);
   if (inboxErr) { console.error(`purge whatsapp_webhook_events failed: ${inboxErr.code}`); failed.push('whatsapp_webhook_events'); }
   // Files of the purged history are removed first, so no file outlives its message.
-  const { data: oldFiles, error: fErr } = await db.from('whatsapp_messages').select('storage_path').lt('created_at', days(90)).not('storage_path', 'is', null).limit(1000);
+  // Page by page (1000 rows per request): the messages are deleted only when every one of their files is gone.
+  let fErr: { code?: string } | null = null;
+  for (let after = '', page = 0; page < 200 && !fErr && !failed.includes('whatsapp_media'); page++) {
+    const { data: oldFiles, error } = await db.from('whatsapp_messages').select('storage_path').lt('created_at', days(90)).not('storage_path', 'is', null).gt('storage_path', after).order('storage_path').limit(1000);
+    if (error) { fErr = error; break; }
+    if (!oldFiles?.length) break;
+    const paths = oldFiles.map((f: { storage_path: string }) => f.storage_path);
+    const { error: rmErr } = await db.storage.from('whatsapp-media').remove(paths);
+    if (rmErr) { console.error('purge whatsapp files failed'); failed.push('whatsapp_media'); }
+    after = paths[paths.length - 1] ?? after;
+    if (oldFiles.length < 1000) break;
+    if (page === 199) failed.push('whatsapp_media');
+  }
   if (fErr) { console.error(`purge whatsapp files read failed: ${fErr.code}`); failed.push('whatsapp_media'); }
-  else if (oldFiles?.length) { const { error: rmErr } = await db.storage.from('whatsapp-media').remove(oldFiles.map((f: { storage_path: string }) => f.storage_path)); if (rmErr) { console.error('purge whatsapp files failed'); failed.push('whatsapp_media'); } }
   const { error: histErr } = fErr || failed.includes('whatsapp_media') ? { error: null } : await db.from('whatsapp_messages').delete().lt('created_at', days(90));
   if (histErr) { console.error(`purge whatsapp_messages failed: ${histErr.code}`); failed.push('whatsapp_messages'); }
   // Short Djeli conversation memory held on the contact row: erased with the 90-day text retention.

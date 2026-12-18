@@ -37,7 +37,7 @@ describe('PreCheck', () => {
   });
   it('bloque un dossier préparé par quelqu’un qui n’est pas le dirigeant, ou avec une pièce expirée', () => {
     expect(runPrecheck({ record: rec(full), businessLegalForm: 'SARLU', country: 'CI', documents: [doc(ID)], actorRole: 'ASSISTANT' }).state).toBe('BLOCKED');
-    expect(runPrecheck({ record: rec({ ...full, identityExpiryDate: '2020-01-01' }), businessLegalForm: 'SARLU', country: 'CI', documents: [doc(ID)] }).state).toBe('BLOCKED');
+    expect(runPrecheck({ record: rec({ ...full, idExpiryDate: '2020-01-01' }), businessLegalForm: 'SARLU', country: 'CI', documents: [doc(ID)] }).state).toBe('BLOCKED');
     expect(precheckAllowsSubmission('BLOCKED')).toBe(false);
     expect(precheckAllowsSubmission('READY_INTERNAL')).toBe(true);
   });

@@ -54,3 +54,14 @@ describe('reconnaissance du type de document', () => {
     expect(suggestedName(normalizeRecognition({ kind: 'OTHER', readable: true }), 'scan.pdf')).toBe('scan.pdf');
   });
 });
+
+describe('règlement d’une agence au guichet', () => {
+  it('rien n’est réglé si le nombre ou le total à régler a changé depuis l’affichage', async () => {
+    const { settlementMatches } = await import('@/one/desk/tariff');
+    expect(settlementMatches([5000, 7000], 2, 12000)).toBe(true);
+    expect(settlementMatches([5000, 7000, 3000], 2, 12000)).toBe(false);
+    expect(settlementMatches([5000, 7000], 2, 15000)).toBe(false);
+    expect(settlementMatches([], 0, 0)).toBe(false);
+    expect(settlementMatches([5000], undefined, undefined)).toBe(false);
+  });
+});

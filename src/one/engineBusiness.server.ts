@@ -183,7 +183,7 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     }
     // Same number already claimed by another company in this country: dispute circuit (frozen until arbitration).
     const key = referenceKey(business.country, reference);
-    const others = await q(db.from('records').select('id, business_id, status').eq('kind', 'formalizations').eq('data->>referenceKey', key).neq('business_id', bid).in('status', [...CONFLICTING_STATUSES]).limit(5)) as Row[];
+    const others = await q(db.from('records').select('id, business_id, status').eq('kind', 'formalizations').or(`data->>referenceKey.eq.${key},data->>officialReferenceKey.eq.${key}`).neq('business_id', bid).in('status', [...CONFLICTING_STATUSES]).limit(5)) as Row[];
     const conflict = others.length > 0;
     const data = { origin: EXISTING_ORIGIN, claimedReference: reference, claimDocumentId: documentId, claimedAt: now(), referenceKey: key, relation, mandateDocumentId, conflict, ...(conflict ? { conflictDetectedAt: now() } : {}) };
     const draft = claims.find(c => c.status === 'DRAFT');

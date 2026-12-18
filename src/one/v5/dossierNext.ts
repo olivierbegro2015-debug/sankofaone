@@ -32,6 +32,8 @@ export function dossierNext(record: RecordItem, legalForm: string, documents: Do
     return { id: 'submit', title: 'Envoyer ton dossier pour contrôle', reason: 'Tout est prêt : l’équipe ne peut le contrôler qu’une fois envoyé.', target: 'create' };
   }
   if (record.status === 'IN_REVIEW') return { id: 'wait-review', title: 'Rien à faire pour l’instant', reason: 'L’équipe contrôle ton dossier. Tu seras prévenu.', target: 'wait' };
+  // An approved « entreprenant » declaration is filed by the client: the next step is theirs, not a wait.
+  if (record.status === 'APPROVED' && d['origin'] === ENTREPRENANT_ORIGIN && !d['receiptDocumentId']) return { id: 'receipt', title: 'Ajouter ton justificatif de déclaration', reason: 'Ta déclaration est validée. Fais-la auprès de l’autorité, puis ajoute ici le justificatif reçu.', target: 'certificate' };
   if (record.status === 'APPROVED' || record.status === 'PREPARED') return { id: 'wait-filing', title: 'Rien à faire pour l’instant', reason: 'Ton dossier est validé. Le dépôt auprès de l’autorité se prépare.', target: 'wait' };
   if (record.status === 'DEPOSIT_REPORTED') {
     if (!d['origin'] && !d['certificateDocumentId']) return { id: 'certificate', title: 'Ajouter ton certificat dès que tu le reçois', reason: 'Le dépôt est signalé. Ton entreprise sera créée quand la preuve officielle sera vérifiée.', target: 'certificate' };

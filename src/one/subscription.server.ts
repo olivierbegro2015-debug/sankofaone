@@ -1,6 +1,6 @@
 // Lot E : lecture serveur de l'abonnement d'UNE entreprise (paiements confirmés + pauses/arrêts + interrupteurs).
 // Source unique pour la garde des modules, les rendez-vous experts, l'écran « Mon abonnement » et les rappels.
-import { SUBSCRIPTION_PRODUCTS, subscriptionStatus, type PayRow, type SubEvent, type SubOptions } from './payments';
+import { ANNUAL_DAYS, SUBSCRIPTION_PRODUCTS, subscriptionStatus, type PayRow, type SubEvent, type SubOptions } from './payments';
 import { switchOn } from './switches.server';
 
 type Db = { from: (t: string) => any };
@@ -50,7 +50,8 @@ export async function runSubscriptionReminders(db: Db & { rpc?: unknown }, nowMs
   const { dueReminder, subscriptionReminderText } = await import('./payments');
   const { notifyUsers } = await import('./notify.server');
   const { sendActivityEmail } = await import('./email/activityEmails.server');
-  const since = new Date(nowMs - 120 * 864e5).toISOString();
+  // An annual plan paid almost a year ago must still be reminded: look back one annual period plus the reminders after expiry.
+  const since = new Date(nowMs - (ANNUAL_DAYS + 45) * 864e5).toISOString();
   const { data, error } = await allRows(() => db.from('payments').select('business_id').in('product', [...SUBSCRIPTION_PRODUCTS]).eq('status', 'PAID').gte('created_at', since).not('business_id', 'is', null).order('id'));
   if (error) throw new Error('subscription reminder candidates read failed');
   const bids = [...new Set(((data ?? []) as { business_id: string }[]).map(r => r.business_id))];

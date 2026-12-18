@@ -32,7 +32,16 @@ export const Route = createFileRoute('/api/public/jobs/fiscal-calendar')({
         const wave = await reconcileWavePending(supabaseAdmin as never).catch(e => { console.error('wave reconciliation', e); return { errors: -1 }; });
         const { purgeSecurityData } = await import('@/one/authOtp.server');
         const purge = (await jobStep('security purge', () => purgeSecurityData(supabaseAdmin), { purged: false, failed: ['purge'] })).value;
-        const success = purge.failed.length === 0 && submissions.expired >= 0 && result.fiscalErrors === 0 && follow.followupErrors === 0 && deletions.stillFailing === 0 && !('failed' in hooks && hooks.failed === -1) && whatsappAlerts.failed !== -1 && payments?.errors !== -1 && cinetpay?.errors !== -1 && wave?.errors !== -1 && desk.deskReminders !== -1;
+        // Each step with its own verdict, so the back-office can show which one failed (the scheduler only sees « continuing »).
+        const steps: Record<string, boolean> = {
+          'purge': purge.failed.length === 0, 'reprises expirées': submissions.expired >= 0, 'calendrier fiscal': result.fiscalErrors === 0, 'suivis': follow.followupErrors === 0,
+          'suppressions de compte': deletions.stillFailing === 0, 'événements partenaires': !('failed' in hooks && hooks.failed === -1), 'alertes WhatsApp': whatsappAlerts.failed !== -1,
+          'paiements': payments?.errors !== -1, 'CinetPay': cinetpay?.errors !== -1, 'Wave': wave?.errors !== -1, 'rappels du guichet': desk.deskReminders !== -1,
+        };
+        const failedSteps = Object.entries(steps).filter(([, ok]) => !ok).map(([name]) => name);
+        const success = failedSteps.length === 0;
+        try { const { release } = await import('@/one/automation.server'); await release(supabaseAdmin as never, 'daily', { outcome: success ? 'réussi' : 'échec', failedSteps: failedSteps.join(', ') || 'aucune' }); }
+        catch (e) { console.error('daily job state', e instanceof Error ? e.message : ''); }
         return jobResponse(success, { ...result, ...desk, ...follow, webhooks: hooks, submissions, whatsappAlerts, deletions, payments, cinetpay, wave, purgeFailed: purge.failed });
       }),
     },

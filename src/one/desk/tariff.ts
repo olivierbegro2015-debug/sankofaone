@@ -63,3 +63,8 @@ export function tariffTotals(t: Tariff) {
 export type ChargeRow = { payer: 'ENTREPRENEUR' | 'AGENCY'; amount: number; status: 'DUE' | 'PAID' | 'WAIVED' };
 export const entrepreneurDue = (rows: readonly ChargeRow[]) => rows.filter(c => c.payer === 'ENTREPRENEUR' && c.status === 'DUE').reduce((s, c) => s + c.amount, 0);
 export const settlementRefError = (v: unknown) => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9 /._-]{1,79}$/.test(v.trim()) ? '' : 'Écris la référence du règlement (facture ou virement, 2 à 80 caractères).';
+
+/** A settlement is recorded only for exactly the charges shown on screen: same number, same total. */
+export function settlementMatches(dueAmounts: readonly number[], expectedCount: unknown, expectedAmount: unknown): boolean {
+  return dueAmounts.length > 0 && expectedCount === dueAmounts.length && expectedAmount === dueAmounts.reduce((s, a) => s + a, 0);
+}

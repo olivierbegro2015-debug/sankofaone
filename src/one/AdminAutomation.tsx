@@ -13,14 +13,15 @@ type Spot = { id: string; businessId: string; businessName: string; country: str
 export type Doubtful = { id: string; businessId: string; businessName: string; country: string; isTest: boolean; title: string; status: string; reference: string; scannedAt: string; reasons: string[] };
 export type AutomationData = { states: State[]; reports: Report[]; spotChecks: Spot[]; autoRecorded: number; doubtful?: Doubtful[] };
 
-const JOBS: Record<string, { label: string; every: string }> = {
+const JOBS: Record<string, { label: string; every: string; manual?: false }> = {
+  daily: { label: 'Tâche quotidienne (calendrier fiscal, suivis, purge, paiements)', every: 'chaque jour', manual: false },
   proof_scan: { label: 'Lecture automatique des preuves officielles', every: 'toutes les 10 minutes' },
   reminders: { label: 'Relances clients', every: 'chaque jour à 9 h 17 (UTC)' },
   security_check: { label: 'Contrôle de sécurité', every: 'chaque jour à 3 h 41 (UTC)' },
 };
 const LEVEL: Record<Report['level'], string> = { OK: 'Aucun point', WARN: 'À surveiller', ALERT: 'Alerte' };
 const when = (d: string | null) => d ? new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
-const KEYS: Record<string, string> = { scanned: 'pièces lues', recorded: 'enregistrées', toTeam: 'à l’équipe', errors: 'erreurs', checked: 'dossiers vus', sent: 'relances envoyées', level: 'niveau', findings: 'points', skipped: 'ignoré', error: 'erreur' };
+const KEYS: Record<string, string> = { scanned: 'pièces lues', recorded: 'enregistrées', toTeam: 'à l’équipe', errors: 'erreurs', outcome: 'résultat', failedSteps: 'étapes en échec', checked: 'dossiers vus', sent: 'relances envoyées', level: 'niveau', findings: 'points', skipped: 'ignoré', error: 'erreur' };
 const summary = (r: Record<string, unknown>) => Object.entries(r ?? {}).filter(([k, v]) => KEYS[k] && (typeof v === 'number' || typeof v === 'string')).map(([k, v]) => `${KEYS[k]} : ${k === 'level' ? LEVEL[v as Report['level']] ?? v : v}`).join(' · ') || '—';
 
 /** Back-office supervision of every automatic task: status, last result, security reports, proof re-checks and doubtful proofs. */
@@ -77,7 +78,7 @@ export function AdminAutomation({ onOpenDossier }: { onOpenDossier?: (recordId: 
       <h3><Bot size={20} /> Tâches automatiques</h3>
       <ul className="au-jobs">{Object.entries(JOBS).map(([id, j]) => { const st = data.states.find(s => s.id === id); return <li key={id} className={st?.paused_reason ? 'paused' : ''}>
         <div><strong>{j.label}</strong><small>{j.every} · dernier passage {when(st?.last_run_at ?? null)}</small><small>{st?.paused_reason ? `En pause : ${st.paused_reason}` : summary(st?.last_result ?? {})}</small></div>
-        <Button size="sm" variant={st?.paused_reason ? 'default' : 'outline'} disabled={Boolean(busy)} onClick={() => void run(id)}>{busy === id ? <LoaderCircle className="one-r-spin" size={15} /> : <Play size={15} />}{st?.paused_reason ? 'Reprendre' : 'Lancer'}</Button>
+        {j.manual !== false && <Button size="sm" variant={st?.paused_reason ? 'default' : 'outline'} disabled={Boolean(busy)} onClick={() => void run(id)}>{busy === id ? <LoaderCircle className="one-r-spin" size={15} /> : <Play size={15} />}{st?.paused_reason ? 'Reprendre' : 'Lancer'}</Button>}
       </li>; })}</ul>
     </section>
 

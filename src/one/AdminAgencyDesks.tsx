@@ -70,7 +70,7 @@ function Settle({ s, onDone, onError }: { s: Settlement; onDone: (m: string) => 
     const err = settlementRefError(ref);
     if (err) { onError(err); return; }
     setBusy(true);
-    try { const r = await request<{ settled: number; amount: number }>(`/v2/admin/desk-settlements/${s.applicationId}`, { method: 'POST', body: JSON.stringify({ reference: ref.trim() }) }); onDone(`${r.settled} frais réglés (${fcfa(r.amount)}).`); setRef(''); }
+    try { const r = await request<{ settled: number; amount: number }>(`/v2/admin/desk-settlements/${s.applicationId}`, { method: 'POST', body: JSON.stringify({ reference: ref.trim(), expectedCount: s.dueCount, expectedAmount: s.due }) }); onDone(`${r.settled} frais réglés (${fcfa(r.amount)}).`); setRef(''); }
     catch (e) { onError(msg(e)); } finally { setBusy(false); }
   }
   return <li className="pv-item" style={{ display: 'grid', gap: 8 }}>

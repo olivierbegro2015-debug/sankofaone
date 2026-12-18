@@ -2,7 +2,8 @@
 // Appelé par adminRoutes après la vérification du rôle ; mêmes règles qu'avant le découpage de institution.server.ts.
 import { notifyUsers } from '../notify.server';
 import type { DeskCtx } from '../stateDesk.server';
-import { settlementRefError, tariffError } from './tariff';
+import { settlementMatches, settlementRefError, tariffError } from './tariff';
+import { readPages } from '../pagedRead';
 import { event, now, str, toTariff, UUID } from './institution.server';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- same untyped row shape as institution.server.ts
@@ -16,7 +17,8 @@ export async function adminDeskApi(ctx: DeskCtx, method: string, parts: string[]
     const [tariffs, apps, due] = await Promise.all([
       q(db.from('desk_tariffs').select('*').in('status', ['PROPOSED', 'APPROVED']).order('proposed_at', { ascending: false }).limit(200)) as Promise<Row[]>,
       q(db.from('partner_applications').select('id, organization, country, profession, status').in('profession', ['gude_pme', 'cepici', 'agence_pme']).limit(500)) as Promise<Row[]>,
-      q(db.from('desk_charges').select('application_id, amount, status').eq('payer', 'AGENCY').limit(100_000)) as Promise<Row[]>,
+      // Paged: the data API returns at most 1000 rows per request, and the amount shown must be the whole amount due.
+      readPages((a, b) => q(db.from('desk_charges').select('application_id, amount, status').eq('payer', 'AGENCY').order('id').range(a, b)) as Promise<Row[]>, 500_000),
     ]);
     const appName = new Map(apps.map(a => [a.id, a]));
     const settle = new Map<string, { due: number; dueCount: number; paid: number }>();
@@ -48,7 +50,12 @@ export async function adminDeskApi(ctx: DeskCtx, method: string, parts: string[]
     const err = settlementRefError(body.reference);
     if (err) fail(400, 'INVALID_INPUT', err);
     if (!UUID.test(parts[2])) fail(400, 'INVALID_INPUT', 'Guichet invalide.');
-    const rows = await q(db.from('desk_charges').update({ status: 'PAID', paid_at: now(), settlement_reference: str(body.reference), recorded_by: actor.id }).eq('application_id', parts[2]).eq('payer', 'AGENCY').eq('status', 'DUE').select('id, census_id, amount')) as Row[];
+    // Only the charges the administrator saw are settled: if the amount due changed since the screen was loaded, nothing is written.
+    const dueNow = await readPages((a, b) => q(db.from('desk_charges').select('id, amount').eq('application_id', parts[2]).eq('payer', 'AGENCY').eq('status', 'DUE').order('id').range(a, b)) as Promise<Row[]>, 500_000);
+    const check = settlementMatches(dueNow.map(c => Number(c.amount)), body.expectedCount, body.expectedAmount);
+    if (!check) fail(409, 'STALE', 'Le montant à régler a changé depuis l’affichage. Recharge la page puis recommence.');
+    const rows: Row[] = [];
+    for (let i = 0; i < dueNow.length; i += 200) rows.push(...await q(db.from('desk_charges').update({ status: 'PAID', paid_at: now(), settlement_reference: str(body.reference), recorded_by: actor.id }).in('id', dueNow.slice(i, i + 200).map(c => c.id)).eq('status', 'DUE').select('id, census_id, amount')) as Row[]);
     for (const c of rows) await event(ctx, parts[2], c.census_id, 'AGENCY_SETTLED', { note: `Part de l’agence réglée · ${c.amount} · ${str(body.reference)}` });
     return { settled: rows.length, amount: rows.reduce((s, c) => s + c.amount, 0) };
   }

@@ -438,10 +438,11 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
   }
   if (parts[1] === 'dashboard' && method === 'GET') {
     const [profiles, businesses, records, payments, financingShares] = await Promise.all([
-      q(inIds(db.from('profiles').select('created_at'), 'id', scopedUsers)),
-      q(inIds(db.from('businesses').select('country, created_at'), 'id', scopedIds)),
-      q(inIds(db.from('records').select('id, title, kind, status, business_id, created_at, updated_at').eq('kind', 'formalizations'), 'business_id', scopedIds)),
-      q(inIds(db.from('payments').select('amount, currency, product, status, created_at, business_id'), 'business_id', scopedIds)),
+      // Paged reads: totals must not stop at the 1000 rows of one request, nor disagree with the exact counters shown beside them.
+      readAll(() => inIds(db.from('profiles').select('created_at'), 'id', scopedUsers)),
+      readAll(() => inIds(db.from('businesses').select('country, created_at'), 'id', scopedIds)),
+      readAll(() => inIds(db.from('records').select('id, title, kind, status, business_id, created_at, updated_at').eq('kind', 'formalizations'), 'business_id', scopedIds)),
+      readAll(() => inIds(db.from('payments').select('amount, currency, product, status, created_at, business_id'), 'business_id', scopedIds)),
       q(inIds(db.from('business_passports').select('business_id, recipient_kind, expires_at, revoked_at, view_count').eq('purpose', 'FINANCING'), 'business_id', scopedIds)),
     ]) as [Row[], Row[], Row[], Row[], Row[]];
     const since = (days: number) => Date.now() - days * 864e5;
@@ -452,7 +453,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const tally = (rows: Row[], key: (r: Row) => string) => Object.entries(rows.reduce<Record<string, number>>((a, r) => { const k = key(r); a[k] = (a[k] ?? 0) + 1; return a; }, {})).map(([k, n]) => ({ key: k, count: n })).sort((a, b) => b.count - a.count);
     const months: { month: string; clients: number; revenue: number }[] = [];
     for (let i = 5; i >= 0; i--) { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); const m = d.toISOString().slice(0, 7); months.push({ month: m, clients: profiles.filter(p => String(p.created_at).startsWith(m)).length, revenue: paidFcfa.filter(p => String(p.created_at).startsWith(m)).reduce((t, p) => t + Number(p.amount), 0) }); }
-    const bizCountry = new Map((await q(db.from('businesses').select('id, country')) as Row[]).map(b => [b.id, b.country]));
+    const bizCountry = new Map((await readAll(() => db.from('businesses').select('id, country')) as Row[]).map(b => [b.id, b.country]));
     return {
       clients: { total: profiles.length, last30: profiles.filter(p => Date.parse(p.created_at) >= since(30)).length },
       businesses: businesses.length,
@@ -569,7 +570,9 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const paymentId = pay ? String(pay.id) : '';
     if (!pay) fail(404, 'NOT_FOUND', 'Paiement introuvable.');
     if (pay.status !== 'PAID' || pay.provider === 'REFERRAL') fail(409, 'CONFLICT', 'Seul un paiement payé (hors mois offert) peut être marqué remboursé.');
-    await q(db.from('payments').update({ status: 'REFUNDED', updated_at: new Date().toISOString() }).eq('id', paymentId).eq('status', 'PAID'));
+    // Two refunds of the same payment at once: only the one that changed the row goes on (audit, referral reward).
+    const changed = await q(db.from('payments').update({ status: 'REFUNDED', updated_at: new Date().toISOString() }).eq('id', paymentId).eq('status', 'PAID').select('id')) as Row[];
+    if (!changed.length) fail(409, 'CONFLICT', 'Ce paiement vient déjà d’être marqué remboursé.');
     await audit(pay.business_id, 'PAYMENT_REFUNDED', paymentId);
     let reward: 'NONE' | 'REVOKED' | 'KEPT_STARTED' = 'NONE';
     const ref = ((await q(db.from('referrals').select('id, referrer_id, status, reward_kind').eq('referred_id', pay.user_id).limit(1))) as Row[])[0];
@@ -744,7 +747,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     if (isRegistrationClaim(current) && action === 'OFFICIAL_PROOF_RECORDED') {
       // A dispute discovered after submission also counts (another company may have claimed the number since).
       const key = current.data['referenceKey'];
-      const live = typeof key === 'string' && (await q(db.from('records').select('id').eq('kind', 'formalizations').eq('data->>referenceKey', key).neq('business_id', businessId).in('status', [...CONFLICTING_STATUSES]).limit(1)) as Row[]).length > 0;
+      const live = typeof key === 'string' && /^[A-Z0-9:|_-]+$/i.test(key) && (await q(db.from('records').select('id').eq('kind', 'formalizations').or(`data->>referenceKey.eq.${key},data->>officialReferenceKey.eq.${key}`).neq('business_id', businessId).in('status', [...CONFLICTING_STATUSES]).limit(1)) as Row[]).length > 0;
       const claimErr = claimProofError({ ...current.data, conflict: current.data['conflict'] === true || live }, o);
       if (claimErr) fail(409, 'CLAIM_DISPUTE', claimErr);
     }
@@ -763,7 +766,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
       if (url.protocol !== 'https:') fail(400, 'INVALID_SOURCE', 'Une source HTTPS est requise.');
       const download = await db.storage.from('documents').download(doc.storage_path);
       if (download.error || !download.data || await sha(new Uint8Array(await download.data.arrayBuffer())) !== doc.checksum) fail(409, 'INVALID_EVIDENCE', 'L’intégrité de la pièce source ne peut pas être confirmée.');
-      patch = { officialReference: reference, officialDate: date, officialDocumentId: documentId, officialSource: source, officialRecordedBy: actor.name, officialRecordedAt: now(), officialChecksum: doc.checksum, officialVerificationNote: note };
+      patch = { officialReference: reference, officialReferenceKey: referenceKey(String((await q(db.from('businesses').select('country').eq('id', businessId).maybeSingle()) as Row | null)?.country ?? ''), reference), officialDate: date, officialDocumentId: documentId, officialSource: source, officialRecordedBy: actor.name, officialRecordedAt: now(), officialChecksum: doc.checksum, officialVerificationNote: note };
     }
     const row = await q(db.from('records').update({ status: action, data: { ...current.data, ...patch }, updated_at: now() }).eq('id', current.id).eq('business_id', businessId).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
     if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
@@ -810,6 +813,12 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
         const { count, error } = await db.from('signature_requests').select('id', { count: 'exact', head: true }).eq('business_id', adminBusinessId).eq('document_id', docId);
         if (error) fail(500, 'INTERNAL_ERROR', 'Vérification des signatures impossible.');
         if (count) fail(409, 'ALREADY_SIGNING', 'Ce contrat est déjà en signature : contacte le client au lieu de le renvoyer en brouillon.');
+      }
+      if (returned && adminKind === 'invoices') {
+        // An invoice already certified by the tax administration must stay as certified: it cannot go back to an editable draft.
+        const { count, error } = await db.from('fne_submissions').select('id', { count: 'exact', head: true }).eq('record_id', adminRecordId).eq('status', 'SIGNED');
+        if (error) fail(500, 'INTERNAL_ERROR', 'Vérification de la certification impossible.');
+        if (count) fail(409, 'ALREADY_CERTIFIED', 'Cette facture est déjà certifiée par l’administration fiscale : elle ne peut plus revenir en brouillon.');
       }
       const spotFields: Data = { ...current.data, spotCheck: false, spotCheckResult: returned ? 'RETURNED' : 'CONFIRMED', spotCheckNote: note, spotCheckBy: actor.name, spotCheckAt: now(), ...(returned ? { autoValidated: false, reviewNote: note } : {}) };
       const spotRow = await q(db.from('records').update({ status: returned ? 'DRAFT' : 'APPROVED', data: spotFields, updated_at: now() }).eq('id', adminRecordId).eq('business_id', adminBusinessId).eq('status', 'APPROVED').eq('revision', current.revision).select('*').maybeSingle());

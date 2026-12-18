@@ -16,7 +16,7 @@ const TABLES: Record<string, unknown[]> = {
 };
 function fakeDb() {
   return { from(table: string) {
-    const q: any = { select: () => q, eq: () => q, in: () => q, gte: () => q, order: () => q, limit: () => q, like: () => q,
+    const q: any = { select: () => q, eq: () => q, in: () => q, gte: () => q, order: () => q, limit: () => q, range: () => q, like: () => q,
       then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: TABLES[table] ?? [], error: null }).then(ok) };
     return q;
   } };

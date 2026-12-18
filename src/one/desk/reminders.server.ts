@@ -10,7 +10,7 @@ type Row = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const PAGE = 500, MAX_SENDS = 300;
 
 export async function runDeskReminders(db: SupabaseClient, now = Date.now()) {
-  let sent = 0, scanned = 0;
+  let sent = 0, scanned = 0, errors = 0;
   for (let after = '00000000-0000-0000-0000-000000000000'; sent < MAX_SENDS;) {
     const { data, error } = await db.from('desk_census').select('id, reference, country, first_name, last_name, usual_name, phone, status, status_at, created_at, abandoned_at, complement_requested_at, orientation_path, followup_started_at, agent_user_id')
       .is('abandoned_at', null).is('duplicate_of', null).not('status', 'in', '(DOCUMENTS_REMIS,REFUS_OFFICIEL)').gt('id', after).order('id').limit(PAGE);
@@ -38,7 +38,7 @@ export async function runDeskReminders(db: SupabaseClient, now = Date.now()) {
         ...plan.filter(p => p.state === 'DUE').map(p => ({ key: `desk-followup:${r.id}:${p.id}`, title: `Rendez-vous de suivi : ${name} (${r.reference})`, body: `${p.label}. ${p.hint}` })),
       ];
       for (const it of items) {
-        const notified = await notifyUsers(db as never, [r.agent_user_id], { title: it.title, body: it.body, dedupeKey: it.key }).catch(() => []);
+        const notified = await notifyUsers(db as never, [r.agent_user_id], { title: it.title, body: it.body, dedupeKey: it.key }).catch(e => { errors++; console.error('desk reminder notify', e instanceof Error ? e.message : ''); return []; });
         if (!notified.length) continue;
         await sendActivityEmail(db as never, { userId: r.agent_user_id, businessId: null, country: r.country, kind: 'action_reminder', key: it.key, vars: { company: name, title: it.title, body: it.body } });
         sent++;
@@ -46,5 +46,6 @@ export async function runDeskReminders(db: SupabaseClient, now = Date.now()) {
     }
     if (rows.length < PAGE) break;
   }
-  return { deskReminders: sent, deskScanned: scanned };
+  // A reminder that could not be written makes the run report a failure (-1) instead of looking healthy.
+  return { deskReminders: errors > 0 ? -1 : sent, deskScanned: scanned, deskErrors: errors };
 }
