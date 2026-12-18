@@ -71,3 +71,11 @@ addTranslations({
   'Extrait de naissance': ['Birth certificate extract', 'Extrato de nascimento', 'Extracto del acta de nacimiento', 'مستخرج شهادة ميلاد'],
   'Certificat de résidence': ['Certificate of residence', 'Atestado de residência', 'Certificado de residencia', 'شهادة إقامة'],
 });
+
+// Cahier « Simplification UX » du 17 déc. 2026 (GER-01/02, DOC-01/02, SEC-04).
+addTranslations({
+  'Voir les opérations': ['See the transactions', 'Ver as operações', 'Ver las operaciones', 'عرض العمليات'],
+  'Voir ma trésorerie': ['See my cash position', 'Ver a minha tesouraria', 'Ver mi tesorería', 'عرض خزينتي'],
+  'Retrouver mes documents': ['Find my documents', 'Encontrar os meus documentos', 'Encontrar mis documentos', 'العثور على مستنداتي'],
+  'Mes demandes': ['My requests', 'Os meus pedidos', 'Mis solicitudes', 'طلباتي'],
+});

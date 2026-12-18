@@ -1,5 +1,5 @@
 import '@/one/v5/plainTerms';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Calculator, Camera, FileDown, Paperclip, Wallet } from 'lucide-react';
 import { readReceipt } from './receipt.functions';
 import { request } from './api';
@@ -10,11 +10,14 @@ import { fcfa } from './money';
 import { withAiName } from './djeliPersona';
 import { proofFileError, validationSteps } from './ledgerQuick';
 
-type Props = { business: Business; entries: LedgerEntry[]; documents: DocumentItem[]; onRefresh: () => void };
+type Props = { business: Business; entries: LedgerEntry[]; documents: DocumentItem[]; onRefresh: () => void; startExpense?: boolean };
 
 /** Plain-language income/expense entry plus automatic income statement, balance and VAT summary. */
-export function SimpleAccounting({ business, entries, documents, onRefresh }: Props) {
-  const [kind, setKind] = useState<QuickKind>('SALE_GOODS');
+export function SimpleAccounting({ business, entries, documents, onRefresh, startExpense = false }: Props) {
+  const [kind, setKind] = useState<QuickKind>(startExpense ? 'PURCHASE_GOODS' : 'SALE_GOODS');
+  const amountRef = useRef<HTMLInputElement>(null);
+  // Arrivée par « Enregistrer une dépense » : le montant d'abord, sans graphique ni liste à parcourir.
+  useEffect(() => { if (!startExpense) return; const t = setTimeout(() => { amountRef.current?.scrollIntoView({ block: 'center' }); amountRef.current?.focus({ preventScroll: true }); }, 150); return () => clearTimeout(t); }, [startExpense]);
   const [amount, setAmount] = useState('');
   const [pay, setPay] = useState<PayMode>('571');
   const [vat, setVat] = useState(true);
@@ -91,10 +94,10 @@ export function SimpleAccounting({ business, entries, documents, onRefresh }: Pr
 
   return <div className="one-simple-acc">
     <form className="one-ledger-form" onSubmit={save}>
-      <div className="one-ledger-form-title"><span><Wallet size={19} />{L('Saisie simple : recette ou dépense')}</span><label className="one-ledger-button" style={{ cursor: 'pointer' }}><Camera size={16} /> {scanning ? L('Lecture du reçu…') : L('Photographier un reçu')}<input type="file" accept="image/jpeg,image/png" capture="environment" hidden disabled={scanning} onChange={e => { void scan(e.target.files?.[0]); e.target.value = ''; }} /></label></div>
+      <div className="one-ledger-form-title"><span><Wallet size={19} />{L(startExpense ? 'Enregistrer une dépense' : 'Saisie simple : recette ou dépense')}</span><label className="one-ledger-button" style={{ cursor: 'pointer' }}><Camera size={16} /> {scanning ? L('Lecture du reçu…') : L('Photographier un reçu')}<input type="file" accept="image/jpeg,image/png" capture="environment" hidden disabled={scanning} onChange={e => { void scan(e.target.files?.[0]); e.target.value = ''; }} /></label></div>
       <div className="one-simple-grid">
         <label>{L('Opération')}<select value={kind} onChange={e => setKind(e.target.value as QuickKind)}>{QUICK_OPERATIONS.map(o => <option key={o.kind} value={o.kind}>{o.income ? '＋ ' : '－ '}{L(o.label)}</option>)}</select></label>
-        <label>{L('Montant payé ou reçu (FCFA)')}<input inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, ''))} placeholder="118000" /></label>
+        <label>{L('Montant payé ou reçu (FCFA)')}<input ref={amountRef} inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, ''))} placeholder="118000" /></label>
         <label>{L('Moyen de paiement')}<select value={pay} onChange={e => setPay(e.target.value as PayMode)}>{PAY_MODES.map(p => <option key={p.value} value={p.value}>{L(p.label)}</option>)}</select></label>
         <label>{L('Date')}<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
         <label>{L('Libellé (facultatif)')}<input value={label} maxLength={160} onChange={e => setLabel(e.target.value)} placeholder={L(op.label)} /></label>

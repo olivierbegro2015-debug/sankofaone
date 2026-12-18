@@ -9,12 +9,12 @@ import { Pager, usePaged } from './Pager';
 import { L, appLocale, wholeNumber } from './appI18n';
 import { awaitingValidation, validationSteps } from './ledgerQuick';
 
-type Props = { business: Business; entries: LedgerEntry[]; documents: DocumentItem[]; onRefresh: () => void };
+type Props = { business: Business; entries: LedgerEntry[]; documents: DocumentItem[]; onRefresh: () => void; /** Open straight on the expense form (cahier UX GER-01). */ startExpense?: boolean };
 type DraftLine = { key: string; account: string; label: string; debit: string; credit: string };
 const makeLine = (): DraftLine => ({ key: crypto.randomUUID(), account: '', label: '', debit: '', credit: '' });
 const totalsFor = (lines: LedgerLine[]) => lines.reduce((sum, line) => ({ debit: sum.debit + line.debit, credit: sum.credit + line.credit }), { debit: 0, credit: 0 });
 
-export function LedgerView({ business, entries, documents, onRefresh }: Props) {
+export function LedgerView({ business, entries, documents, onRefresh, startExpense = false }: Props) {
   const [creating, setCreating] = useState(false);
   const [label, setLabel] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
@@ -83,7 +83,7 @@ export function LedgerView({ business, entries, documents, onRefresh }: Props) {
     <header className="one-ledger-heading"><div><span className="one-ledger-eyebrow">{L("Mon entreprise · Comptabilité")}</span><h2>{L("Journal comptable")}</h2><p>{L("Prépare tes écritures et associe chaque opération à sa pièce source.")}</p></div><button className="one-ledger-button one-ledger-primary" onClick={() => { setCreating(!creating); setError(''); }} disabled={pending === 'create'}>{creating ? <X size={16} /> : <Plus size={16} />}{creating ? L("Fermer le formulaire") : L("Nouvelle écriture")}</button></header>
     <div className="one-ledger-note"><ShieldCheck size={18} /><p>{L("Les écritures sont des propositions internes. Un expert doit vérifier les comptes et leur adéquation au SYSCOHADA applicable à ton entreprise. Aucun plan de comptes validé ni certification comptable n’est fourni automatiquement.")}</p></div>
     {waiting.length > 0 && <div className="one-ledger-note" role="status"><Scale size={18} /><p>{waiting.length} {L('écriture(s) ne comptent pas encore dans tes chiffres : elles attendent d’être validées.')}</p>{isOwner && <button className="one-ledger-button one-ledger-primary" onClick={() => void validateAll()} disabled={pending !== null}>{pending === 'all' ? <LoaderCircle size={15} className="one-ledger-spin" /> : <CheckCircle2 size={15} />}{L('Tout valider')}</button>}</div>}
-    <SimpleAccounting business={business} entries={entries} documents={documents} onRefresh={onRefresh} />
+    <SimpleAccounting business={business} entries={entries} documents={documents} onRefresh={onRefresh} startExpense={startExpense} />
     {error && <p className="one-ledger-feedback one-ledger-error" role="alert">{error}</p>}{notice && <p className="one-ledger-feedback one-ledger-success" role="status"><CheckCircle2 size={17} />{notice}</p>}
     {creating && <form className="one-ledger-form" onSubmit={save}>
       <div className="one-ledger-form-title"><span><BookOpen size={19} />{L("Nouvelle écriture")}</span><small>Brouillon · {business.name}</small></div>
