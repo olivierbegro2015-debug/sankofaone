@@ -100,7 +100,11 @@ export async function formalizationDocumentRoutes(ctx: EngineContext, scope: Sco
       if (sameErr) throw new Error(`generation jobs ${sameErr.code}`);
       if ((same ?? []).length) return { ok: true, unchanged: true, created: 0 };
       const produced = await runTrackedGeneration(business, record, 'REGENERATION', inputHash);
-      if (produced.reused) return { ok: true, unchanged: true, created: 0 };
+      if (produced.reused) {
+        // A job left half-way is finished here (linked and verified), so a relaunch really unblocks it.
+        if (produced.jobId) { await m.linkGeneratedDocuments(db, business.id, record.id, produced.items); await m.jobVerifyAndComplete(db, produced.jobId, business.id, produced.items.map(i => i.id)); }
+        return { ok: true, unchanged: true, created: 0 };
+      }
       await m.linkGeneratedDocuments(db, business.id, record.id, produced.items);
       await auditMany(business.id, [...produced.items.map(doc => ({ action: doc.action, targetId: doc.id })), { action: 'FORMALIZATION_DOCUMENTS_REGENERATED', targetId: record.id }]);
       if (produced.jobId && !(await m.jobVerifyAndComplete(db, produced.jobId, business.id, produced.items.map(i => i.id)))) fail(500, 'DOCUMENTS_UNVERIFIED', 'Les documents régénérés n’ont pas pu être vérifiés (fichier absent ou sans empreinte).');

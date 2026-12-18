@@ -314,3 +314,27 @@ describe('stuck production follow-up', () => {
     expect(health(stuck, [stuck, done], now)).toBe('RESOLVED');
   });
 });
+
+describe('une seule série de documents par dossier et par contenu', () => {
+  it('une préparation encore en cours bloque un second lancement, une série terminée est reprise', async () => {
+    const { startGenerationJob } = await import('@/one/dossierDocuments.server');
+    const jobs: any[] = [];
+    const db = { from: () => { const f: [string, unknown][] = []; let ins: any; const q: any = {
+      select: () => q, order: () => q, limit: () => q, eq: (k: string, v: unknown) => { f.push([k, v]); return q; },
+      insert: (r: any) => { ins = { id: `job-${jobs.length + 1}`, attempts: 1, document_ids: [], created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...r }; jobs.push(ins); return q; },
+      single: async () => ({ data: ins, error: null }), maybeSingle: async () => ({ data: jobs.find(j => f.every(([k, v]) => j[k] === v)) ?? null, error: null }),
+      then: (ok: (v: unknown) => void) => Promise.resolve({ data: jobs.filter(j => f.every(([k, v]) => j[k] === v)), error: null }).then(ok),
+    }; return q; } };
+    const base = { businessId: 'b', recordId: 'r', inputHash: 'h', requestedBy: 'u' };
+    expect((await startGenerationJob(db as never, { ...base, revision: 3, trigger: 'PREPARATION' })).kind).toBe('RUN');
+    // The client sends the dossier while the preparation is still running: no second set of files.
+    expect((await startGenerationJob(db as never, { ...base, revision: 4, trigger: 'SUBMISSION' })).kind).toBe('BUSY');
+    expect(jobs).toHaveLength(1);
+    jobs[0].state = 'COMPLETED'; jobs[0].document_ids = ['d1'];
+    const again = await startGenerationJob(db as never, { ...base, revision: 5, trigger: 'SUBMISSION' });
+    expect(again.kind).toBe('REUSE');
+    expect(again.job.documentIds).toEqual(['d1']);
+    // Different content: a new set is allowed.
+    expect((await startGenerationJob(db as never, { ...base, inputHash: 'other', revision: 5, trigger: 'SUBMISSION' })).kind).toBe('RUN');
+  });
+});

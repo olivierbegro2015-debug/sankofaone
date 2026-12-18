@@ -9,6 +9,7 @@ import { capabilityMatrix, SERVICES, SERVICE_STATE_LABEL, CHANNELS, CHANNEL_STAT
 import { isRegistrationClaim } from './existingRegistration';
 import { FEATURES } from './featureFlags';
 import { CONFLICTING_STATUSES, claimProofError, referenceKey } from './v52/existingCompany';
+import { readPages } from './pagedRead';
 import { taxReviewError } from './v52/taxProfile';
 import { toCsv } from './csv';
 import { cepiciConfigured, cepiciStatus, cepiciSubmit } from './cepici.server';
@@ -33,13 +34,25 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
   const scopeRows = await q(db.from('admin_scopes').select('scope').eq('user_id', actor.id)) as Row[];
   const scope = adminScope(scopeRows.map(r => String(r.scope)));
   if (!scope.global && !scope.countries.length) fail(403, 'FORBIDDEN', 'Aucun pays n’est attribué à ce compte administrateur.');
-  const scopedIds = scope.global ? null : (await q(db.from('businesses').select('id').in('country', scope.countries)) as Row[]).map(b => b.id as string);
+  // Paged: a country with more than 1000 companies must not be cut to an arbitrary 1000.
+  const scopedIds = scope.global ? null : (await readPages((a, b) => q(db.from('businesses').select('id').in('country', scope.countries).order('id').range(a, b)) as Promise<Row[]>)).map(b => b.id as string);
   const assertScope = async (businessId: string) => {
     if (scope.global) return;
     const b = await q(db.from('businesses').select('country').eq('id', businessId).maybeSingle()) as Row | null;
     if (!b || !scope.countries.includes(b.country)) fail(403, 'FORBIDDEN', 'Ce dossier relève d’un autre pays.');
   };
-  const scopedUsers = scopedIds ? [...new Set((await q(db.from('memberships').select('user_id').in('business_id', scopedIds.length ? scopedIds : ['00000000-0000-0000-0000-000000000000'])) as Row[]).map(m => m.user_id as string))] : null;
+  // Four eyes: an administrator never validates, records a deposit or a proof, or re-checks a dossier of a company they belong to.
+  const assertNotOwnBusiness = async (businessId: string) => {
+    const { data, error } = await db.from('memberships').select('user_id').eq('business_id', businessId).eq('user_id', actor.id).maybeSingle();
+    if (error) fail(500, 'CHECK_FAILED', 'Vérification impossible. Réessaie.');
+    if (data) fail(403, 'SELF_REVIEW', 'Tu es membre de cette entreprise : tu ne peux pas valider son dossier. Un autre administrateur doit le faire.');
+  };
+  const scopedUsers = scopedIds ? await (async () => {
+    const users = new Set<string>();
+    // By groups of 100 companies, each group paged: no over-long request, no cut at 1000 memberships.
+    for (let i = 0; i < scopedIds.length; i += 100) for (const m of await readPages((a, b) => q(db.from('memberships').select('user_id').in('business_id', scopedIds.slice(i, i + 100)).order('user_id').order('business_id').range(a, b)) as Promise<Row[]>)) users.add(m.user_id as string);
+    return [...users];
+  })() : null;
   // The data API returns at most 1000 rows per request: big admin reads are paged so statistics are never silently cut at 1000.
   const readAll = async (build: () => any, order: string[] = ['id'], cap = 50000): Promise<any[]> => {
     const out: any[] = [];
@@ -170,7 +183,9 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
   }
   if (parts[1] === 'tax-profiles' && FEATURES.v52_tax_profile) {
     if (method === 'GET' && !parts[2]) {
-      const rows = await q(db.from('tax_profiles').select('*, businesses(name, country)').eq('status', 'IN_PROGRESS').order('submitted_at', { ascending: true }).limit(200)) as Row[];
+      // Country filtered in the database: a country administrator sees their oldest 200, not what is left of everyone's oldest 200.
+      const base = db.from('tax_profiles').select(scope.global ? '*, businesses(name, country)' : '*, businesses!inner(name, country)').eq('status', 'IN_PROGRESS');
+      const rows = await q((scope.global ? base : base.in('businesses.country', scope.countries)).order('submitted_at', { ascending: true }).limit(200)) as Row[];
       return rows.filter(r => scope.global || scope.countries.includes(r.businesses?.country)).map(r => ({ businessId: r.business_id, businessName: r.businesses?.name ?? '', country: r.country, ...toTaxProfile(r) }));
     }
     if (method !== 'POST' || !parts[2]) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
@@ -719,12 +734,14 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const o = object(body);
     const businessId = text(o.businessId, 'Entreprise', 40);
     await assertScope(businessId);
+    await assertNotOwnBusiness(businessId);
     return await scanProof(businessId, text(o.id, 'Dossier', 40), text(o.documentId, 'Pièce source', 40), 'STAFF');
   }
   if (parts[1] === 'proof-spot-check' && method === 'POST') {
     const o = object(body);
     const businessId = text(o.businessId, 'Entreprise', 40);
     await assertScope(businessId);
+    await assertNotOwnBusiness(businessId);
     const current = await findRecord(businessId, 'formalizations', text(o.id, 'Dossier', 40));
     if (current.data['proofSpotCheck'] !== 'PENDING') fail(409, 'NOT_READY', 'Aucune revérification en attente pour ce dossier.');
     const note = text(o.note, 'Compte rendu du contrôle', 2000);
@@ -737,6 +754,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const o = object(body);
     const businessId = text(o.businessId, 'Entreprise', 40);
     await assertScope(businessId);
+    await assertNotOwnBusiness(businessId);
     const current = await findRecord(businessId, 'formalizations', text(o.id, 'Dossier', 40));
     const action = text(o.action, 'Étape', 40);
     if (atStateDesk(current.status, current.data)) fail(409, 'STATE_DESK', STATE_DESK_LOCK);
@@ -798,6 +816,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const o = object(body);
     const adminBusinessId = text(o.businessId, 'Entreprise', 40);
     await assertScope(adminBusinessId);
+    await assertNotOwnBusiness(adminBusinessId);
     const adminKind = text(o.kind, 'Type', 40) as ResourceKind;
     if (!kinds.has(adminKind)) fail(400, 'INVALID_INPUT', 'Type de dossier inconnu.');
     const adminRecordId = text(o.id, 'Dossier', 40);

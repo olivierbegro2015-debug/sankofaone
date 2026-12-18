@@ -137,7 +137,9 @@ async function exportFile(ctx: DeskCtx, desk: AgencyDesk, a: Row) {
     if (page.length < 1000) break;
   }
   const aid = new Map<string, number>();
-  const decisions = await ctx.q(ctx.db.from('desk_aid_decisions').select('census_id, action, covered_amount, seq').eq('campaign_id', a.campaign_id).order('seq', { ascending: true }).limit(100_000)) as Row[];
+  // Paged: a shared file must carry the latest aid decision of every person, not only the first 1000.
+  const { readPages } = await import('../pagedRead');
+  const decisions = await readPages((x, y) => ctx.q(ctx.db.from('desk_aid_decisions').select('census_id, action, covered_amount, seq').eq('campaign_id', a.campaign_id).order('seq', { ascending: true }).range(x, y)) as Promise<Row[]>, 200_000);
   for (const d of decisions) aid.set(d.census_id, d.action === 'VALIDATED' ? Number(d.covered_amount) : 0);
   const rows: ShareRow[] = census.map(r => ({ id: r.id, reference: r.reference, firstName: r.first_name ?? '', lastName: r.last_name ?? '', commune: r.commune ?? '', city: r.city ?? '', sector: r.sector ?? '', trade: r.trade ?? '', step: r.status, aid: aid.get(r.id) ?? 0 }));
   const day = now().slice(0, 10);

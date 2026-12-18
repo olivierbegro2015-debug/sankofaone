@@ -60,7 +60,10 @@ beforeEach(async () => {
 describe('Ivorian engine flow with explicitly fictional evidence', () => {
   it('runs draft, submission, motivated review, deposit and human evidence recording, then reads the result', async () => {
     const client = createEngine(database(false) as never, actor);
-    const staff = createEngine(database(true) as never, { ...actor, name: 'Staff test' });
+    // The reviewer is another person: an administrator who is a member of the company is refused (rule tested below).
+    tables['admin_scopes']!.push({ user_id: 'staff', scope: 'CI' });
+    const staff = createEngine(database(true) as never, { id: 'staff', name: 'Staff test', email: 'staff@example.com' });
+    const memberAdmin = createEngine(database(true) as never, { ...actor, name: 'Admin membre' });
     const created = await client.handle('POST', path, { title: 'TEST parcours', data: { companyName: 'TEST', legalForm: 'SARL', activity: 'Conseil', address: 'Abidjan', manager: 'TEST', identityDocumentId: docIds[0], seatDocumentId: docIds[1], constitutionDocumentId: docIds[2] } }) as any;
     expect(created.status).toBe('DRAFT');
     await expect(client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW' })).rejects.toMatchObject({ code: 'CONFIRMATION_REQUIRED' });
@@ -72,11 +75,16 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
     expect(tables['document_generation_jobs']?.[0]).toMatchObject({ trigger: 'SUBMISSION', document_ids: ['generated-pdf', 'mandate-pdf', 'pack-pdf', 'library-docx'] });
     const review = { businessId: bid, kind: 'formalizations', id: created.id, action: 'APPROVED', note: 'TEST revue - aucune validation réelle', source: 'https://cepici.ci/infos-creation-entreprise' };
     await expect(staff.handle('POST', '/v2/admin/review', review)).rejects.toMatchObject({ code: 'HUMAN_VALIDATION_REQUIRED' });
+    // Olivier's rule (18 Dec.): an administrator cannot validate the dossier of a company they are a member of.
+    await expect(memberAdmin.handle('POST', '/v2/admin/review', { ...review, nationalValidation: true })).rejects.toMatchObject({ status: 403, code: 'SELF_REVIEW' });
+    expect(tables['records']![0].status).toBe('IN_REVIEW');
     const approved = await staff.handle('POST', '/v2/admin/review', { ...review, nationalValidation: true }) as any;
     expect(approved.status).toBe('APPROVED');
     expect(approved.data.reviewedBy).toBe('Staff test');
     const evidence = { businessId: bid, id: created.id, action: 'DEPOSIT_REPORTED', documentId: docIds[0], reference: 'TEST-DEPOT-NON-OFFICIEL', date: '2026-11-03', authority: 'TEST autorité fictive', note: 'TEST uniquement', mandateConfirmed: true };
     await expect(client.handle('POST', '/v2/admin/dossier', evidence)).rejects.toMatchObject({ status: 403 });
+    await expect(memberAdmin.handle('POST', '/v2/admin/dossier', evidence)).rejects.toMatchObject({ status: 403, code: 'SELF_REVIEW' });
+    expect(tables['records']![0].status).toBe('APPROVED');
     const deposited = await staff.handle('POST', '/v2/admin/dossier', evidence) as any;
     expect(deposited.status).toBe('DEPOSIT_REPORTED');
     const proof = await staff.handle('POST', '/v2/admin/dossier', { ...evidence, action: 'OFFICIAL_PROOF_RECORDED', reference: 'TEST-PREUVE-FICTIVE', authenticityConfirmed: true, source: 'https://cepici.ci/infos-creation-entreprise' }) as any;

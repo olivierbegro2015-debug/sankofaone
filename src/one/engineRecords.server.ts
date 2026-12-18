@@ -330,8 +330,12 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     const inputHash = await dossierInputHash(business, current.title, current.data);
     if (await completedJobFor(current.id, inputHash)) return { ready: true, unchanged: true, created: 0 };
     const produced = await runTrackedGeneration(business, current, 'PREPARATION', inputHash);
-    if (produced.reused) return { ready: true, unchanged: true, created: 0 };
     const { linkGeneratedDocuments, jobVerifyAndComplete } = await import('./dossierDocuments.server');
+    if (produced.reused) {
+      // A job left half-way (files made, never verified): finish it now instead of answering « unchanged » for ever.
+      if (produced.jobId) { await linkGeneratedDocuments(db, bid, current.id, produced.items); await jobVerifyAndComplete(db, produced.jobId, bid, produced.items.map(i => i.id)); }
+      return { ready: true, unchanged: true, created: 0 };
+    }
     await linkGeneratedDocuments(db, bid, current.id, produced.items);
     await auditMany(bid, [...produced.items.map(doc => ({ action: doc.action, targetId: doc.id })), { action: 'FORMALIZATION_DOCUMENTS_PREPARED', targetId: current.id }]);
     if (produced.jobId && !(await jobVerifyAndComplete(db, produced.jobId, bid, produced.items.map(i => i.id)))) fail(500, 'DOCUMENTS_UNVERIFIED', 'Tes documents n’ont pas pu être vérifiés. Réessaie dans un instant.');
@@ -459,6 +463,8 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
         if (entreprenant) Object.assign(fields, { submittedAt: now(), summaryVersion: ENTREPRENANT_SUMMARY_VERSION, summaryHash: await sha(summaryPayload(fields, business.country)), transmissionConsentAt: fields['transmissionConsent'] === true ? now() : null });
         // Documents already filled on the draft (same inputs) are kept: they may already be signed in the vault.
         const prepared = entreprenant ? null : await completedJobFor(current.id, inputHash);
+        // Documents kept from an earlier preparation or an interrupted send: linked again below (idempotent), so none ends up « non attribué ».
+        if (prepared) generated.push(...prepared.documentIds.map(id => ({ id, action: 'FORMALIZATION_DOCUMENT_REUSED' })));
         if (!prepared) {
           const produced = await runTrackedGeneration(business, { ...draft, data: fields }, 'SUBMISSION', inputHash);
           generationJobId = produced.jobId;
@@ -477,6 +483,8 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     }
     const row = await q(db.from('records').update({ title, status: finalStatus, data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
     if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
+    // Links first: a notification failure after this point must not leave the sent dossier without its documents.
+    if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') await (await import('./dossierDocuments.server')).linkGeneratedDocuments(db, bid, current.id, generated);
     await audit(bid, isRevocation ? 'FINANCING_CONSENT_REVOKED' : `${kind.toUpperCase()}_${status !== current.status ? status : 'UPDATED'}`, current.id);
     if (finalStatus !== status) await audit(bid, `${kind.toUpperCase()}_AUTO_APPROVED`, current.id);
     if (status !== current.status && status !== 'DRAFT') {
@@ -487,10 +495,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       await notifyOwners(bid, 'Ton contrat est rédigé', 'Le contrat PDF est validé automatiquement et prêt à signer dans ton coffre.', { type: 'contract_ready', params: [title], key: `${current.id}:${current.revision}:contract` });
     }
     if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
-      await auditMany(bid, generated.map(doc => ({ action: doc.action, targetId: doc.id })));
-      // Lien certain dossier ↔ documents produits dans cette même requête (V6.0 P1).
-      const { linkGeneratedDocuments } = await import('./dossierDocuments.server');
-      await linkGeneratedDocuments(db, bid, current.id, generated);
+      await auditMany(bid, generated.filter(doc => doc.action !== 'FORMALIZATION_DOCUMENT_REUSED').map(doc => ({ action: doc.action, targetId: doc.id })));
       const { sendDossierReceived } = await import('./email/activityEmails.server');
       await Promise.all([
         sendDossierReceived(db, business, { id: current.id, title, revision: current.revision ?? 0 }),

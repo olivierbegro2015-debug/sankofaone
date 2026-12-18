@@ -19,7 +19,7 @@ function context(options: { admin?: boolean; global?: boolean; conflict?: boolea
     const filters: [string, unknown][] = []; let patch: Record<string, unknown> | null = null; let one = false;
     const query = {
       select: (_columns?: string) => query,
-      in: (_key: string, _values: unknown[]) => query,
+      in: (_key: string, _values: unknown[]) => query, order: (_key: string) => query, range: (_from: number, _to: number) => query,
       eq: (key: string, value: unknown) => { filters.push([key, value]); return query; },
       update: (value: Record<string, unknown>) => { patch = value; return query; },
       upsert: (value: Record<string, unknown>, _options?: unknown) => { patch = value; return query; },

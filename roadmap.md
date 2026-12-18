@@ -78,3 +78,7 @@
 - [ ] 18 déc. 10:28 : cahier « SANKOFA_ONE_Simplification_UX.pdf » — matrice des 92 contrôles dans les Fichiers (cahier-ux) : 11 faits, 70 en partie, 3 absents, 8 hors application. Faits le 18 déc. : GER-01/02, DOC-01, HOM-03, CTX-01, RES-01, SEC-04. Restent en tête : INF-03, HOM-01, CTX-02, FAC-03, ENT-01/02, INF-04, puis lot B.
 - [ ] 18 déc. 10:28 : poursuivre les exigences du cahier du 17 déc. pas encore faites (voir la matrice cahier-18).
 - [ ] 18 déc. 10:28 : analyse des automatismes de création et du back-office faite (rapports dans les Fichiers, dossier audits) ; corrigés : création F1, F3, F6, F7, F8, F9, F10, F11, F12 ; back-office 1, 4, 5, 7, 8, 9, 13, 15. Restent : création F2, F4, F5 (doublons de documents, liens manquants, tâche bloquée) ; back-office 3, 6, 10, 11, 12, 14 (comptages au-delà de 1000 lignes, file d'attente) ; back-office 2 attend la décision d'Olivier (un administrateur peut-il valider le dossier de sa propre entreprise ?).
+- [ ] 18 déc. 10:47 : interdire aux administrateurs de valider le dossier d'une entreprise dont ils sont membres + test.
+- [ ] 18 déc. 10:47 : répondre — Wave Business actif sur tous les paiements ? multicanal activé ?
+- [ ] 18 déc. 10:47 : finaliser les versions App Store et Play Store.
+- [ ] 18 déc. 10:47 : terminer les erreurs restantes des analyses ; continuer le cahier de simplification.

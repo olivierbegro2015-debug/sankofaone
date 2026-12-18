@@ -55,11 +55,14 @@ export async function adminCampaignRoutes(ctx: EngineContext, scope: Scope, meth
       if (page.length < 1000) break;
     }
     const users = [...new Set(attributions.map(a => a.user_id))];
-    const owners = users.length ? await q(db.from('memberships').select('user_id, business_id').eq('role', 'OWNER').in('user_id', users)) as { user_id: string; business_id: string }[] : [];
+    // By groups of 100 ids, each group paged: counts are not cut at 1000 and requests stay short.
+    const { readPages } = await import('./pagedRead');
+    const byGroups = async <T,>(ids2: string[], read: (group: string[], a: number, b: number) => PromiseLike<T[]>) => { const out: T[] = []; for (let i = 0; i < ids2.length; i += 100) out.push(...await readPages((a, b) => read(ids2.slice(i, i + 100), a, b))); return out; };
+    const owners = await byGroups(users, (g, a, b) => q(db.from('memberships').select('user_id, business_id').eq('role', 'OWNER').in('user_id', g).order('user_id').order('business_id').range(a, b)) as Promise<{ user_id: string; business_id: string }[]>);
     const bids = [...new Set(owners.map(o => o.business_id))];
     const [formalizations, payments] = await Promise.all([
-      bids.length ? q(db.from('records').select('business_id').eq('kind', 'formalizations').in('business_id', bids)) as Promise<{ business_id: string }[]> : Promise.resolve([]),
-      users.length ? q(db.from('payments').select('user_id, status').in('user_id', users.length ? users : NONE).eq('status', 'PAID')) as Promise<{ user_id: string | null; status: string }[]> : Promise.resolve([]),
+      byGroups(bids, (g, a, b) => q(db.from('records').select('business_id').eq('kind', 'formalizations').in('business_id', g).order('id').range(a, b)) as Promise<{ business_id: string }[]>),
+      byGroups(users, (g, a, b) => q(db.from('payments').select('user_id, status').in('user_id', g).eq('status', 'PAID').order('id').range(a, b)) as Promise<{ user_id: string | null; status: string }[]>),
     ]);
     const stats = campaignStats({ attributions, owners, formalizations, payments });
     return { items: rows.map(r => view(r, stats.get(r.id as string))), countries: allowed, windowDays: CAMPAIGN_WINDOW_DAYS };

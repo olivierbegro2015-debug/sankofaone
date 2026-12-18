@@ -136,6 +136,13 @@ export async function startGenerationJob(db: Db, o: { businessId: string; record
     if (!job) return { kind: 'BUSY' as const, job: toJob(existing) };
     return { kind: 'RUN' as const, job: toJob(job) };
   }
+  // Same dossier, same inputs, same generator under another trigger or revision (preparation still running when the dossier is sent):
+  // one set of files only — reuse the finished one, or wait for the running one.
+  const { data: twins } = await db.from('document_generation_jobs').select('*').eq('record_id', o.recordId).eq('input_hash', o.inputHash).eq('generator_version', GENERATOR_VERSION).order('created_at', { ascending: false }).limit(20);
+  for (const want of ['REUSE', 'BUSY'] as const) {
+    const twin = ((twins ?? []) as Row[]).find(t => jobDecision({ state: t.state, updatedAt: t.updated_at }) === want);
+    if (twin) return { kind: want, job: toJob(twin) };
+  }
   const { data: job } = await one(db.from('document_generation_jobs').insert({ business_id: o.businessId, record_id: o.recordId, trigger: o.trigger, idempotency_key: key, input_hash: o.inputHash, generator_version: GENERATOR_VERSION, record_revision: o.revision, state: 'PROCESSING', attempts: 1, requested_by: o.requestedBy, started_at: nowIso() }).select('*').single());
   return { kind: 'RUN' as const, job: toJob(job) };
 }

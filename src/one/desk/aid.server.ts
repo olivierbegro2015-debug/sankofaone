@@ -38,7 +38,9 @@ async function campaignOf(ctx: DeskCtx, app: string, r: Row): Promise<Row | null
   return await ctx.q(ctx.db.from('desk_units').select('id, name, active, details').eq('id', r.campaign_id).eq('application_id', app).maybeSingle()) as Row | null;
 }
 async function usageOf(ctx: DeskCtx, campaignId: string) {
-  const rows = await ctx.q(ctx.db.from('desk_aid_decisions').select('census_id, seq, action, actor_user_id, covered_amount, created_at').eq('campaign_id', campaignId).order('seq', { ascending: true }).limit(100_000)) as Row[];
+  // Paged (1000 rows per request): the newest decisions must count in the places and budget used.
+  const { readPages } = await import('../pagedRead');
+  const rows = await readPages((a, b) => ctx.q(ctx.db.from('desk_aid_decisions').select('census_id, seq, action, actor_user_id, covered_amount, created_at').eq('campaign_id', campaignId).order('seq', { ascending: true }).range(a, b)) as Promise<Row[]>, 200_000);
   const by = new Map<string, AidDecision[]>();
   for (const d of rows) by.set(d.census_id, [...(by.get(d.census_id) ?? []), toDecision(d)]);
   return aidUsage([...by.values()].map(aidState));
