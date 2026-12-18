@@ -79,3 +79,10 @@ addTranslations({
   'Retrouver mes documents': ['Find my documents', 'Encontrar os meus documentos', 'Encontrar mis documentos', 'العثور على مستنداتي'],
   'Mes demandes': ['My requests', 'Os meus pedidos', 'Mis solicitudes', 'طلباتي'],
 });
+// Cahier UX FAC-02/03 : états internes d'une facture et note générale.
+addTranslations({
+  'En vérification interne': ['Under internal review', 'Em verificação interna', 'En verificación interna', 'قيد المراجعة الداخلية'],
+  'Validée en interne': ['Approved internally', 'Validada internamente', 'Validada internamente', 'معتمدة داخليًا'],
+  'Validée en interne — contrôle automatique': ['Approved internally — automatic check', 'Validada internamente — verificação automática', 'Validada internamente — control automático', 'معتمدة داخليًا — فحص آلي'],
+  'Un brouillon ou une validation interne n’est ni une facture certifiée ni un paiement confirmé. La certification s’affiche sur chaque facture, seulement avec la réponse de l’administration fiscale.': ['A draft or an internal approval is neither a certified invoice nor a confirmed payment. Certification appears on each invoice, only with the tax authority’s reply.', 'Um rascunho ou uma validação interna não é uma fatura certificada nem um pagamento confirmado. A certificação aparece em cada fatura, só com a resposta da administração fiscal.', 'Un borrador o una validación interna no es una factura certificada ni un pago confirmado. La certificación aparece en cada factura, solo con la respuesta de la administración tributaria.', 'المسودة أو الاعتماد الداخلي ليس فاتورة موثّقة ولا دفعًا مؤكدًا. يظهر التوثيق على كل فاتورة، فقط مع ردّ الإدارة الضريبية.'],
+});

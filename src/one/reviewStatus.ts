@@ -5,8 +5,15 @@ import { STATUS_LABELS } from './types';
 type Item = { status: string; kind?: string; data?: Record<string, unknown> | null };
 export const AUTO_CHECK_LABEL = 'Contrôle automatique — non revu par un juriste';
 
+export const INVOICE_STATUS_LABELS = { IN_REVIEW: 'En vérification interne', APPROVED: 'Validée en interne', AUTO: 'Validée en interne — contrôle automatique' } as const;
+
 export function recordStatusLabel(item: Item): string {
   if (item.kind === 'contracts') return contractReview(item).label;
+  if (item.kind === 'invoices') {
+    // Cahier UX FAC-02 : trois états internes nommés ; aucun ne vaut certification ni paiement.
+    if (item.status === 'IN_REVIEW') return INVOICE_STATUS_LABELS.IN_REVIEW;
+    if (item.status === 'APPROVED') return item.data?.['autoValidated'] === true ? INVOICE_STATUS_LABELS.AUTO : INVOICE_STATUS_LABELS.APPROVED;
+  }
   if (item.status === 'APPROVED' && item.data?.['autoValidated'] === true) return AUTO_CHECK_LABEL;
   return STATUS_LABELS[item.status] ?? item.status;
 }

@@ -42,7 +42,8 @@ const transitions = (kind: ResourceKind, item: RecordItem): { status: string; la
 };
 const gateNote: Partial<Record<ResourceKind, string>> = {
   formalizations: 'Dépôt administratif fermé : mandat, pièces contrôlées et canal CEPICI habilité requis. Aucun numéro d’immatriculation ne sera créé sans preuve officielle.',
-  invoices: 'Certification DGI et encaissements désactivés. Un brouillon ou une validation interne ne constitue pas une facture officielle ou un paiement confirmé.',
+  // Cahier UX FAC-03 : la note générale ne dit jamais l'inverse du statut d'une facture ; la certification se lit sur la facture elle-même.
+  invoices: 'Un brouillon ou une validation interne n’est ni une facture certifiée ni un paiement confirmé. La certification s’affiche sur chaque facture, seulement avec la réponse de l’administration fiscale.',
   contracts: 'Signature électronique simple disponible dans Mes documents. Les signatures qualifiées et les actes soumis à des formalités particulières nécessitent un prestataire habilité.',
   permits: 'Dépôt et approbation administratifs fermés. Un agrément ne peut être déclaré obtenu sans autorisation officielle vérifiée. La source, les critères et les dates restent soumis à revue.',
   registry: 'Registre interne de préparation. Les cessions de parts et décisions soumises à formalités (enregistrement, publicité au RCCM) doivent être accomplies auprès des autorités compétentes.',
