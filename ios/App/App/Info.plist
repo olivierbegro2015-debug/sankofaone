@@ -66,5 +66,11 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>SANKOFA ONE utilise l’appareil photo pour photographier tes pièces (carte d’identité, reçus, factures) quand tu choisis de les ajouter.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SANKOFA ONE ouvre tes photos seulement quand tu choisis une image à joindre à ton dossier ou à ton carnet.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>SANKOFA ONE utilise le micro quand tu choisis de parler à l’assistant Djeli.</string>
 </dict>
 </plist>

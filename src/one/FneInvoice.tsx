@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import './informalPathTerms';
 import { request } from './api';
 import { CheckCircle2, Circle, Download, ExternalLink, ReceiptText } from 'lucide-react';
 import { L } from './appI18n';
@@ -67,7 +68,10 @@ function FneDirect({ item, businessId, isOwner, ready }: { item: RecordItem; bus
   if (!st) return msg ? <small>{msg}</small> : null;
   const signed = st.submissions.find(s => s.record_id === item.id && s.status === 'SIGNED');
   if (signed) return <div className="one-fne-signed"><CheckCircle2 size={16} /> {L('Certifiée par la FNE')} · <strong>{signed.fne_reference}</strong>{signed.verification_url && <> · <a href={signed.verification_url} target="_blank" rel="noreferrer">{L('Voir le QR de vérification')}</a></>}</div>;
+  // Latest answer first: a refusal is shown on the invoice itself, with the reason given by the tax platform.
+  const refused = st.submissions.find(s => s.record_id === item.id);
   return <div className="one-fne-direct">
+    {refused && refused.status !== 'SIGNED' && <p className="one-fne-refused" role="status"><strong>{L('Certification non obtenue')}</strong> — {refused.error_message ? L(refused.error_message) : L('Statut à vérifier')}</p>}
     {st.configured && !edit
       ? <>
           <button type="button" className="one-r-btn one-r-small" disabled={!ready || !isOwner || busy} onClick={() => run(() => request(`${base}/invoices/${item.id}`, { method: 'POST', body: '{}' }))}><ReceiptText size={15} />{busy ? L('Envoi…') : L('Envoyer à la FNE')}</button>

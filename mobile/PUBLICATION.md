@@ -1,12 +1,13 @@
 # Signature et publication — Sankofa One
 
-## État actuel
+## État actuel (mis à jour le 18 décembre 2026)
 
-- Projets Android et iOS générés, icônes préparées, synchronisation réussie.
-- Identifiant provisoire commun : `com.sankofaone.app`. Le confirmer avant création des fiches ; le changer ensuite peut nécessiter une nouvelle application.
-- Version initiale : 1.0, numéro de compilation : 1.
-- Le site distant doit être publié à une adresse HTTPS stable avant les tests de distribution. La prévisualisation Lovable n’est pas une adresse de distribution.
-- Aucun APK/AAB/IPA signé n’a été produit. Aucune soumission aux boutiques n’a été effectuée.
+- Projets Android et iOS prêts dans le dépôt, identifiant `com.sankofaone.app`, version 1.0, numéro de compilation 1.
+- Les deux applications chargent le site publié `https://www.sankofaone.com` (vérifié en ligne le 18 décembre 2026).
+- Autorisations déclarées le 18 décembre : appareil photo, photos et micro sur iPhone (textes d’explication en français) ; appareil photo et micro sur Android, demandés seulement quand l’utilisateur photographie une pièce ou parle à Djeli.
+- La suppression du compte existe dans l’application (« Mes données »), comme l’exigent les deux boutiques.
+- Aucun APK/AAB/IPA signé n’a été produit et rien n’a été déposé : cet environnement n’a ni Android Studio, ni Mac/Xcode, ni vos clés de signature, ni accès à vos comptes Google Play et Apple Developer.
+- Restent donc à faire sur vos équipements et vos comptes : compiler, signer, tester sur de vrais téléphones, créer les fiches et soumettre (étapes ci-dessous).
 
 ## Ce qui exige vos comptes
 
@@ -48,9 +49,8 @@ Le fichier attendu est normalement `android/app/build/outputs/bundle/release/app
 
 ## Obstacles à lever avant soumission
 
-- **Site non publié :** la version mobile charge le site hébergé ; une application ne doit pas être distribuée avec une adresse non disponible.
 - **Tests natifs non réalisés :** cet environnement n’a ni SDK Android ni Mac/Xcode. Les tests navigateur ne remplacent pas ceux des applications.
-- **Suppression du compte :** aucun parcours n’a été identifié lors du contrôle ciblé des paramètres et du moteur. Vérifier et compléter une demande accessible dans l’application et une page web pour Google, en expliquant les obligations légales de conservation ; ne pas supprimer les preuves immuables à l’aveugle.
+- **Suppression du compte :** le parcours existe dans « Mes données » ; indiquer aussi son adresse web dans la fiche Google Play.
 - **Abonnements :** vérifier les règles de paiement des boutiques pour les fonctionnalités numériques avant de proposer CinetPay dans les applications. Distinguer honoraires de prestations réelles et abonnements numériques ; ne pas présumer une exemption.
 - **Voix et fichiers :** adapter les accès natifs si nécessaire et déclarer uniquement les permissions réellement utilisées. La voix Web Speech et les téléchargements du navigateur ne sont pas garantis dans les vues natives.
 - **Confidentialité :** les déclarations doivent refléter les données réellement traitées (identité, coordonnées, documents, données d’entreprise, conversations IA et prestataires). Faire valider les textes, durées et bases de conservation.

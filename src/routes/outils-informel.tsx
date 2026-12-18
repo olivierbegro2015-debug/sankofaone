@@ -196,11 +196,11 @@ function Transition() {
   return <PublicShell><div className="tutorial-page pnri">
     <p><Link to="/transition">{L('Revenir à mon parcours')}</Link></p>
     <h1>{L('Mes outils pour passer au formel')}</h1>
-    <p className="pnri-intro">{L('9 étapes simples pour découvrir les avantages d’être en règle et te formaliser à ton rythme.')}</p>
+    <p className="pnri-intro">{L('9 outils simples pour découvrir les avantages d’être en règle et te formaliser à ton rythme.')}</p>
     <div className="pnri-progress" aria-hidden><span style={{ width: `${((cur + 1) / PNRI_STEPS.length) * 100}%` }} /></div>
-    <nav className="pnri-chips" aria-label={L('Étapes')}>{PNRI_STEPS.map(([t], i) => <button type="button" key={t} aria-current={i === cur ? 'step' : undefined} className={i === cur ? 'on' : i < cur ? 'done' : ''} onClick={() => go(i + 1)} title={L(t)}>{i < cur ? <CheckCircle2 size={14} aria-hidden /> : i + 1}</button>)}</nav>
+    <nav className="pnri-chips" aria-label={L('Outils')}>{PNRI_STEPS.map(([t], i) => <button type="button" key={t} aria-current={i === cur ? 'step' : undefined} className={i === cur ? 'on' : i < cur ? 'done' : ''} onClick={() => go(i + 1)} title={L(t)}>{i < cur ? <CheckCircle2 size={14} aria-hidden /> : i + 1}</button>)}</nav>
     <section className="pnri-step" aria-labelledby="pnri-step-title">
-      <p className="pnri-count">{L('Étape')} {cur + 1} / {PNRI_STEPS.length}</p>
+      <p className="pnri-count">{L('Outil')} {cur + 1} / {PNRI_STEPS.length}</p>
       <h2 id="pnri-step-title">{L(PNRI_STEPS[cur]?.[0] ?? "")}</h2>
       {steps[cur]}
     </section>

@@ -50,7 +50,11 @@ function Transition() {
   const [others, setOthers] = useState(false);
   const [canSpeak, setCanSpeak] = useState(false);
   useEffect(() => { const d = readDraft(); setA(d); const i = firstUnanswered(d); setQi(i < 0 ? 0 : i); setReady(true); setCanSpeak('speechSynthesis' in window); return () => { try { window.speechSynthesis?.cancel(); } catch { /* unsupported */ } }; }, []);
-  const save = (next: Draft) => { setA(next); try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage unavailable: the path still works for this visit */ } };
+  const [unsaved, setUnsaved] = useState(false);
+  // Answers are kept on this device only; when the phone refuses (private browsing), the visitor is told.
+  const save = (next: Draft) => { setA(next); try { localStorage.setItem(KEY, JSON.stringify(next)); setUnsaved(false); } catch { setUnsaved(true); } };
+  const restart = () => { if (!window.confirm(L('Effacer tes réponses et recommencer ?'))) return; try { localStorage.removeItem(KEY); } catch { /* nothing kept */ } setA({}); setQi(0); void navigate({ search: {}, replace: true }); };
+  const keepNote = <p className="path-free" role="status">{unsaved ? L('Ce téléphone ne garde pas tes réponses : termine ton parcours sans fermer la page.') : L('Tes réponses restent sur ce téléphone seulement.')}{(a.trade || unsaved) && <> <button type="button" className="one-r-link" onClick={restart}>{L('Effacer mes réponses')}</button></>}</p>;
   if (!isPnriCountry(country)) return <PublicShell><div className="tutorial-page"><h1>{L('Parcours réservé à la Côte d’Ivoire')}</h1><p><Link to="/simulateur">{L('Faire mon diagnostic')}</Link></p></div></PublicShell>;
 
   const done = diagnosisDone(a);
@@ -84,12 +88,14 @@ function Transition() {
       <button type="button" className="c5-btn path-main" onClick={() => go(done ? 3 : a.trade ? 2 : 1)}>{L(a.trade ? 'Je reprends mon parcours' : 'Je veux officialiser mon activité')} <ArrowRight size={18} aria-hidden /></button>
       {canSpeak && <button type="button" className="c5-btn secondary path-main" onClick={speak}><Volume2 size={18} aria-hidden /> {L('Écouter les explications')}</button>}
       <p className="path-free">{L('Commence gratuitement, à ton rythme.')}</p>
+      {(a.trade || unsaved) && keepNote}
     </section>
     {help}
   </div></PublicShell>;
 
   return <PublicShell><div className="tutorial-page pnri path">
-    <p className="pnri-count">{L('Étape')} {cur} {L('sur')} {PATH_STEPS.length}</p>
+    <p className="pnri-count">{L('Étape')} {cur} {L('sur')} {PATH_STEPS.length} · {L(PATH_STEPS[cur - 1]?.[0] ?? '')}</p>
+    {unsaved && keepNote}
     <div className="pnri-progress" role="progressbar" aria-valuemin={1} aria-valuemax={PATH_STEPS.length} aria-valuenow={cur} aria-label={L('Mon avancement')}><span style={{ width: `${(cur / PATH_STEPS.length) * 100}%` }} /></div>
     <section className="pnri-step path-step" aria-labelledby="path-title">
       {cur === 1 && <>

@@ -78,7 +78,7 @@
 - [ ] 18 déc. 10:28 : cahier « SANKOFA_ONE_Simplification_UX.pdf » — matrice des 92 contrôles dans les Fichiers (cahier-ux) : 11 faits, 70 en partie, 3 absents, 8 hors application. Faits le 18 déc. : GER-01/02, DOC-01, HOM-03, CTX-01, RES-01, SEC-04. Restent en tête : INF-03, HOM-01, CTX-02, FAC-03, ENT-01/02, INF-04, puis lot B.
 - [ ] 18 déc. 10:28 : poursuivre les exigences du cahier du 17 déc. pas encore faites (voir la matrice cahier-18).
 - [ ] 18 déc. 10:28 : analyse des automatismes de création et du back-office faite (rapports dans les Fichiers, dossier audits) ; corrigés : création F1, F3, F6, F7, F8, F9, F10, F11, F12 ; back-office 1, 4, 5, 7, 8, 9, 13, 15. Restent : création F2, F4, F5 (doublons de documents, liens manquants, tâche bloquée) ; back-office 3, 6, 10, 11, 12, 14 (comptages au-delà de 1000 lignes, file d'attente) ; back-office 2 attend la décision d'Olivier (un administrateur peut-il valider le dossier de sa propre entreprise ?).
-- [ ] 18 déc. 10:47 : interdire aux administrateurs de valider le dossier d'une entreprise dont ils sont membres + test.
-- [ ] 18 déc. 10:47 : répondre — Wave Business actif sur tous les paiements ? multicanal activé ?
-- [ ] 18 déc. 10:47 : finaliser les versions App Store et Play Store.
-- [ ] 18 déc. 10:47 : terminer les erreurs restantes des analyses ; continuer le cahier de simplification.
+- [x] 18 déc. 10:47 : un administrateur ne peut plus valider, noter un dépôt/une preuve ni revérifier le dossier d'une entreprise dont il est membre (essai ajouté).
+- [x] 18 déc. 10:47 : réponses données — Wave Business : clés présentes et interrupteur activé, choisi en premier pour tout paiement d'au moins 100 FCFA (aucun paiement Wave réel enregistré à ce jour) ; canaux : site, appli installable, WhatsApp, e-mail (pas de SMS).
+- [ ] 18 déc. 10:47 : App Store / Play Store — projets prêts (autorisations photo/micro ajoutées, guide à jour) ; compilation, signature et dépôt attendent un Mac/Android Studio et les comptes Apple et Google d'Olivier.
+- [ ] 18 déc. 10:47 : erreurs restantes — faites : création F2, F4, F5 ; back-office 3, 10, 11, 12. Restent : back-office 6 (file d'attente au-delà de 5 000 dossiers) et 14 (corrections lancées deux fois). Cahier de simplification : INF-03, INF-04, FAC-03 (refus affiché) faits ; restent HOM-01, CTX-02, ENT-01/02, lot B.
