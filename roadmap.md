@@ -68,3 +68,9 @@
 - [x] Audit global du 16 déc. : 9 défauts de code corrigés (alertes entre comptes, stockage refusé, mensualités démesurées, enregistrement après lecture ratée, relances anciennes, parcours PNRI invalide, position, session tardive), formulaire recette/dépense réaligné, ~1 100 textes traduits en EN/PT/ES/AR, rendu serveur des langues aligné sur le navigateur. Analyse de sécurité rapide : rien.
 - [ ] Manuel et vidéos en portugais, espagnol et arabe : non refaits (anciennes versions).
 - [x] Mention « Édition du… » retirée de la page Tutoriels, à la demande d’Olivier du 17 décembre ; absence vérifiée dans l’aperçu.
+
+- [x] Cahier des charges du 17 déc. (165 exigences) : tableau d’état dans les Fichiers (cahier-18/matrice-exigences-2026-12-18) ; au 18 déc. : 8 faites, 122 partielles, 19 absentes, 16 hors application.
+- [x] Carnet de la journée (GER-01 à 05, API-02, DAT-03) : vente avec part reçue et reste dû, dépense, règlement, transfert, versement/retrait, clôture avec écart, annulation motivée ; réservé aux abonnés Gérer (confirmé par Olivier le 18 déc.) ; accueil « Ce que je peux utiliser » / « Qui doit me payer ». Cas étalon vérifié par tests et dans l’aperçu à 390/1280 px sans écriture réelle ; aucune opération réelle enregistrée. Non publié.
+- [ ] Cahier du 17 déc., suite du lot 1 (ordre proposé) : justificatif photo sur une opération du carnet ; saisie du carnet hors connexion (OFF-01/02/05) ; devis → facture → carnet (FAC-01/02) ; rappels J−15/J−7/J−1 (SEC-02) ; masquage des montants et verrouillage rapide (UX-05) ; événements de mesure action_confirmed (KPI-01) ; motifs de retour par pièce (DOS-02) ; rôle caissier (IAM-01) ; carnet par WhatsApp et à la voix (VOX).
+- [ ] Cahier du 17 déc., hors code (décisions d’Olivier) : essais de terrain avec 30 personnes, validation fiscale FNE et règles ivoiriennes, exercice de restauration, comité pour l’indice de maturité, conventions avec les administrations.
+

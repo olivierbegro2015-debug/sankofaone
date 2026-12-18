@@ -59,6 +59,7 @@ export function createEngine(db: SupabaseClient<any>, actor: Actor) {
       const business = await businessFor(parts[1]);
       return (await import('./corporateChange.server')).ownerChangeRoutes(ctx, business, method, parts, body);
     }
+    if (parts[0] === 'businesses' && parts[1] && parts[2] === 'carnet') { const business = await businessFor(parts[1]); return (await import('./carnet.server')).carnetRoutes(ctx, business, method, parts, body); }
     if (parts[0] === 'businesses' && parts[1] && parts[2] === 'activity-book') { const business = await businessFor(parts[1]); return (await import('./activityBook.server')).activityBookRoutes(ctx, business, method, parts, body); }
     if (parts[0] === 'businesses' && parts[1] && parts[2] === 'regional-deposit' && parts[3]) { const business = await businessFor(parts[1]); return (await import('./regionalDeposit.server')).ownerRegionalRoutes(ctx, business, method, parts, body); }
     if (parts[0] === 'authority-circuits' && parts[1] && !parts[2] && method === 'GET') return (await import('./authorityRegistry.server')).publishedCircuits(ctx, parts[1].toUpperCase());

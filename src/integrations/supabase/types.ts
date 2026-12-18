@@ -1576,6 +1576,97 @@ export type Database = {
           },
         ]
       }
+      carnet_ops: {
+        Row: {
+          account: string | null
+          allocations: NonNullable<Json>
+          amount: number
+          author_id: string
+          author_name: string
+          business_id: string
+          cancels_id: string | null
+          client_ref: string
+          currency: string
+          customer: string
+          expected: number | null
+          id: string
+          kind: string
+          label: string
+          op_date: string
+          payload_hash: string
+          reason: string
+          received: NonNullable<Json>
+          recorded_at: string
+          rules_version: string
+          seq: number
+          to_account: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account?: string | null
+          allocations?: NonNullable<Json>
+          amount: number
+          author_id: string
+          author_name: string
+          business_id: string
+          cancels_id?: string | null
+          client_ref: string
+          currency: string
+          customer?: string
+          expected?: number | null
+          id?: string
+          kind: string
+          label?: string
+          op_date: string
+          payload_hash: string
+          reason?: string
+          received?: NonNullable<Json>
+          recorded_at?: string
+          rules_version: string
+          seq: number
+          to_account?: string | null
+        }
+        Update: {
+          account?: string | null
+          allocations?: NonNullable<Json>
+          amount?: number
+          author_id?: string
+          author_name?: string
+          business_id?: string
+          cancels_id?: string | null
+          client_ref?: string
+          currency?: string
+          customer?: string
+          expected?: number | null
+          id?: string
+          kind?: string
+          label?: string
+          op_date?: string
+          payload_hash?: string
+          reason?: string
+          received?: NonNullable<Json>
+          recorded_at?: string
+          rules_version?: string
+          seq?: number
+          to_account?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carnet_ops_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carnet_ops_cancels_id_fkey"
+            columns: ["cancels_id"]
+            isOneToOne: false
+            referencedRelation: "carnet_ops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_followups: {
         Row: {
           active: boolean

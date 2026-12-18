@@ -36,6 +36,8 @@ const BusinessShop = lazyNamed(MODULE_LOADERS.marketplace, 'BusinessShop');
 const RecordDialog = lazyNamed(MODULE_LOADERS.recordDialog, 'RecordDialog');
 const RecordsView = lazyNamed(MODULE_LOADERS.records, 'RecordsView');
 const ActivityBookPanel = lazyNamed(() => import('./ActivityBookPanel'), 'ActivityBookPanel');
+const CarnetPanel = lazyNamed(() => import('./CarnetPanel'), 'CarnetPanel');
+const CarnetToday = lazyNamed(() => import('./CarnetPanel'), 'CarnetToday');
 import { bookOffered } from './activityBook';
 const LedgerView = lazyNamed(MODULE_LOADERS.ledger, 'LedgerView');
 const DocumentsView = lazyNamed(MODULE_LOADERS.documents, 'DocumentsView');
@@ -373,6 +375,7 @@ export default function OneApp() {
           <header className="v31-greet"><h1>{L('Bonjour')}{first ? ` ${first}` : ''},</h1><div className="v31-greet-sub">{L('Que souhaites-tu faire ?')} <ActivityStatusBadge records={records} intent={business.initialIntent} stage={business.lifeStage} /> <GuidedTour /></div></header>
           {formed ? <>
             <LifeStageNotice stage={business.lifeStage} onDocuments={() => go('documents')} />
+            {business.lifeStage !== 'CLOSED' && moduleAllowed(plan ?? null, 'manage') && <Suspense fallback={null}><CarnetToday key={'ct'+activeId} businessId={business.id} onOpen={() => go('manage')} /></Suspense>}
             {business.lifeStage === 'CLOSED' ? <div className="c5-guidance-row"><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div> : <div className="c5-guidance-row"><AutopilotPanel businessId={business.id} country={business.country} records={records} documents={current.documents} onOpen={openTask} onSettings={() => go('settings')} /><TrustPassport records={records} documents={current.documents} shareFor={business.role === 'OWNER' ? business.id : undefined} /></div>}
             {plan === null && business.lifeStage !== 'CLOSED' && <SubscriptionOffer onOpen={() => go('settings')} />}
             {plan === undefined && planFailed && <p className="one-r-error" role="alert">{L('Ton abonnement n’a pas pu être vérifié. Tes droits ne sont pas perdus.')} <button type="button" className="c5-btn secondary small" onClick={() => setPlanTry(n => n + 1)}>{L('Réessayer')}</button></p>}
@@ -423,6 +426,8 @@ export default function OneApp() {
         {!formed && <section className="c5-panel c5-lock" aria-label={L("Entreprise à créer")}><LockKeyhole size={24} /><h2 className="c5-panel-title">{L(titles[space])}</h2><p className="c5-note">{L("Termine d’abord la création de ton entreprise : ce module s’ouvre dès l’immatriculation réalisée, puis avec un abonnement.")}</p><button className="c5-btn" onClick={() => go('create')}>{L("Continuer ma création")} →</button></section>}
         {formed && plan !== undefined && !moduleAllowed(plan, space) && <section className="c5-panel c5-lock" aria-label={L("Abonnement requis")}><LockKeyhole size={24} /><h2 className="c5-panel-title">{L(titles[space])}</h2><p className="c5-note">{paused ? L("Ton abonnement est en pause. Reprends-le dans « Mon abonnement » pour utiliser ce module.") : space === 'manage' ? L("Abonne-toi pour utiliser Gérer : TPE 5 000 FCFA / mois (Gérer) ou PME 15 000 FCFA / mois (Gérer, Sécuriser, Développer).") : plan === 'TPE' ? L("Ton abonnement TPE inclut uniquement Gérer. Passe à l’abonnement PME (15 000 FCFA / mois) pour ce module.") : L("Ce module est inclus dans l’abonnement PME à 15 000 FCFA / mois.")}</p><button className="c5-btn" onClick={() => go('settings')}>{L(paused ? "Reprendre mon abonnement" : "Voir les abonnements")} →</button></section>}
         {formed && plan === undefined && planFailed && <p className="one-r-error" role="alert">{L('Ton abonnement n’a pas pu être vérifié. Tes droits ne sont pas perdus.')} <button type="button" className="c5-btn secondary small" onClick={() => setPlanTry(n => n + 1)}>{L('Réessayer')}</button></p>}
+        {/* Carnet de la journée (cahier du 17 déc. 2026) : premier outil de Gérer, réservé aux abonnés. */}
+        {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && <Suspense fallback={null}><CarnetPanel key={'cn'+activeId} businessId={business.id} businessName={business.name} /></Suspense>}
         {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && <BusinessAnalysisCard workspace={current} />}
         {space === 'manage' && formed && <details className="c5-advanced" id="c5-more"><summary>{L('Autres services')}</summary>
         {/* États financiers : à l'acte, sans abonnement, pour une entreprise immatriculée. */}
