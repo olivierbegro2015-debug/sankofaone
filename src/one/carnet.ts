@@ -24,6 +24,8 @@ export type CarnetOp = {
   allocations: Allocation[]; label: string; reason: string; cancelsId: string | null;
   /** CLOSE only: theoretical cash frozen at closing time. */
   expected: number | null; author: string;
+  /** Photos joined to the operation (evidence only, never part of the figures). */
+  photos?: { id: string; opId: string; docType: string }[];
 };
 export type OpInput = {
   clientRef: string; kind: OpKind; opDate: string; amount: number; received?: Received; account?: Account | null; toAccount?: Account | null;

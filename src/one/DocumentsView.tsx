@@ -23,6 +23,11 @@ import { ShareDialog, SharesList } from './VaultShares';
 import { Pager, usePaged } from './Pager';
 import { Link2, History } from 'lucide-react';
 import { readFileBase64 } from './fileBase64';
+import { useServerFn } from '@tanstack/react-start';
+import { ScanLine } from 'lucide-react';
+import { recognizeDocument } from './documentRecognition.functions';
+import { DOC_KIND_LABEL, VAULT_CATEGORY, suggestedName } from './documentKind';
+import './documentPhotoTerms';
 
 const CATEGORIES = ['Identité', 'Entreprise', 'Comptabilité', 'Juridique', 'Financier', 'Fiscal', 'Financement', 'Autre'];
 const LIMIT = 5 * 1024 * 1024;
@@ -41,6 +46,10 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
   const [category, setCategory] = useState('Tous');
   const [uploadCategory, setUploadCategory] = useState('Entreprise');
   const [uploading, setUploading] = useState(false);
+  const recognize = useServerFn(recognizeDocument);
+  const smartInput = useRef<HTMLInputElement>(null);
+  // Document read automatically: name and category are proposed, the person checks them before anything is stored.
+  const [proposal, setProposal] = useState<{ mimeType: string; b64: string; name: string; category: string; found: string } | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [qr, setQr] = useState<{ id: string; url: string; img: string; mode: 'track' | 'verify' } | null>(null);
   async function showQr(document: DocumentItem, mode: 'track' | 'verify' = 'track') {
@@ -82,6 +91,37 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
       onRefresh();
     } catch (failure) { setError(userErrorText(failure, L("Le document n’a pas pu être enregistré."))); }
     finally { setUploading(false); if (input.current) input.current.value = ''; }
+  }
+
+  async function recognizeFile(file?: File) {
+    if (!file || uploading) return;
+    setError(''); setSuccess(''); setProposal(null);
+    const extension = file.name.split('.').pop()?.toLowerCase() || '';
+    const mimeType = file.type || MIMES[extension] || '';
+    if (mimeType !== 'application/pdf' && mimeType !== 'image/png' && mimeType !== 'image/jpeg') { setError(L('Choisis une photo ou un PDF.')); return; }
+    if (!file.size || file.size > LIMIT) { setError(L('Le fichier doit contenir des données et ne pas dépasser 5 Mo.')); return; }
+    setUploading(true);
+    try {
+      const b64 = await fileBase64(file);
+      const base = { mimeType, b64, name: file.name.slice(0, 170), category: uploadCategory, found: '' };
+      const r = await recognize({ data: { mimeType, contentBase64: b64, businessId: business.id, purpose: 'vault' } });
+      if (!r.ok) { setProposal(base); setError(L(r.message)); }
+      else if (!r.result.readable || r.result.kind === 'OTHER') { setProposal(base); setError(L('Le document n’a pas pu être reconnu. Tu peux le classer toi-même.')); }
+      else setProposal({ ...base, name: suggestedName(r.result, file.name), category: VAULT_CATEGORY[r.result.kind], found: DOC_KIND_LABEL[r.result.kind] });
+    } catch (failure) { setError(userErrorText(failure, L('Le document n’a pas pu être reconnu. Tu peux le classer toi-même.'))); }
+    finally { setUploading(false); if (smartInput.current) smartInput.current.value = ''; }
+  }
+  async function storeProposal() {
+    if (!proposal || uploading) return;
+    const name = proposal.name.replace(/[\r\n\x00-\x1f]/g, ' ').trim();
+    if (!name) { setError(L('Écris le nom du document.')); return; }
+    setUploading(true); setError('');
+    try {
+      await request(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name, category: proposal.category, mimeType: proposal.mimeType, contentBase64: proposal.b64 }) });
+      setSuccess(`${name} a été ajouté au coffre. L’ajout d’une pièce ne constitue pas une validation officielle.`);
+      setProposal(null); onRefresh();
+    } catch (failure) { setError(userErrorText(failure, L("Le document n’a pas pu être enregistré."))); }
+    finally { setUploading(false); }
   }
 
   async function download(document: DocumentItem) {
@@ -134,9 +174,17 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
         <div className="dv-add">
           <label className="dv-add-cat"><span>{L('Classer dans')}</span><select id="document-category" value={uploadCategory} onChange={event => setUploadCategory(event.target.value)} disabled={uploading}>{CATEGORIES.map(value => <option key={value} value={value}>{L(value)}</option>)}</select></label>
           <button type="button" className="c5-btn" onClick={pick} disabled={uploading}>{uploading ? <LoaderCircle size={16} className="one-r-spin" /> : <UploadCloud size={16} />}{uploading ? L('Envoi…') : L('Ajouter un document')}</button>
+          <button type="button" className="c5-btn secondary" onClick={() => smartInput.current?.click()} disabled={uploading}><ScanLine size={16} />{L('Reconnaître et classer')}</button>
         </div>
+        <input ref={smartInput} type="file" accept=".pdf,.png,.jpg,.jpeg" className="aux-visually-hidden" onChange={event => void recognizeFile(event.target.files?.[0])} aria-label={L('Importer un document à reconnaître')} disabled={uploading} />
         <input ref={input} type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" className="aux-visually-hidden" onChange={event => void upload(event.target.files?.[0])} aria-label={L('Importer un document')} disabled={uploading} />
       </div>
+      {proposal && <div className="dv-proposal" role="group" aria-label={L('Document à classer')}>
+        <p>{proposal.found ? <>{L('Document reconnu')} : <b>{L(proposal.found)}</b>. {L('Vérifie le nom et le classement avant d’enregistrer.')}</> : L('Écris le nom et choisis le classement.')}</p>
+        <label>{L('Nom du document')}<input value={proposal.name} maxLength={170} onChange={e => setProposal({ ...proposal, name: e.target.value })} /></label>
+        <label>{L('Classer dans')}<select value={proposal.category} onChange={e => setProposal({ ...proposal, category: e.target.value })}>{CATEGORIES.map(value => <option key={value} value={value}>{L(value)}</option>)}</select></label>
+        <div className="dv-proposal-actions"><button type="button" className="c5-btn" disabled={uploading} onClick={() => void storeProposal()}>{uploading ? L('Envoi…') : L('Enregistrer dans le coffre')}</button><button type="button" className="c5-btn secondary" disabled={uploading} onClick={() => setProposal(null)}>{L('Annuler')}</button></div>
+      </div>}
       <label className="dv-search"><Search size={17} aria-hidden /><input type="search" placeholder={L('Rechercher par nom, catégorie, mois…')} value={search} onChange={event => setSearch(event.target.value)} aria-label={L('Rechercher un document')} /></label>
       {documents.length > 0 && <div className="dv-chips" role="group" aria-label={L('Filtrer par catégorie')}>{categories.map(c => <button key={c} type="button" aria-pressed={category === c} className={category === c ? 'on' : ''} onClick={() => { setCategory(c); setSignedOnly(false); }}>{c === 'Tous' ? L('Tous les fichiers') : L(c)} <b>{counts[c] ?? 0}</b></button>)}</div>}
 

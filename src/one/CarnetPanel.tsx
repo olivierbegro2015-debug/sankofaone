@@ -1,15 +1,17 @@
 // Gérer · Carnet de la journée (cahier du 17 déc. 2026, GER) : vendu, reçu, reste à recevoir, caisse, clôture.
 // Every figure comes from the server; this screen only collects one operation at a time and shows the last durable state.
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeftRight, BookOpenCheck, CheckCircle2, HandCoins, Lock, MessageCircle, PiggyBank, Receipt, ShoppingBag, Undo2, Wallet } from 'lucide-react';
+import { ArrowLeftRight, BookOpenCheck, Camera, CheckCircle2, Image as ImageIcon, HandCoins, Lock, MessageCircle, PiggyBank, Receipt, ShoppingBag, Undo2, Wallet } from 'lucide-react';
 import { request, ApiRequestError } from './api';
 import { reportLoadError } from './loadError';
 import { L, appLocale, wholeNumber } from './appI18n';
 import { ACCOUNTS, ACCOUNT_LABEL, KIND_LABEL, inputError, receivedTotal, reminderMessage, type Account, type CarnetOp, type CarnetState, type OpInput, type OpKind } from './carnet';
+import { PhotoField, PhotoViewer, sendPhoto, type PickedPhoto } from './CarnetPhotoField';
+import { PHOTO_TYPE_LABEL, prefillFromReading, type PhotoReading, type PhotoType } from './carnetPhoto';
 import './carnet.css';
 import './carnetTerms';
 
-type View = { currency: string; today: string; state: CarnetState; day: { sold: number; received: number; spent: number; credit: number; net: number; count: number }; ops: CarnetOp[]; total: number; canWrite: boolean };
+type View = { currency: string; today: string; state: CarnetState; day: { sold: number; received: number; spent: number; credit: number; net: number; count: number }; ops: CarnetOp[]; total: number; canWrite: boolean; maxPhotos?: number };
 type Mode = Exclude<OpKind, 'CANCEL'>;
 type Form = { amount: string; cash: string; mobile: string; bank: string; account: Account; toAccount: Account; customer: string; label: string; reason: string; opDate: string };
 const digits = (v: string) => v.replace(/\D/g, '').slice(0, 13);
@@ -30,6 +32,11 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
   const [notice, setNotice] = useState('');
   const [cancelling, setCancelling] = useState<{ id: string; reason: string; ref: string } | null>(null);
   const [reminder, setReminder] = useState<{ key: string; text: string } | null>(null);
+  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  // A photo whose operation is saved but whose own sending failed: kept so the owner can retry without typing again.
+  const [pending, setPending] = useState<{ opId: string; photo: PickedPhoto } | null>(null);
+  const [attaching, setAttaching] = useState<{ opId: string; photo: PickedPhoto | null } | null>(null);
+  const [viewing, setViewing] = useState<{ id: string; docType: string } | null>(null);
   const uid = useId();
   const base = `/v2/businesses/${businessId}/carnet`;
   useEffect(() => {
@@ -44,7 +51,7 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
   const plain = (n: number) => `${wholeNumber(n)} ${unit}`;
   const s = view.state;
   const dayClosed = s.closedThrough !== null && s.closedThrough >= view.today;
-  const open = (m: Mode, preset: Partial<Form> = {}) => { setMode(m); setForm({ ...blank(view.today), ...preset }); setRef(newRef()); setError(null); setNotice(''); setMore(false); setReminder(null); };
+  const open = (m: Mode, preset: Partial<Form> = {}) => { setMode(m); setForm({ ...blank(view.today), ...preset }); setRef(newRef()); setError(null); setNotice(''); setMore(false); setReminder(null); setPhoto(null); setAttaching(null); };
   const set = (patch: Partial<Form>) => setForm(f => ({ ...f, ...patch }));
   const sold = Number(form.amount || 0);
   const got = Number(form.cash || 0) + Number(form.mobile || 0) + Number(form.bank || 0);
@@ -62,12 +69,29 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
   async function send(input: OpInput, done: string) {
     setBusy(true); setError(null);
     try {
-      const v = await request<View & { replayed: boolean }>(base, { method: 'POST', body: JSON.stringify(input) });
+      const v = await request<View & { replayed: boolean; op?: CarnetOp }>(base, { method: 'POST', body: JSON.stringify(input) });
       setView(v); setMode(null); setCancelling(null); setNotice(done);
+      const picked = input.kind === 'CANCEL' ? null : photo; setPhoto(null);
+      if (picked && v.op) await attach(v.op.id, picked, done);
     } catch (e) {
       const field = e instanceof ApiRequestError && e.details && typeof e.details === 'object' ? String((e.details as { field?: unknown }).field ?? '') : '';
       setError({ field, message: e instanceof Error ? e.message : L('Envoi impossible. Ta saisie est gardée : réessaie.') });
     } finally { setBusy(false); }
+  }
+  /** The operation is already saved when the photo leaves: a failed photo never loses or repeats the operation. */
+  async function attach(opId: string, picked: PickedPhoto, done: string) {
+    setBusy(true);
+    try {
+      await sendPhoto(businessId, opId, picked);
+      setView(await request<View>(base, { fresh: true })); setPending(null); setAttaching(null); setNotice(`${done} ${L('La photo est jointe.')}`);
+    } catch (e) {
+      setPending({ opId, photo: picked }); setNotice('');
+      setError({ field: 'photo', message: `${L('L’opération est enregistrée, mais la photo n’est pas partie.')} ${e instanceof Error ? e.message : ''}`.trim() });
+    } finally { setBusy(false); }
+  }
+  function applyReading(r: PhotoReading) {
+    if (!mode) return;
+    setForm(f => ({ ...f, ...prefillFromReading(r, mode, f, view!.today, view!.state.closedThrough) }));
   }
   function submit(e: FormEvent) {
     e.preventDefault(); if (!mode || busy) return;
@@ -143,10 +167,14 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
         {form.amount !== '' && counted !== s.balances.CASH && <label>{L('Explique l’écart si tu le connais (facultatif)')}<input value={form.reason} maxLength={300} onChange={e => set({ reason: e.target.value })} /></label>}
         <p className="cn-hint">{L('Après la clôture, cette journée ne peut plus être changée. L’écart est noté, aucune dépense n’est créée à ta place.')}</p>
       </>}
+      {mode !== 'CLOSE' && <PhotoField businessId={businessId} value={photo} onChange={setPhoto} onRead={applyReading} disabled={busy} />}
       <label>{L('Date')}<input type="date" max={view.today} value={form.opDate} onChange={e => set({ opDate: e.target.value })} {...describe('opDate')} /></label>
       {error && <p className="one-r-error" role="alert" id={`${uid}-err`}>{error.message}</p>}
       <div className="cn-actions"><button className="c5-btn" disabled={busy}>{busy ? L('Enregistrement…') : mode === 'CLOSE' ? L('Clôturer') : L('Enregistrer')}</button><button type="button" className="c5-btn secondary" disabled={busy} onClick={() => { setMode(null); setError(null); }}>{L('Annuler')}</button></div>
     </form>}
+
+    {pending && !mode && <div className="c5-note" role="alert"><p>{error?.field === 'photo' ? error.message : L('L’opération est enregistrée, mais la photo n’est pas partie.')}</p>
+      <div className="cn-actions"><button type="button" className="c5-btn small" disabled={busy} onClick={() => { setError(null); void attach(pending.opId, pending.photo, L('C’est enregistré.')); }}><Camera size={14} aria-hidden /> {busy ? L('Envoi…') : L('Renvoyer la photo')}</button><button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => { setPending(null); setError(null); }}>{L('Laisser sans photo')}</button></div></div>}
 
     <h3 className="cn-sub">{L('Qui doit me payer ?')}</h3>
     {s.receivables.filter(r => r.due > 0).length === 0 ? <p className="cn-hint">{L('Personne ne te doit d’argent dans ce carnet.')}</p> : <ul className="cn-list">{s.receivables.filter(r => r.due > 0).map(r => <li key={r.key}>
@@ -168,10 +196,22 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
     {view.ops.length === 0 ? <p className="cn-hint">{L('Aucune opération pour le moment.')}</p> : <ul className="cn-list">{view.ops.slice(0, 40).map(o => {
       const off = cancelled.has(o.id);
       const locked = o.kind !== 'CLOSE' && s.closedThrough !== null && o.opDate <= s.closedThrough;
+      const photos = o.photos ?? [];
+      const canAttach = view.canWrite && o.kind !== 'CANCEL' && photos.length < (view.maxPhotos ?? 3);
       const canCancel = view.canWrite && !off && o.kind !== 'CANCEL' && !locked && (o.kind !== 'CLOSE' || s.lastClose?.id === o.id);
       return <li key={o.id} className={off ? 'cn-off' : ''}>
         <span><b>{L(KIND_LABEL[o.kind])}</b> · {opText(o)}<small>{dateText(o.opDate)}{o.label ? ` · ${o.label}` : ''}{off ? ` · ${L('annulée')}` : ''}{locked ? ` · ${L('journée clôturée')}` : ''}</small></span>
-        {canCancel && cancelling?.id !== o.id && <button type="button" className="c5-btn secondary small" onClick={() => { setCancelling({ id: o.id, reason: '', ref: newRef() }); setError(null); }}><Undo2 size={14} aria-hidden /> {L(o.kind === 'CLOSE' ? 'Rouvrir' : 'Annuler')}</button>}
+        <span className="cn-row-actions">
+          {photos.map((p, i) => <button key={p.id} type="button" className="c5-btn secondary small" aria-expanded={viewing?.id === p.id} onClick={() => setViewing(viewing?.id === p.id ? null : p)}><ImageIcon size={14} aria-hidden /> {L('Voir la photo')}{photos.length > 1 ? ` ${i + 1}` : ''}<span className="aux-visually-hidden"> · {L(PHOTO_TYPE_LABEL[p.docType as PhotoType] ?? PHOTO_TYPE_LABEL.OTHER)}</span></button>)}
+          {canAttach && attaching?.opId !== o.id && <button type="button" className="c5-btn secondary small" onClick={() => { setAttaching({ opId: o.id, photo: null }); setError(null); }}><Camera size={14} aria-hidden /> {L('Ajouter une photo')}</button>}
+          {canCancel && cancelling?.id !== o.id && <button type="button" className="c5-btn secondary small" onClick={() => { setCancelling({ id: o.id, reason: '', ref: newRef() }); setError(null); }}><Undo2 size={14} aria-hidden /> {L(o.kind === 'CLOSE' ? 'Rouvrir' : 'Annuler')}</button>}
+        </span>
+        {photos.some(p => p.id === viewing?.id) && viewing && <PhotoViewer businessId={businessId} photo={viewing} onClose={() => setViewing(null)} />}
+        {attaching?.opId === o.id && <div className="cn-attach">
+          <PhotoField businessId={businessId} value={attaching.photo} onChange={p => setAttaching({ opId: o.id, photo: p })} disabled={busy} />
+          {error?.field === 'photo' && !mode && !pending && <p className="one-r-error" role="alert">{error.message}</p>}
+          <div className="cn-actions"><button type="button" className="c5-btn small" disabled={busy || !attaching.photo} onClick={() => { if (attaching.photo) void attach(o.id, attaching.photo, L('C’est enregistré.')); }}>{busy ? L('Envoi…') : L('Joindre cette photo')}</button><button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => { setAttaching(null); setError(null); }}>{L('Annuler')}</button></div>
+        </div>}
         {cancelling?.id === o.id && <form className="cn-reminder" onSubmit={e => { e.preventDefault(); if (cancelling.reason.trim().length < 3) { setError({ field: 'reason', message: L('Explique en quelques mots pourquoi tu annules.') }); return; } void send({ clientRef: cancelling.ref, kind: 'CANCEL', opDate: view.today, amount: 0, cancelsId: o.id, reason: cancelling.reason.trim() }, L('C’est annulé. La ligne d’origine reste visible.')); }}>
           <label>{L('Pourquoi ? (la ligne d’origine reste visible)')}<input value={cancelling.reason} maxLength={300} onChange={e => setCancelling({ ...cancelling, reason: e.target.value })} {...describe('reason')} /></label>
           {error && !mode && <p className="one-r-error" role="alert" id={`${uid}-err`}>{error.message}</p>}

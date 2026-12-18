@@ -5,20 +5,31 @@ import type { Business } from '@/one/types';
 type Row = Record<string, unknown>;
 /** Minimal in-memory stand-in for the service client: only the calls the carnet route makes, with the table's unique rules. */
 function fakeDb(opts: { staff?: boolean; raceOnce?: boolean } = {}) {
-  const rows: Row[] = []; let raced = !opts.raceOnce;
+  const rows: Row[] = []; const photos: Row[] = []; const files = new Map<string, Uint8Array>(); let raced = !opts.raceOnce;
   const db = {
-    rows,
+    rows, photos, files,
+    storage: { from: () => ({
+      upload: async (path: string, bytes: Uint8Array) => { files.set(path, bytes); return { error: null }; },
+      download: async (path: string) => { const b = files.get(path); return b ? { data: { arrayBuffer: async () => b.slice().buffer }, error: null } : { data: null, error: { message: 'missing' } }; },
+      remove: async (paths: string[]) => { paths.forEach(x => files.delete(x)); return { error: null }; },
+    }) },
     rpc: async () => ({ data: opts.staff ?? true, error: null }),
     from: (table: string) => {
       const f: Row = {}; let inserted: Row | null = null; let desc = false;
+      const src = table === 'carnet_photos' ? photos : table === 'carnet_ops' ? rows : [];
+      const hits = () => src.filter(r => Object.entries(f).every(([k, v]) => r[k] === v));
       const chain = {
-        select: () => chain, limit: () => chain, order: (_k: string, o?: { ascending?: boolean }) => { desc = o?.ascending === false; return chain; },
+        select: () => chain, gte: () => chain, limit: () => (table === 'carnet_photos' ? Object.assign(Promise.resolve({ data: hits(), error: null }), chain) : chain), order: (_k: string, o?: { ascending?: boolean }) => { desc = o?.ascending === false; return chain; },
         eq: (k: string, v: unknown) => { f[k] = v; return chain; },
-        range: async (a: number, b: number) => ({ data: table === 'carnet_ops' ? rows.filter(r => Object.entries(f).every(([k, v]) => r[k] === v)).slice(a, b + 1) : [], error: null }),
-        maybeSingle: async () => { const hit = rows.filter(r => Object.entries(f).every(([k, v]) => r[k] === v)); return { data: (desc ? [...hit].sort((x, y) => Number(y['seq']) - Number(x['seq'])) : hit)[0] ?? null, error: null }; },
+        range: async (a: number, b: number) => ({ data: hits().slice(a, b + 1), error: null }),
+        maybeSingle: async () => { const hit = hits(); return { data: (desc ? [...hit].sort((x, y) => Number(y['seq']) - Number(x['seq'])) : hit)[0] ?? null, error: null }; },
         insert: (row: Row) => { inserted = row; return chain; },
         single: async () => {
           const row = inserted as Row;
+          if (table === 'carnet_photos') {
+            if (photos.some(r => r['client_ref'] === row['client_ref'] || (r['op_id'] === row['op_id'] && r['checksum'] === row['checksum']))) return { data: null, error: { code: '23505' } };
+            const saved = { ...row, recorded_at: '2026-12-18T10:00:00Z' }; photos.push(saved); return { data: saved, error: null };
+          }
           // Simulates another device taking the same rank between the read and the write.
           if (!raced) { raced = true; rows.push({ ...row, id: 'other', client_ref: 'other-device', kind: 'OWNER_IN', amount: 1000, account: 'CASH', to_account: null, received: {}, allocations: [], cancels_id: null, expected: null, recorded_at: '' }); }
           if (rows.some(r => r['business_id'] === row['business_id'] && (r['seq'] === row['seq'] || r['client_ref'] === row['client_ref']))) return { data: null, error: { code: '23505' } };
@@ -69,5 +80,35 @@ describe('carnet — route serveur', () => {
     await expect(post(db, sale, business('ASSISTANT'))).rejects.toMatchObject({ status: 403 });
     const view = await carnetRoutes(ctxFor(db), business('ASSISTANT'), 'GET', ['businesses', 'b1', 'carnet'], undefined) as { canWrite: boolean; total: number };
     expect(view).toMatchObject({ canWrite: false, total: 0 });
+  });
+  it('photo jointe : enregistrée une fois, relue à l’identique, visible sur l’opération ; trois photos au plus', async () => {
+    const db = fakeDb();
+    const { op } = await post(db, sale);
+    const jpeg = (n: number) => btoa(String.fromCharCode(255, 216, 255, 224, n, 1));
+    const photo = (ref: string, n = 1, extra: Row = {}) => carnetRoutes(ctxFor(db), business(), 'POST', ['businesses', 'b1', 'carnet', 'photos'], { clientRef: ref, opId: op.id, docType: 'RECEIPT', mimeType: 'image/jpeg', contentBase64: jpeg(n), ...extra }) as Promise<{ photo: { id: string; docType: string }; replayed: boolean }>;
+    const first = await photo('P1-000001');
+    expect(first).toMatchObject({ replayed: false, photo: { docType: 'RECEIPT' } });
+    // Double envoi, puis même image sous une autre référence : toujours une seule photo.
+    expect((await photo('P1-000001')).replayed).toBe(true);
+    expect((await photo('P1-000002')).photo.id).toBe(first.photo.id);
+    expect(db.photos).toHaveLength(1);
+    await expect(photo('P1-000001', 9)).rejects.toMatchObject({ status: 409 });
+    const back = await carnetRoutes(ctxFor(db), business('ASSISTANT'), 'GET', ['businesses', 'b1', 'carnet', 'photos', first.photo.id], undefined) as { mimeType: string; contentBase64: string };
+    expect(back).toMatchObject({ mimeType: 'image/jpeg', contentBase64: jpeg(1) });
+    const view = await carnetRoutes(ctxFor(db), business(), 'GET', ['businesses', 'b1', 'carnet'], undefined) as { ops: { photos: { id: string }[] }[] };
+    expect(view.ops[0]?.photos.map(p => p.id)).toEqual([first.photo.id]);
+    await photo('P2-000001', 2); await photo('P3-000001', 3);
+    await expect(photo('P4-000001', 4)).rejects.toMatchObject({ status: 422, code: 'TOO_MANY' });
+  });
+  it('photo jointe : refus d’un faux fichier, d’une opération inconnue et d’un membre qui n’est pas le dirigeant', async () => {
+    const db = fakeDb();
+    const { op } = await post(db, sale);
+    const send = (body: Row, b = business()) => carnetRoutes(ctxFor(db), b, 'POST', ['businesses', 'b1', 'carnet', 'photos'], { clientRef: 'P9-000001', opId: op.id, docType: 'ID_CARD', mimeType: 'image/jpeg', contentBase64: btoa(String.fromCharCode(255, 216, 255, 1)), ...body });
+    await expect(send({ contentBase64: btoa('%PDF-1.7') })).rejects.toMatchObject({ status: 422, code: 'INVALID_FILE' });
+    await expect(send({ opId: 'unknown' })).rejects.toMatchObject({ status: 422, details: { field: 'opId' } });
+    await expect(send({ docType: 'SELFIE' })).rejects.toMatchObject({ status: 422, details: { field: 'docType' } });
+    await expect(send({}, business('ASSISTANT'))).rejects.toMatchObject({ status: 403 });
+    await expect(carnetRoutes(ctxFor(db), business(), 'GET', ['businesses', 'b1', 'carnet', 'photos', 'nope'], undefined)).rejects.toMatchObject({ status: 404 });
+    expect(db.photos).toHaveLength(0); expect(db.files.size).toBe(0);
   });
 });

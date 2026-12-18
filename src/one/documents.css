@@ -130,3 +130,9 @@
 .dv-trace-check { display: grid; gap: 6px; justify-items: start; }
 .dv-trace-ok { color: var(--c5-a2); font-weight: 600; }
 @media (max-width: 520px) { .dv-trace-facts { grid-template-columns: 1fr; } }
+/* Document lu automatiquement : nom et classement proposés, à confirmer */
+.dv-proposal { display: grid; gap: 10px; padding: 14px; border: 2px solid var(--c5-accent); border-radius: 14px; background: var(--c5-paper); margin-bottom: 12px; }
+.dv-proposal p { margin: 0; font-size: 13.5px; color: var(--c5-ink); }
+.dv-proposal label { display: grid; gap: 5px; font-size: 13px; font-weight: 700; color: var(--c5-ink); }
+.c5 .dv-proposal input, .c5 .dv-proposal select { min-height: 44px; padding: 8px 12px; border: 1px solid var(--c5-line); border-radius: 10px; background: var(--c5-paper); color: var(--c5-ink); font: inherit; font-size: 16px; width: 100%; min-width: 0; box-sizing: border-box; }
+.dv-proposal-actions { display: flex; flex-wrap: wrap; gap: 8px; }

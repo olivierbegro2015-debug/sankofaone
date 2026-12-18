@@ -1,3 +1,4 @@
+import { useServerFn } from '@tanstack/react-start';
 import { AssociatesEditor } from './AssociatesEditor';
 import { MULTI_ASSOCIATE_FORMS } from '../associates';
 // P06–P09 « Dossier express » : projet, informations, documents, validation.
@@ -22,6 +23,8 @@ import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, payableTariff, type
 import { countryPack } from '../countries';
 import { getRates } from '../exchange.functions';
 import { IdentityScan } from '../IdentityScan';
+import { recognizeDocument } from '../documentRecognition.functions';
+import { DOC_KIND_LABEL, pieceAdvice, type DocKind, type PieceAdvice, type Recognition } from '../documentKind';
 import { NationalRequirements } from '../NationalRequirements';
 import { DOMICILIATION_DURATIONS, EDFE_URL, formalizationFee, sankofaVat } from '../simulator';
 import { useVatRate } from '../useVatRate';
@@ -41,6 +44,7 @@ import { trackUx } from '../funnelTrack';
 import { EXPRESS_STEP_EVENTS, frictionHigh } from '../recovery';
 import { COMPANY } from '../legal';
 import '../recoveryTerms';
+import '../documentPhotoTerms';
 
 const STEPS = ['Mon projet', 'Moi', 'Mes papiers', 'Je vérifie'];
 const HEAD: [string, string][] = [
@@ -68,6 +72,8 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const recognize = useServerFn(recognizeDocument);
+  const [doubt, setDoubt] = useState<{ file: File; b64: string; kind: DocKind; advice: PieceAdvice } | null>(null);
   const [notice, setNotice] = useState('');
   const [rates, setRates] = useState<Rates | null>(null);
   const vatBp = useVatRate(business.country);
@@ -127,11 +133,20 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
     await patch({ data: { manager: info.manager.trim(), contact: info.contact.trim(), ...(ent ? { maritalStatus: info.maritalStatus } : {}) }, expectedRevision: record!.revision });
     await onRefresh(); go(2); prepareDocuments();
   }); };
-  const upload = (file?: File) => { if (!file || !record) return; if (!MIMES.includes(file.type)) { setError(L('Choisis une photo ou un PDF.')); return; } if (file.size > 5 * 1024 * 1024) { setError(L('Fichier trop lourd (5 Mo maximum).')); return; } void run(async () => {
-    const personal = pieces.find(p => p.key === target)?.personal;
-    const doc = await request<DocumentItem>(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name: file.name.slice(0, 170), category: personal ? 'Identité' : 'Juridique', mimeType: file.type, contentBase64: await toB64(file) }) });
-    await patch({ data: { [target]: doc.id } });
-    await onRefresh(); setNotice(L('Papier ajouté.')); prepareDocuments();
+  const storePiece = async (file: File, b64: string, key: string) => {
+    const personal = pieces.find(p => p.key === key)?.personal;
+    const doc = await request<DocumentItem>(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name: file.name.slice(0, 170), category: personal ? 'Identité' : 'Juridique', mimeType: file.type, contentBase64: b64 }) });
+    await patch({ data: { [key]: doc.id } });
+    setDoubt(null); await onRefresh(); setNotice(L('Papier ajouté.')); prepareDocuments();
+  };
+  const upload = (file?: File) => { if (!file || !record) return; if (!MIMES.includes(file.type)) { setError(L('Choisis une photo ou un PDF.')); return; } if (file.size > 5 * 1024 * 1024) { setError(L('Fichier trop lourd (5 Mo maximum).')); return; } setDoubt(null); void run(async () => {
+    const b64 = await toB64(file);
+    // Automatic reading of the kind of document: a help only. When it is unavailable, the paper is filed as chosen.
+    let seen: Recognition | null = null;
+    try { const r = await recognize({ data: { mimeType: file.type as 'image/jpeg' | 'image/png' | 'application/pdf', contentBase64: b64, businessId: business.id, purpose: 'dossier' } }); if (r.ok) seen = r.result; } catch { seen = null; }
+    const advice = pieceAdvice(seen, target, pieces.filter(p => p.uploadable).map(p => p.key));
+    if (advice && seen) { setDoubt({ file, b64, kind: seen.kind, advice }); return; }
+    await storePiece(file, b64, target);
   }); };
   const saveDocuments = (e: FormEvent) => { e.preventDefault(); void run(async () => {
     if (Object.keys(options).length) { await patch({ data: options }); setOptions({}); await onRefresh(); }
@@ -197,6 +212,14 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           <label className="c5-field">{L('Quel papier ?')}<select value={target} onChange={e => setTarget(e.target.value)} disabled={busy}>{pieces.filter(p => p.uploadable).map(p => <option key={p.key} value={p.key}>{L(p.label)}</option>)}</select></label>
           <label className="c5-btn secondary c5-file">{busy ? <LoaderCircle size={16} className="one-r-spin" /> : <Plus size={16} />}{L('Prendre une photo ou ajouter un fichier')}<input type="file" accept="image/jpeg,image/png,application/pdf" capture="environment" disabled={busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
         </div>
+        {doubt && <div className="c5-note" role="alert">
+          <p>{L('Ce document ressemble à :')} <b>{L(DOC_KIND_LABEL[doubt.kind])}</b>. {L('Tu as choisi :')} <b>{L(pieces.find(p => p.key === target)?.label ?? '')}</b>.{doubt.advice.type === 'NOT_IDENTITY' && <> {L('Pour créer ton entreprise, il faut ta carte d’identité ou ton passeport.')}</>}</p>
+          <div className="c5-actions">
+            {doubt.advice.type === 'MOVE' && <button type="button" className="c5-btn small" disabled={busy} onClick={() => { const d = doubt, key = doubt.advice.type === 'MOVE' ? doubt.advice.key : target; void run(() => storePiece(d.file, d.b64, key)); }}>{L('Le ranger comme')} « {L(pieces.find(p => doubt.advice.type === 'MOVE' && p.key === doubt.advice.key)?.label ?? '')} »</button>}
+            <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => { const d = doubt; void run(() => storePiece(d.file, d.b64, target)); }}>{L('Envoyer quand même')}</button>
+            <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => setDoubt(null)}>{L('Choisir un autre fichier')}</button>
+          </div>
+        </div>}
         {ci && <SeatLease business={business} record={record} documents={documents} onRefresh={onRefresh} />}
         {vault.length > 0 && <details className="c5-more"><summary>{L('Prendre un papier déjà dans mon coffre')}</summary><div className="c5-form">{pieces.filter(p => p.uploadable).map(p => <label key={p.key} className="c5-field">{L(p.label)}<select value={opt(p.key)} onChange={e => setOptions(o => ({ ...o, [p.key]: e.target.value }))} disabled={busy}><option value="">{L('Aucun document choisi')}</option>{vault.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>)}</div></details>}
         {ci && <details className="c5-more"><summary>{L('Plus d’options (facultatif)')}</summary><div className="c5-form">

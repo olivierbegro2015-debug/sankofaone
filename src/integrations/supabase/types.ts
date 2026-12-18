@@ -1667,6 +1667,67 @@ export type Database = {
           },
         ]
       }
+      carnet_photos: {
+        Row: {
+          author_id: string
+          author_name: string
+          business_id: string
+          checksum: string
+          client_ref: string
+          doc_type: string
+          id: string
+          mime_type: string
+          op_id: string
+          recorded_at: string
+          size: number
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          author_name: string
+          business_id: string
+          checksum: string
+          client_ref: string
+          doc_type: string
+          id?: string
+          mime_type: string
+          op_id: string
+          recorded_at?: string
+          size: number
+          storage_path: string
+        }
+        Update: {
+          author_id?: string
+          author_name?: string
+          business_id?: string
+          checksum?: string
+          client_ref?: string
+          doc_type?: string
+          id?: string
+          mime_type?: string
+          op_id?: string
+          recorded_at?: string
+          size?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carnet_photos_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carnet_photos_op_id_fkey"
+            columns: ["op_id"]
+            isOneToOne: false
+            referencedRelation: "carnet_ops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_followups: {
         Row: {
           active: boolean
