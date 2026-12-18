@@ -8,6 +8,7 @@ export const AI_DAILY_LIMITS = {
   identity_ocr: 15,     // ID card / passport readings per account
   utility_bill: 15,     // CIE / SODECI bill readings per account
   receipt_ocr: 40,      // receipt readings per account
+  doc_kind: 20,         // automatic « which paper is this? » check on dossier uploads, per account; outside the offer's readings so it never uses them up
   contract_review: 10,  // contract analyses per account
   doc_precheck: 40,     // back-office Word draft pre-checks per staff account
   translate: 400,       // country-text translations, whole platform (cache misses only)

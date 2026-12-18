@@ -15,8 +15,9 @@ export const recognizeDocument = createServerFn({ method: 'POST' })
   .validator((d: unknown) => schema.parse(d))
   .handler(async ({ data, context }) => {
     const { guardAi } = await import('./aiBudget.server');
-    // A paper of the creation dossier is counted on the dossier's own readings; the vault uses the receipt readings.
-    const refused = await guardAi(context, data.purpose === 'dossier' ? 'utility_bill' : 'receipt_ocr', { businessId: data.businessId });
+    // The dossier check runs on every upload without being asked for: it has its own daily cap and never draws on the readings
+    // of the offer (ID card, CIE/SODECI bill). In the vault the person asks for the reading: it counts as one of theirs.
+    const refused = await guardAi(context, data.purpose === 'dossier' ? 'doc_kind' : 'receipt_ocr', { businessId: data.businessId });
     if (refused) return { ok: false as const, message: refused };
     const { GatewayError } = await import('@lovable.dev/ai-gateway');
     try {

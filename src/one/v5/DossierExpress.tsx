@@ -73,7 +73,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const recognize = useServerFn(recognizeDocument);
-  const [doubt, setDoubt] = useState<{ file: File; b64: string; kind: DocKind; advice: PieceAdvice } | null>(null);
+  const [doubt, setDoubt] = useState<{ file: File; b64: string; kind: DocKind; advice: PieceAdvice; target: string } | null>(null);
   const [notice, setNotice] = useState('');
   const [rates, setRates] = useState<Rates | null>(null);
   const vatBp = useVatRate(business.country);
@@ -145,7 +145,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
     let seen: Recognition | null = null;
     try { const r = await recognize({ data: { mimeType: file.type as 'image/jpeg' | 'image/png' | 'application/pdf', contentBase64: b64, businessId: business.id, purpose: 'dossier' } }); if (r.ok) seen = r.result; } catch { seen = null; }
     const advice = pieceAdvice(seen, target, pieces.filter(p => p.uploadable).map(p => p.key));
-    if (advice && seen) { setDoubt({ file, b64, kind: seen.kind, advice }); return; }
+    if (advice && seen) { setDoubt({ file, b64, kind: seen.kind, advice, target }); return; }
     await storePiece(file, b64, target);
   }); };
   const saveDocuments = (e: FormEvent) => { e.preventDefault(); void run(async () => {
@@ -213,10 +213,10 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           <label className="c5-btn secondary c5-file">{busy ? <LoaderCircle size={16} className="one-r-spin" /> : <Plus size={16} />}{L('Prendre une photo ou ajouter un fichier')}<input type="file" accept="image/jpeg,image/png,application/pdf" capture="environment" disabled={busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
         </div>
         {doubt && <div className="c5-note" role="alert">
-          <p>{L('Ce document ressemble à :')} <b>{L(DOC_KIND_LABEL[doubt.kind])}</b>. {L('Tu as choisi :')} <b>{L(pieces.find(p => p.key === target)?.label ?? '')}</b>.{doubt.advice.type === 'NOT_IDENTITY' && <> {L('Pour créer ton entreprise, il faut ta carte d’identité ou ton passeport.')}</>}</p>
+          <p>{L('Ce document ressemble à :')} <b>{L(DOC_KIND_LABEL[doubt.kind])}</b>. {L('Tu as choisi :')} <b>{L(pieces.find(p => p.key === doubt.target)?.label ?? '')}</b>.{doubt.advice.type === 'NOT_IDENTITY' && <> {L('Pour créer ton entreprise, il faut ta carte d’identité ou ton passeport.')}</>}</p>
           <div className="c5-actions">
-            {doubt.advice.type === 'MOVE' && <button type="button" className="c5-btn small" disabled={busy} onClick={() => { const d = doubt, key = doubt.advice.type === 'MOVE' ? doubt.advice.key : target; void run(() => storePiece(d.file, d.b64, key)); }}>{L('Le ranger comme')} « {L(pieces.find(p => doubt.advice.type === 'MOVE' && p.key === doubt.advice.key)?.label ?? '')} »</button>}
-            <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => { const d = doubt; void run(() => storePiece(d.file, d.b64, target)); }}>{L('Envoyer quand même')}</button>
+            {doubt.advice.type === 'MOVE' && <button type="button" className="c5-btn small" disabled={busy} onClick={() => { const d = doubt, key = doubt.advice.type === 'MOVE' ? doubt.advice.key : doubt.target; void run(() => storePiece(d.file, d.b64, key)); }}>{L('Le ranger comme')} « {L(pieces.find(p => doubt.advice.type === 'MOVE' && p.key === doubt.advice.key)?.label ?? '')} »</button>}
+            <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => { const d = doubt; void run(() => storePiece(d.file, d.b64, d.target)); }}>{L('Envoyer quand même')}</button>
             <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => setDoubt(null)}>{L('Choisir un autre fichier')}</button>
           </div>
         </div>}
