@@ -1,3 +1,4 @@
+import './lotBTerms';
 // Carnet · photo jointe à une opération : choix, lecture automatique facultative, consultation.
 // The photo is reduced in the browser before sending, so it also goes through on a weak network.
 import { useEffect, useState } from 'react';
@@ -60,7 +61,11 @@ export function PhotoField({ businessId, value, onChange, onRead, disabled = fal
     finally { setBusy(''); }
   }
   return <div className="cn-photo">
-    {!value && <label className={`c5-btn secondary cn-photo-pick${disabled || busy ? ' is-busy' : ''}`}>{busy === 'pick' ? <LoaderCircle size={18} className="one-r-spin" aria-hidden /> : <Camera size={18} aria-hidden />} {L('Joindre une photo (facultatif)')}<input type="file" accept="image/jpeg,image/png" className="aux-visually-hidden" disabled={disabled || busy !== ''} onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></label>}
+    {!value && <div className="cn-actions" role="group" aria-label={L('Joindre une photo (facultatif)')}>
+      <label className={`c5-btn secondary cn-photo-pick${disabled || busy ? ' is-busy' : ''}`}>{busy === 'pick' ? <LoaderCircle size={18} className="one-r-spin" aria-hidden /> : <Camera size={18} aria-hidden />} {L('Prendre une photo')}<input type="file" accept="image/jpeg,image/png" capture="environment" className="aux-visually-hidden" disabled={disabled || busy !== ''} onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
+      <label className={`c5-btn secondary cn-photo-pick${disabled || busy ? ' is-busy' : ''}`}>{L('Choisir un fichier')}<input type="file" accept="image/jpeg,image/png" className="aux-visually-hidden" disabled={disabled || busy !== ''} onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
+      <small>{L('Photo facultative (JPEG ou PNG). Cadre les quatre coins, sans reflet.')}</small>
+    </div>}
     {value && <div className="cn-photo-box">
       <img src={`data:${value.mime};base64,${value.b64}`} alt={L('Photo jointe')} />
       <div className="cn-photo-side">

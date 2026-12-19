@@ -123,7 +123,7 @@ async def run(browser, width):
         # 1. Dépense avec photo du reçu, lue automatiquement (vraie lecture, rien n'est stocké par elle)
         await tap(panel.get_by_role("button", name="Une dépense", exact=True))
         form = panel.locator("form.cn-form")
-        await form.get_by_label("Joindre une photo (facultatif)").set_input_files(RECU)
+        await form.get_by_label("Choisir un fichier", exact=True).set_input_files(RECU)
         await expect(form.get_by_role("img", name="Photo jointe")).to_be_visible()
         await tap(form.get_by_role("button", name="Lecture automatique", exact=True))
         await expect(form.get_by_role("status").filter(has_text="Document reconnu")).to_be_visible(timeout=90_000)
@@ -149,7 +149,7 @@ async def run(browser, width):
         # 3. Photo ajoutée après coup sur une opération existante, avec un envoi raté puis repris
         row0 = panel.get_by_role("listitem").filter(has_text="Argent de départ")
         await tap(row0.get_by_role("button", name="Ajouter une photo"))
-        await row0.get_by_label("Joindre une photo (facultatif)").set_input_files(RECU)
+        await row0.get_by_label("Choisir un fichier", exact=True).set_input_files(RECU)
         await row0.get_by_label("Type de document").select_option("BANK_SLIP")
         book.fail_next = True; n_ops = len(book.ops)
         await tap(row0.get_by_role("button", name="Joindre cette photo"))

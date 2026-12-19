@@ -67,7 +67,7 @@ export const SWITCHES = {
     default: false,
   },
   youth_card_discounts: {
-    label: 'Remises Carte Jeunes CIV : formalisation −25 % une fois, TPE/PME −20 % sur 3 mois (carte vérifiée par un opérateur)',
+    label: 'Remises Carte Jeunes CIV : −50 % sur chaque paiement des services Sankofa One (numéro + photo de la carte lue automatiquement, revérifiée par l’équipe)',
     off: 'Coupé : les cartes peuvent être demandées et vérifiées, mais aucun prix ne change.',
     default: false,
   },

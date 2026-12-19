@@ -8643,12 +8643,19 @@ export type Database = {
       youth_card_links: {
         Row: {
           attempts: number
+          auto_verified: boolean
           card_hash: string
+          card_image_mime: string | null
+          card_image_path: string | null
           card_last4: string
           country: string
           id: string
           note: string | null
+          ocr_checked_at: string | null
           provider: string
+          recheck: string | null
+          rechecked_at: string | null
+          rechecked_by_name: string | null
           requested_at: string
           revision: number
           status: string
@@ -8663,12 +8670,19 @@ export type Database = {
         ComputedFields: never
         Insert: {
           attempts?: number
+          auto_verified?: boolean
           card_hash: string
+          card_image_mime?: string | null
+          card_image_path?: string | null
           card_last4: string
           country?: string
           id?: string
           note?: string | null
+          ocr_checked_at?: string | null
           provider?: string
+          recheck?: string | null
+          rechecked_at?: string | null
+          rechecked_by_name?: string | null
           requested_at?: string
           revision?: number
           status?: string
@@ -8682,12 +8696,19 @@ export type Database = {
         }
         Update: {
           attempts?: number
+          auto_verified?: boolean
           card_hash?: string
+          card_image_mime?: string | null
+          card_image_path?: string | null
           card_last4?: string
           country?: string
           id?: string
           note?: string | null
+          ocr_checked_at?: string | null
           provider?: string
+          recheck?: string | null
+          rechecked_at?: string | null
+          rechecked_by_name?: string | null
           requested_at?: string
           revision?: number
           status?: string

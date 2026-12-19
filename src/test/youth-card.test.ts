@@ -1,20 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { canAskAgain, cardLast4, decisionError, effectiveStatus, youthDiscount } from '@/one/youthCard';
+import { canAskAgain, cardLast4, decisionError, effectiveStatus, normalizeYouthReading, youthDiscount, youthOcrOutcome } from '@/one/youthCard';
 import { professionTabs } from '@/one/partnerAccess';
 import { CI_ONLY_PROFESSIONS } from '@/one/partnerProfessions';
 
-const none = { formalisationPaid: false, subscriptionMonthsPaid: 0 };
 describe('Carte Jeunes CIV', () => {
-  it('formalisation : 25 % de 20 000 = 5 000 de remise, une seule fois', () => {
-    expect(youthDiscount(20000, 'FORMALISATION', none)).toBe(5000);
-    expect(youthDiscount(20000, 'FORMALISATION', { ...none, formalisationPaid: true })).toBe(0);
+  it('50 % sur tous les services payables, à chaque paiement (décision du 19 déc. 2026)', () => {
+    expect(youthDiscount(20000, 'FORMALISATION')).toBe(10000);
+    expect(youthDiscount(35000, 'FORMALISATION')).toBe(17500);
+    expect(youthDiscount(5000, 'TPE')).toBe(2500);
+    expect(youthDiscount(15000, 'PME')).toBe(7500);
+    expect(youthDiscount(50000, 'TPE_AN')).toBe(25000);
+    expect(youthDiscount(150000, 'PME_AN')).toBe(75000);
+    expect(youthDiscount(20000, 'MODIFICATION')).toBe(10000);
   });
-  it('TPE : 20 % de 5 000 = 1 000 de remise ; PME : 3 000', () => {
-    expect(youthDiscount(5000, 'TPE', none)).toBe(1000);
-    expect(youthDiscount(15000, 'PME', none)).toBe(3000);
+  it('un produit inconnu ou un montant nul ne donne aucune remise', () => { expect(youthDiscount(20000, 'AUTRE')).toBe(0); expect(youthDiscount(0, 'TPE')).toBe(0); });
+  it('le calcul serveur applique 50 % sans limite de fois ni de mois', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const files = readdirSync('drizzle/migrations').filter(f => f.endsWith('.sql')).sort();
+    const last = files.filter(f => /FUNCTION public\.prepare_sankofa_payment/.test(readFileSync(`drizzle/migrations/${f}`, 'utf8'))).pop()!;
+    const sql = readFileSync(`drizzle/migrations/${last}`, 'utf8');
+    expect(sql).toContain('IF youth_ok THEN youth_pct := 50; END IF;');
+    expect(sql).not.toMatch(/youth_pct := (20|25)/);
+    expect(sql).toContain("status = 'verified' AND (valid_until IS NULL OR valid_until >= current_date)");
   });
-  it('abonnement : plus de remise après 3 mois payés', () => expect(youthDiscount(5000, 'TPE', { ...none, subscriptionMonthsPaid: 3 })).toBe(0));
-  it('les modifications d’entreprise ne sont pas remisées', () => expect(youthDiscount(20000, 'MODIFICATION', none)).toBe(0));
+  const read = { readable: true, isYouthCard: true, cardNumber: 'CJ202600AB12', validUntil: '2027-12-31' };
+  it('carte reconnue et même numéro : avantage ouvert, date de fin reprise de la carte', () => {
+    expect(youthOcrOutcome(read, 'cj-2026-00ab12', '2026-12-19')).toEqual({ ok: true, validUntil: '2027-12-31' });
+    expect(youthOcrOutcome({ ...read, validUntil: '' }, 'CJ202600AB12', '2026-12-19')).toEqual({ ok: true, validUntil: null });
+  });
+  it('photo illisible, autre carte, numéro différent ou carte expirée : refus', () => {
+    expect(youthOcrOutcome({ ...read, readable: false }, 'CJ202600AB12', '2026-12-19').ok).toBe(false);
+    expect(youthOcrOutcome({ ...read, isYouthCard: false }, 'CJ202600AB12', '2026-12-19').ok).toBe(false);
+    expect(youthOcrOutcome(read, 'CJ202600AB13', '2026-12-19').ok).toBe(false);
+    expect(youthOcrOutcome({ ...read, cardNumber: '' }, '', '2026-12-19').ok).toBe(false);
+    expect(youthOcrOutcome({ ...read, validUntil: '2026-12-18' }, 'CJ202600AB12', '2026-12-19').ok).toBe(false);
+  });
+  it('une lecture mal formée n’ouvre rien', () => {
+    expect(normalizeYouthReading({ readable: 'oui', isYouthCard: 1, cardNumber: 42, validUntil: '31/12/2027' })).toEqual({ readable: false, isYouthCard: false, cardNumber: '', validUntil: '' });
+  });
   it('une carte est validée seulement après contrôle Business Pro et référence', () => {
     expect(decisionError('pending', { to: 'verified', verificationRef: 'BP-001' }, '2026-11-20')).not.toBeNull();
     expect(decisionError('pending', { to: 'verified', verificationRef: 'BP-001', checkedInBusinessPro: true }, '2026-11-20')).toBeNull();

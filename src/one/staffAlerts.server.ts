@@ -159,7 +159,7 @@ export async function runStaffAlertSweep(db: Db, opts: { limit?: number } = {}) 
 
   const y = await cursor(db, 'youth', async () => ({ last_seq: 0, last_at: new Date().toISOString() }));
   if (!y.fresh) {
-    const { data, error } = await db.from('youth_card_links').select('id, requested_at').eq('status', 'pending').gte('requested_at', y.at).order('requested_at', { ascending: true }).limit(limit);
+    const { data, error } = await db.from('youth_card_links').select('id, requested_at').or('status.eq.pending,recheck.eq.PENDING').gte('requested_at', y.at).order('requested_at', { ascending: true }).limit(limit);
     if (error) throw new Error(`youth card read failed: ${error.code}`);
     const rows = (data ?? []) as Row[];
     for (const r of rows) items.push({ key: youthAlertKey(String(r.id), String(r.requested_at)), alert: youthCardAlert(), body: 'Demande de vérification · CI', country: 'CI' });
