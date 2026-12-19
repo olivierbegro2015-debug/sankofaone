@@ -1,3 +1,5 @@
+import { HIDDEN_AMOUNT, useHideAmounts } from './amountPrivacy';
+import { AmountToggle } from './AmountToggle';
 import { setUnsaved } from './unsavedWork';
 // Gérer · Carnet de la journée (cahier du 17 déc. 2026, GER) : vendu, reçu, reste à recevoir, caisse, clôture.
 // Every figure comes from the server; this screen only collects one operation at a time and shows the last durable state.
@@ -22,6 +24,7 @@ const OTHER: Mode[] = ['OPENING', 'OWNER_IN', 'OWNER_OUT', 'TRANSFER'];
 const TITLE: Record<Mode, string> = { SALE: 'Enregistrer une vente', EXPENSE: 'Enregistrer une dépense', SETTLEMENT: 'Un client me paie', OPENING: 'Argent de départ', OWNER_IN: 'Versement personnel', OWNER_OUT: 'Retrait personnel', TRANSFER: 'Transfert', CLOSE: 'Clôturer ma journée' };
 
 export function CarnetPanel({ businessId, businessName }: { businessId: string; businessName: string }) {
+  const hide = useHideAmounts();
   const [view, setView] = useState<View | null>(null);
   const [blocked, setBlocked] = useState('');
   const [mode, setMode] = useState<Mode | null>(null);
@@ -49,8 +52,11 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
   if (!view) return blocked ? <section className="c5-panel"><h2 className="c5-panel-title"><BookOpenCheck size={18} aria-hidden /> {L('Mon carnet du jour')}</h2><p className="c5-note" role="alert">{blocked}</p></section> : null;
 
   const unit = view.currency === 'XOF' || view.currency === 'XAF' ? 'FCFA' : view.currency;
-  const money = (n: number) => <>{wholeNumber(n)} <small>{unit}</small></>;
-  const plain = (n: number) => `${wholeNumber(n)} ${unit}`;
+  // UX-05 : montants masqués à la demande ; la saisie en cours et le message de relance gardent le vrai montant.
+  const shown = (n: number) => hide ? HIDDEN_AMOUNT : wholeNumber(n);
+  const money = (n: number) => <>{shown(n)} <small>{unit}</small></>;
+  const plain = (n: number) => `${shown(n)} ${unit}`;
+  const live = (n: number) => `${wholeNumber(n)} ${unit}`;
   const s = view.state;
   const dayClosed = s.closedThrough !== null && s.closedThrough >= view.today;
   const open = (m: Mode, preset: Partial<Form> = {}) => { setMode(m); setForm({ ...blank(view.today), ...preset }); setRef(newRef()); setError(null); setNotice(''); setMore(false); setReminder(null); setPhoto(null); setAttaching(null); };
@@ -116,6 +122,7 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
 
   return <section className="c5-panel cn" aria-label={L('Mon carnet du jour')}>
     <h2 className="c5-panel-title"><BookOpenCheck size={18} aria-hidden /> {L('Mon carnet du jour')} <small className="cn-date">{dateText(view.today)}</small></h2>
+    <AmountToggle />
     <dl className="cn-figures">
       <div><dt><ShoppingBag size={18} aria-hidden /> {L('Vendu aujourd’hui')}</dt><dd>{money(view.day.sold)}</dd><small>{L('Ce que mes clients ont acheté.')}</small></div>
       <div><dt><Wallet size={18} aria-hidden /> {L('Reçu aujourd’hui')}</dt><dd>{money(view.day.received)}</dd><small>{L('L’argent vraiment entré.')}</small></div>
@@ -150,7 +157,7 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
           <label>{L('À la banque')}<input inputMode="numeric" value={form.bank} onChange={e => set({ bank: digits(e.target.value) })} /></label>
           <button type="button" className="c5-btn secondary small" onClick={() => set({ cash: form.amount, mobile: '', bank: '' })}>{L('Tout reçu en espèces')}</button>
         </fieldset>
-        <p className={`cn-rest ${due > 0 ? 'cn-due' : ''}`} aria-live="polite">{L('Reste à recevoir')} : <b>{plain(Math.max(0, due))}</b></p>
+        <p className={`cn-rest ${due > 0 ? 'cn-due' : ''}`} aria-live="polite">{L('Reste à recevoir')} : <b>{live(Math.max(0, due))}</b></p>
         {due > 0 && <label>{L('Qui te doit cet argent ? (nom ou téléphone)')}<input value={form.customer} maxLength={120} onChange={e => set({ customer: e.target.value })} {...describe('customer')} /></label>}
       </>}
       {mode === 'EXPENSE' && <>{amountField('Montant de la dépense')}<label>{L('Pour quoi ? (facultatif)')}<input value={form.label} maxLength={200} onChange={e => set({ label: e.target.value })} /></label>{accountChoice('Payé avec', form.account, a => set({ account: a }), 'account')}</>}
@@ -165,7 +172,7 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
         <p className="cn-hint">{L('L’argent change de place, il reste à toi : ce n’est ni une vente ni une dépense.')}</p></>}
       {mode === 'CLOSE' && <>
         {amountField('Argent compté dans la caisse')}
-        <p className="cn-rest" aria-live="polite">{L('Attendu d’après le carnet')} : <b>{plain(s.balances.CASH)}</b>{form.amount !== '' && counted !== s.balances.CASH && <> · <strong className="cn-due">{counted < s.balances.CASH ? L('Il manque') : L('Il y a en plus')} {plain(Math.abs(counted - s.balances.CASH))}</strong></>}{form.amount !== '' && counted === s.balances.CASH && <> · {L('Le compte est bon.')}</>}</p>
+        <p className="cn-rest" aria-live="polite">{L('Attendu d’après le carnet')} : <b>{live(s.balances.CASH)}</b>{form.amount !== '' && counted !== s.balances.CASH && <> · <strong className="cn-due">{counted < s.balances.CASH ? L('Il manque') : L('Il y a en plus')} {live(Math.abs(counted - s.balances.CASH))}</strong></>}{form.amount !== '' && counted === s.balances.CASH && <> · {L('Le compte est bon.')}</>}</p>
         {form.amount !== '' && counted !== s.balances.CASH && <label>{L('Explique l’écart si tu le connais (facultatif)')}<input value={form.reason} maxLength={300} onChange={e => set({ reason: e.target.value })} /></label>}
         <p className="cn-hint">{L('Après la clôture, cette journée ne peut plus être changée. L’écart est noté, aucune dépense n’est créée à ta place.')}</p>
       </>}
@@ -182,7 +189,7 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
     {s.receivables.filter(r => r.due > 0).length === 0 ? <p className="cn-hint">{L('Personne ne te doit d’argent dans ce carnet.')}</p> : <ul className="cn-list">{s.receivables.filter(r => r.due > 0).map(r => <li key={r.key}>
       <span><b>{r.customer}</b> · {plain(r.due)}<small>{r.sales.length} {L('vente(s) · depuis le')} {dateText(r.sales[0]?.opDate ?? view.today)}</small></span>
       {view.canWrite && <span className="cn-row-actions">
-        <button type="button" className="c5-btn secondary small" onClick={() => setReminder(reminder?.key === r.key ? null : { key: r.key, text: reminderMessage(r.customer, plain(r.due), businessName) })}><MessageCircle size={14} aria-hidden /> {L('Préparer une relance')}</button>
+        <button type="button" className="c5-btn secondary small" onClick={() => setReminder(reminder?.key === r.key ? null : { key: r.key, text: reminderMessage(r.customer, live(r.due), businessName) })}><MessageCircle size={14} aria-hidden /> {L('Préparer une relance')}</button>
         <button type="button" className="c5-btn secondary small" onClick={() => open('SETTLEMENT', { customer: r.customer })}><HandCoins size={14} aria-hidden /> {L('Il m’a payé')}</button>
       </span>}
       {reminder?.key === r.key && <div className="cn-reminder">
@@ -227,6 +234,7 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
 
 /** Accueil connecté (SOC-01) : ce que je peux utiliser aujourd'hui et qui doit me payer, avec l'accès direct au carnet. */
 export function CarnetToday({ businessId, onOpen }: { businessId: string; onOpen: () => void }) {
+  const hide = useHideAmounts();
   const [view, setView] = useState<View | null>(null);
   useEffect(() => {
     let live = true;
@@ -241,8 +249,8 @@ export function CarnetToday({ businessId, onOpen }: { businessId: string; onOpen
   return <section className="c5-panel cn cn-today" aria-label={L('Ma journée')}>
     <h2 className="c5-panel-title"><BookOpenCheck size={18} aria-hidden /> {L('Ma journée')}</h2>
     <dl className="cn-figures cn-two">
-      <div><dt><Wallet size={18} aria-hidden /> {L('Ce que je peux utiliser aujourd’hui')}</dt><dd>{wholeNumber(available)} <small>{unit}</small></dd><small>{L('Caisse')} {wholeNumber(s.balances.CASH)} · {L('Mobile Money')} {wholeNumber(s.balances.MOBILE)} · {L('Banque')} {wholeNumber(s.balances.BANK)}</small></div>
-      <div className={s.totalDue > 0 ? 'cn-due' : ''}><dt><HandCoins size={18} aria-hidden /> {L('Qui doit me payer ?')}</dt><dd>{wholeNumber(s.totalDue)} <small>{unit}</small></dd><small>{owing.length === 0 ? L('Personne ne te doit d’argent dans ce carnet.') : `${owing.length} ${L('client(s)')} · ${owing.slice(0, 2).map(r => r.customer).join(', ')}${owing.length > 2 ? '…' : ''}`}</small></div>
+      <div><dt><Wallet size={18} aria-hidden /> {L('Ce que je peux utiliser aujourd’hui')}</dt><dd>{(hide ? HIDDEN_AMOUNT : wholeNumber(available))} <small>{unit}</small></dd><small>{L('Caisse')} {(hide ? HIDDEN_AMOUNT : wholeNumber(s.balances.CASH))} · {L('Mobile Money')} {(hide ? HIDDEN_AMOUNT : wholeNumber(s.balances.MOBILE))} · {L('Banque')} {(hide ? HIDDEN_AMOUNT : wholeNumber(s.balances.BANK))}</small></div>
+      <div className={s.totalDue > 0 ? 'cn-due' : ''}><dt><HandCoins size={18} aria-hidden /> {L('Qui doit me payer ?')}</dt><dd>{hide ? HIDDEN_AMOUNT : wholeNumber(s.totalDue)} <small>{unit}</small></dd><small>{owing.length === 0 ? L('Personne ne te doit d’argent dans ce carnet.') : `${owing.length} ${L('client(s)')} · ${owing.slice(0, 2).map(r => r.customer).join(', ')}${owing.length > 2 ? '…' : ''}`}</small></div>
     </dl>
     <div className="cn-actions">{view.canWrite && <button type="button" className="c5-btn" onClick={onOpen}><ShoppingBag size={18} aria-hidden /> {L('Enregistrer une vente')}</button>}<button type="button" className="c5-btn secondary" onClick={onOpen}>{L('Voir ma journée')}</button></div>
   </section>;

@@ -494,3 +494,15 @@
 .c5-associate { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 0.8fr) auto auto; gap: 8px; align-items: center; }
 .c5-associate-parts { font-weight: 700; white-space: nowrap; }
 @media (max-width: 600px) { .c5-associate { grid-template-columns: minmax(0, 1fr) auto; } .c5-associate input { grid-column: 1 / -1; } }
+
+/* Lot B (19 déc. 2026) : aperçu d'un papier choisi, aide « Pourquoi cette information ? », masquage des montants. */
+.c5-piece-pick { display: grid; gap: 10px; margin-top: 12px; }
+.c5-piece-pick p { margin: 0; overflow-wrap: anywhere; }
+.c5-piece-preview { display: block; width: 100%; max-width: 520px; max-height: 60vh; object-fit: contain; border-radius: 10px; background: #fff; border: 1px solid color-mix(in srgb, var(--c5-ink) 15%, transparent); }
+.c5-why { margin-top: 4px; font-weight: 400; }
+.c5-why > summary { cursor: pointer; font-size: 12.5px; color: var(--c5-a2); font-weight: 700; padding: 6px 0; min-height: 32px; }
+.c5-why > p { margin: 0; font-size: 13px; line-height: 1.5; }
+.c5-amount-toggle { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+.one-r-overdue { color: #a3261d; }
+.c5-field-group { display: grid; gap: 2px; min-width: 0; align-content: start; }
+.c5-field-group.c5-span { grid-column: 1 / -1; }

@@ -1,4 +1,5 @@
 // Back-office dossier sheet (lots 2–4): browser-safe helpers. Presentation only — decisions stay server-side.
+import { BIRTH_EXTRACT_FIELD, EVIDENCE_FIELDS } from './compliance';
 
 /** Ready-made review sentences the operator can pick, then edit (lot 4). Never sent without the operator's click. */
 export const REVIEW_NOTES: { id: string; text: string; kind: 'missing' | 'ok' }[] = [
@@ -26,3 +27,45 @@ export function idExpired(expiry: unknown, today: string): boolean {
 
 /** Previewable in the sheet: images and PDF only; other files are downloaded. */
 export const previewKind = (mime: string): 'image' | 'pdf' | null => mime === 'application/pdf' ? 'pdf' : /^image\/(png|jpe?g|webp|gif)$/.test(mime) ? 'image' : null;
+
+/** Papiers qu'un contrôleur peut demander de refaire, un par un (cahier du 17 décembre, DOS-02). */
+export const RETURNABLE_PIECES: readonly string[] = [...EVIDENCE_FIELDS, BIRTH_EXTRACT_FIELD, 'marriageDocumentId', 'authorizationDocumentId', 'lessorIdDocumentId'];
+export const PIECE_RETURN_LABEL: Record<string, string> = {
+  identityDocumentId: 'Pièce d’identité', seatDocumentId: 'Justificatif du siège', constitutionDocumentId: 'Statuts et autres actes', criminalRecordDocumentId: 'Extrait de casier judiciaire', residenceDocumentId: 'Certificat de résidence',
+  [BIRTH_EXTRACT_FIELD]: 'Extrait de naissance', marriageDocumentId: 'Extrait d’acte de mariage', authorizationDocumentId: 'Autorisation préalable d’exercer', lessorIdDocumentId: 'Pièce d’identité du bailleur',
+};
+export type PieceReturn = { key: string; reason: string; documentId: string };
+export const MAX_PIECE_REASON = 300;
+
+/**
+ * Motifs par papier écrits au renvoi : chaque motif garde l'identifiant du papier présent à ce moment-là.
+ * Entrée invalide → message ; sinon la liste nettoyée (un motif par papier).
+ */
+export function pieceReturnsFrom(input: unknown, data: Record<string, unknown>): { error: string } | { pieces: PieceReturn[] } {
+  if (input === undefined || input === null) return { pieces: [] };
+  if (!Array.isArray(input) || input.length > RETURNABLE_PIECES.length) return { error: 'Liste des papiers à refaire invalide.' };
+  const pieces: PieceReturn[] = [];
+  for (const raw of input) {
+    const o = (raw ?? {}) as Record<string, unknown>;
+    const key = typeof o['key'] === 'string' ? o['key'] : '';
+    const reason = typeof o['reason'] === 'string' ? o['reason'].trim() : '';
+    if (!RETURNABLE_PIECES.includes(key)) return { error: 'Papier inconnu dans la liste à refaire.' };
+    if (pieces.some(p => p.key === key)) return { error: 'Un même papier est demandé deux fois.' };
+    if (reason.length < 3 || reason.length > MAX_PIECE_REASON) return { error: `Écris le motif de chaque papier à refaire (3 à ${MAX_PIECE_REASON} caractères).` };
+    pieces.push({ key, reason, documentId: typeof data[key] === 'string' ? data[key] : '' });
+  }
+  return { pieces };
+}
+
+/**
+ * Papiers encore à refaire : un motif tombe de lui-même dès que le client a remplacé ce papier
+ * (l'identifiant n'est plus celui du renvoi). Les autres papiers ne sont jamais rouverts.
+ */
+export function pendingPieceReturns(data: Record<string, unknown>): PieceReturn[] {
+  // Stored as JSON text in the dossier data (record values are text, numbers or booleans).
+  let list: unknown = data['reviewPieces'];
+  if (typeof list === 'string' && list) { try { list = JSON.parse(list); } catch { return []; } }
+  if (!Array.isArray(list)) return [];
+  return list.filter((p): p is PieceReturn => Boolean(p) && typeof p === 'object' && typeof (p as PieceReturn).key === 'string' && typeof (p as PieceReturn).reason === 'string' && typeof (p as PieceReturn).documentId === 'string' && RETURNABLE_PIECES.includes((p as PieceReturn).key))
+    .filter(p => (typeof data[p.key] === 'string' ? data[p.key] : '') === p.documentId);
+}

@@ -1,3 +1,4 @@
+import { detailsPreference, rememberDetails } from './detailsPreference';
 import { confirmLeave } from './unsavedWork';
 import { WhatsAppLinkCard } from './WhatsAppLinkCard';
 import './v5/homeSectionsTerms';
@@ -151,6 +152,8 @@ export default function OneApp() {
   // Cahier UX DOC-01/02 : « Mes dossiers » sépare le suivi des demandes de la recherche d'un document.
   const [docsTab, setDocsTab] = useState<'requests' | 'files'>('requests');
   const [advanced, setAdvanced] = useState(false);
+  // Cahier UX PRO-02 : « Détail et outils avancés » reste ouvert ou fermé comme la personne l'a laissé, sur cet appareil.
+  useEffect(() => { setAdvanced(detailsPreference()); }, []);
   const [dialog, setDialog] = useState<{ kind: ResourceKind; item?: RecordItem } | null>(null);
   const [expressStep, setExpressStep] = useState<number | undefined>(undefined);
   const [express, setExpress] = useState<string | null>(null); // 'new', a formalization id, or null = latest dossier
@@ -276,7 +279,7 @@ export default function OneApp() {
     setMenu(false); setNotifications(false);
     // V6 : l'écran actuel reste affiché pendant le téléchargement du module suivant (pas d'écran vide).
     startTransition(() => {
-      setSpace(next); setSearch(''); setLedgerOpen(false); setAdvanced(false);
+      setSpace(next); setSearch(''); setLedgerOpen(false); setAdvanced(detailsPreference());
       setKind(nextKind || spaces.find(s => s.id === next)?.kind || (next === 'support' ? 'tickets' : kind));
     });
     window.scrollTo({ top: 0 });
@@ -448,7 +451,7 @@ export default function OneApp() {
         {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && bookOffered(business.country) && <Suspense fallback={null}><ActivityBookPanel key={'ab'+activeId} businessId={business.id} country={business.country} isOwner={business.role === 'OWNER'} /></Suspense>}
         {space === 'manage' && formed && moduleAllowed(plan ?? null, space) && <TravelRequests key={'tr'+activeId} businessId={business.id} isOwner={business.role === 'OWNER'} />}
         </details>}
-        {formed && moduleAllowed(plan ?? null, space) && <details className="c5-advanced" id="c5-advanced" open={advanced} onToggle={e => setAdvanced((e.currentTarget as HTMLDetailsElement).open)}><summary>{L('Détail et outils avancés')}</summary>
+        {formed && moduleAllowed(plan ?? null, space) && <details className="c5-advanced" id="c5-advanced" open={advanced} onToggle={e => setAdvanced((e.currentTarget as HTMLDetailsElement).open)}><summary onClick={() => rememberDetails(!advanced)}>{L('Détail et outils avancés')}</summary>
           <SlideRow><div className="one-tabs" role="tablist" aria-label={L("Rubriques")}>{tabsForSpace(space).map(t0 => ({ ...t0, label: L(t0.label) })).map(t => <button key={t.kind} role="tab" aria-selected={!ledgerOpen && kindForSpace(space, kind) === t.kind} className={!ledgerOpen && kindForSpace(space, kind) === t.kind ? 'active' : ''} onClick={() => { setKind(t.kind); setLedgerOpen(false); }}>{t.label}<span>{records.filter(r => r.kind === t.kind).length}</span></button>)}{space === 'manage' && <button role="tab" aria-selected={ledgerOpen} className={ledgerOpen ? 'active' : ''} onClick={() => { setLedgerOpen(true); setLedgerIntent('all'); }}>{L('Comptabilité')}<span>{current.journal?.length || 0}</span></button>}</div></SlideRow>
           {space === 'grow' && kindForSpace(space, kind) === 'financing' && <Suspense fallback={null}><FinanceTrajectory workspace={current} userId={session.user.id} onOpen={t => t === 'create' ? go('create') : t === 'documents' ? go('documents') : t === 'invoices' ? go('manage', 'invoices') : t === 'obligations' ? go('manage', 'obligations') : go('manage')} /></Suspense>}
           {space === 'grow' && kindForSpace(space, kind) === 'financing' && <div id="fp-panel"><FundingPackPanel business={business} userId={session.user.id} onGenerated={() => void refresh()} /></div>}

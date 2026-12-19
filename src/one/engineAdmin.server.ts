@@ -854,6 +854,13 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const reviewNote = text(o.note, 'Motif de la décision', 2000);
     // V5.4 (REC-025) : revue humaine tracée (personne, date, version relue), distincte du contrôle automatique.
     const fields: Data = { ...current.data, reviewNote, reviewedBy: actor.name, reviewedAt: now(), reviewType: 'HUMAN', reviewedRevision: current.revision ?? 0, autoValidated: false };
+    // Cahier du 17 décembre, DOS-02 : au renvoi, un motif par papier à refaire ; à la validation, plus aucun papier demandé.
+    if (adminKind === 'formalizations') {
+      const { pieceReturnsFrom } = await import('./staffReview');
+      const asked = pieceReturnsFrom(action === 'DRAFT' ? o.pieces : undefined, current.data);
+      if ('error' in asked) fail(400, 'INVALID_INPUT', asked.error);
+      fields['reviewPieces'] = asked.pieces.length ? JSON.stringify(asked.pieces) : ''; // record data holds text values only
+    }
     if (adminKind === 'formalizations' && action === 'APPROVED') {
       const businessRow = await q(db.from('businesses').select('*').eq('id', adminBusinessId).single());
       await checkDossier(toBusiness(businessRow, 'OWNER'), current);

@@ -1,3 +1,5 @@
+import { maskAmount, useHideAmounts } from './amountPrivacy';
+import { AmountToggle } from './AmountToggle';
 import './documentPhotoTerms';
 import { setUnsaved } from './unsavedWork';
 // Gérer · Livre privé d'activité (AUDCG art. 31) : recettes et dépenses dans l'ordre, corrections par ligne opposée.
@@ -13,6 +15,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const EMPTY = { operationDate: today(), nature: 'RESOURCE' as Nature, counterpart: '', amount: '', payment: 'CASH' as Payment, label: '' };
 
 export function ActivityBookPanel({ businessId, country, isOwner }: { businessId: string; country: string; isOwner: boolean }) {
+  const hide = useHideAmounts();
   const [book, setBook] = useState<Book | null>(null);
   const [blocked, setBlocked] = useState('');
   const [form, setForm] = useState(EMPTY);
@@ -26,7 +29,7 @@ export function ActivityBookPanel({ businessId, country, isOwner }: { businessId
   if (!book) return blocked ? <section className="c5-panel"><h2 className="c5-panel-title"><BookOpen size={18} aria-hidden /> {L('Livre privé d’activité')}</h2><p className="c5-note">{blocked}</p></section> : null;
   const cur = book.currency;
   const shownCurrency = cur === 'XOF' || cur === 'XAF' ? 'FCFA' : cur;
-  const fmt = (n: number) => `${n.toLocaleString('fr-FR')} ${shownCurrency}`;
+  const fmt = (n: number) => maskAmount(`${n.toLocaleString('fr-FR')} ${shownCurrency}`, hide, shownCurrency);
   const corrected = new Set(book.entries.map(e => e.correctsId).filter(Boolean));
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,6 +51,7 @@ export function ActivityBookPanel({ businessId, country, isOwner }: { businessId
   return <section className="c5-panel" aria-label={L('Livre privé d’activité')}>
     <h2 className="c5-panel-title"><BookOpen size={18} aria-hidden /> {L('Livre privé d’activité')}</h2>
     <p className="c5-note">{L('Note chaque jour l’argent reçu et l’argent dépensé. Ce n’est pas une comptabilité SYSCOHADA.')}</p>
+    <AmountToggle />
     {(() => { const m = monthTotals(book.entries, today().slice(0, 7)); return <dl className="c5-chips-row" aria-label={L('Ce mois-ci')}>
       <div><dt>{L('Reçu ce mois-ci')}</dt><dd>{fmt(m.resourcesCash + m.resourcesOther)}</dd></div>
       <div><dt>{L('Dépensé ce mois-ci')}</dt><dd>{fmt(m.uses)}</dd></div>

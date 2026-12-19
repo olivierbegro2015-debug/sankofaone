@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { reportLoadError } from './loadError';
 import { CalendarClock, CheckCircle2, LoaderCircle, XCircle } from 'lucide-react';
 import { request } from './api';
-import { APPOINTMENT_MODES, APPOINTMENT_PROFESSIONS, APPOINTMENT_STATUS } from './appointments';
+import { APPOINTMENT_MODES, APPOINTMENT_PROFESSIONS, APPOINTMENT_STATUS, zoneLabel } from './appointments';
 import { PROFESSION_LABELS } from './PartnerView';
 import { Button } from '@/components/ui/button';
 import { PayBookingButton } from './Marketplace';
@@ -10,7 +10,7 @@ import { LockKeyhole } from 'lucide-react';
 import { fcfa } from './money';
 
 export type Appointment = { id: string; businessName: string | null; businessCity: string | null; profession: string; topic: string; mode: keyof typeof APPOINTMENT_MODES; slots: string[]; status: keyof typeof APPOINTMENT_STATUS; scheduledAt: string | null; fee: number | null; bookingFee: number | null; bookingPaidAt: string | null; partnerNote: string | null };
-const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
 
 /** Côté client : demander et suivre un rendez-vous avec un expert partenaire. */
 export function ExpertAppointments({ businessId, isOwner, subscribed = true, onSubscribe }: { businessId: string; isOwner: boolean; subscribed?: boolean; onSubscribe?: () => void }) {
@@ -19,14 +19,19 @@ export function ExpertAppointments({ businessId, isOwner, subscribed = true, onS
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [readFailed, setReadFailed] = useState(false);
+  const [notice, setNotice] = useState('');
+  // Fuseau du téléphone, lu après l'affichage (jamais au rendu serveur).
+  const [zone, setZone] = useState('');
+  useEffect(() => { try { setZone(zoneLabel(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '', -new Date().getTimezoneOffset())); } catch { setZone(''); } }, []);
   // Une panne de lecture n'est jamais affichée comme « aucun rendez-vous » ; la réponse d'une autre entreprise est ignorée.
   const load = (forBusiness = businessId) => { setReadFailed(false); return request<Appointment[]>(`/v2/businesses/${forBusiness}/appointments`).then(r => { if (forBusiness === businessId) setItems(r); }).catch(e => { reportLoadError(e); if (forBusiness === businessId) { setItems(null); setReadFailed(true); } }); };
   useEffect(() => { setItems(null); void load(businessId); }, [businessId]);
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setError('');
+    e.preventDefault(); if (busy) return; setBusy(true); setError(''); setNotice('');
     try {
       const slots = form.slots.filter(Boolean).map(s => new Date(s).toISOString());
-      await request(`/v2/businesses/${businessId}/appointments`, { method: 'POST', body: JSON.stringify({ ...form, slots }) });
+      const made = await request<{ duplicate?: boolean }>(`/v2/businesses/${businessId}/appointments`, { method: 'POST', body: JSON.stringify({ ...form, slots }) });
+      setNotice(made.duplicate ? 'Cette demande existe déjà : elle n’a pas été envoyée une seconde fois.' : 'Demande envoyée. Elle attend qu’un expert choisisse un créneau : le rendez-vous n’est pas encore confirmé.');
       setForm({ ...form, topic: '', slots: ['', '', ''] }); await load();
     } catch (err) { setError(err instanceof Error ? err.message : 'Envoi impossible.'); } finally { setBusy(false); }
   }
@@ -48,7 +53,9 @@ export function ExpertAppointments({ businessId, isOwner, subscribed = true, onS
       <label>Format<select value={form.mode} onChange={e => setForm({ ...form, mode: e.target.value })}>{Object.entries(APPOINTMENT_MODES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <label>Ton besoin<textarea required minLength={5} maxLength={1000} rows={3} value={form.topic} onChange={e => setForm({ ...form, topic: e.target.value })} placeholder="Ex. relire mon bail commercial avant signature" /></label>
       {form.slots.map((s, i) => <label key={i}>Créneau {i + 1}{i > 0 && ' (facultatif)'}<input type="datetime-local" required={i === 0} value={s} onChange={e => { const slots = [...form.slots]; slots[i] = e.target.value; setForm({ ...form, slots }); }} /></label>)}
+      {zone && <p className="pv-note">Les heures sont celles de ton téléphone : {zone}. L’expert voit chaque créneau dans son heure locale.</p>}
       {error && <p role="alert" className="pv-error">{error}</p>}
+      {notice && <p role="status" className="pv-note">{notice}</p>}
       <Button type="submit" disabled={busy}>{busy ? 'Envoi…' : 'Demander un rendez-vous'}</Button>
     </form> : <p className="pv-note">La demande de rendez-vous est réservée au dirigeant.</p>}
   </section>;

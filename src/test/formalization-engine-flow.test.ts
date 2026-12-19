@@ -96,6 +96,19 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
     expect(tables['notifications']?.length).toBeGreaterThan(0);
     await expect(client.handle('PATCH', `${path}/${created.id}`, { data: { manager: 'Changed' } })).rejects.toMatchObject({ code: 'IMMUTABLE' });
   });
+  it('returns a dossier with one reason per paper, which only the reviewer can write (DOS-02)', async () => {
+    const client = createEngine(database(false) as never, actor);
+    tables['admin_scopes']!.push({ user_id: 'staff', scope: 'CI' });
+    const staff = createEngine(database(true) as never, { id: 'staff', name: 'Staff test', email: 'staff@example.com' });
+    const created = await client.handle('POST', path, { title: 'TEST motifs', data: { companyName: 'TEST', legalForm: 'SARL', activity: 'Conseil', address: 'Abidjan', manager: 'TEST', identityDocumentId: docIds[0], seatDocumentId: docIds[1], constitutionDocumentId: docIds[2] } }) as any;
+    await client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW', data: { mandate: true, contact: '+225 07 07 07 07 07' } });
+    const back = { businessId: bid, kind: 'formalizations', id: created.id, action: 'DRAFT', note: 'TEST renvoi - pièce à refaire' };
+    await expect(staff.handle('POST', '/v2/admin/review', { ...back, pieces: [{ key: 'officialDocumentId', reason: 'TEST' }] })).rejects.toMatchObject({ status: 400, code: 'INVALID_INPUT' });
+    const returned = await staff.handle('POST', '/v2/admin/review', { ...back, pieces: [{ key: 'identityDocumentId', reason: 'Photo floue' }] }) as any;
+    expect(returned.status).toBe('DRAFT');
+    expect(JSON.parse(returned.data.reviewPieces)).toEqual([{ key: 'identityDocumentId', reason: 'Photo floue', documentId: docIds[0] }]);
+    await expect(client.handle('PATCH', `${path}/${created.id}`, { data: { reviewPieces: [] } })).rejects.toMatchObject({ status: 400 });
+  });
   it('fills the documents as soon as the details and the ID card are in, then reuses them when the dossier is sent', async () => {
     const client = createEngine(database(false) as never, actor);
     const created = await client.handle('POST', path, { title: 'TEST préparation', data: { companyName: 'TEST', legalForm: 'SARL', activity: 'Conseil', address: 'Abidjan', identityDocumentId: docIds[0] } }) as any;

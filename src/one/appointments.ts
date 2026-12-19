@@ -37,3 +37,11 @@ export function appointmentError(r: AppointmentRequest, nowMs: number): string |
 export function canAccept(partner: { status: string; profession: string; country: string } | null, appt: { status: string; profession: string; country: string }): boolean {
   return Boolean(partner && partner.status === 'APPROVED' && partner.profession === appt.profession && partner.country === appt.country && appt.status === 'REQUESTED');
 }
+
+/** « Africa/Abidjan (GMT+0) », « Europe/Paris (GMT+2) », « Asia/Kolkata (GMT+5:30) » : fuseau du téléphone, montré avec les créneaux. */
+export function zoneLabel(timeZone: string, offsetMinutesEastOfUtc: number): string {
+  const sign = offsetMinutesEastOfUtc < 0 ? '−' : '+';
+  const abs = Math.abs(Math.trunc(offsetMinutesEastOfUtc)), h = Math.floor(abs / 60), m = abs % 60;
+  const gmt = `GMT${sign}${h}${m ? `:${String(m).padStart(2, '0')}` : ''}`;
+  return timeZone ? `${timeZone} (${gmt})` : gmt;
+}

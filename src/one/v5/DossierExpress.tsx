@@ -1,3 +1,4 @@
+import '../lotBTerms';
 import { useServerFn } from '@tanstack/react-start';
 import { AssociatesEditor } from './AssociatesEditor';
 import { MULTI_ASSOCIATE_FORMS } from '../associates';
@@ -10,7 +11,10 @@ import '../uxLotBTerms';
 import { PrecheckPanel } from '../v52/PrecheckPanel';
 import '@/one/apiTerms';
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, Check, LoaderCircle, Plus, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Camera, Check, LoaderCircle, Plus, RotateCw, ShieldCheck } from 'lucide-react';
+import { PIECE_FLOW_LABEL, PIECE_MIMES, pieceFileError, piecePreviewable, quarterTurn } from './pieceUpload';
+import { PIECE_RETURN_LABEL, pendingPieceReturns } from '../staffReview';
+import { WhyInfo } from '../WhyInfo';
 import { currentUserId, request } from '../api';
 import { saveLocalDraft, unlockedFor } from '../offlineVault';
 import { L } from '../appI18n';
@@ -54,7 +58,6 @@ const HEAD: [string, string][] = [
   ['Vérifie et envoie', 'Regarde une dernière fois avant d’envoyer.'],
 ];
 const BADGE_TONE: Record<PieceStatus, string> = { PROVIDED: '', TO_PROVIDE: 'warm', TO_CONFIRM: '', SANKOFA: '' };
-const MIMES = ['application/pdf', 'image/png', 'image/jpeg'];
 const toB64 = (f: File) => readFileBase64(f, L('Impossible d’ouvrir ce fichier.'));
 
 type Props = { business: Business; record?: RecordItem | undefined; documents: DocumentItem[]; lang: UiLang; contactDefault?: string; initialStep?: number | undefined; onRefresh: () => Promise<void>; onCreated: (id: string) => void };
@@ -74,6 +77,9 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   const [error, setError] = useState('');
   const recognize = useServerFn(recognizeDocument);
   const [doubt, setDoubt] = useState<{ file: File; b64: string; kind: DocKind; advice: PieceAdvice; target: string } | null>(null);
+  // Cahier UX PIE-02/03 : le fichier choisi est montré avant l'envoi ; rien n'est « reçu » avant la réponse du serveur.
+  const [picked, setPicked] = useState<{ file: File; url: string | null } | null>(null);
+  useEffect(() => { const url = picked?.url; return () => { if (url) URL.revokeObjectURL(url); }; }, [picked]);
   const [notice, setNotice] = useState('');
   const [rates, setRates] = useState<Rates | null>(null);
   const vatBp = useVatRate(business.country);
@@ -137,9 +143,20 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
     const personal = pieces.find(p => p.key === key)?.personal;
     const doc = await request<DocumentItem>(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name: file.name.slice(0, 170), category: personal ? 'Identité' : 'Juridique', mimeType: file.type, contentBase64: b64 }) });
     await patch({ data: { [key]: doc.id } });
-    setDoubt(null); await onRefresh(); setNotice(L('Papier ajouté.')); prepareDocuments();
+    setDoubt(null); setPicked(null); await onRefresh(); setNotice(L(PIECE_FLOW_LABEL.RECEIVED)); prepareDocuments();
   };
-  const upload = (file?: File) => { if (!file || !record) return; if (!MIMES.includes(file.type)) { setError(L('Choisis une photo ou un PDF.')); return; } if (file.size > 5 * 1024 * 1024) { setError(L('Fichier trop lourd (5 Mo maximum).')); return; } setDoubt(null); void run(async () => {
+  const pick = (file?: File) => { if (!file || !record) return; const refused = pieceFileError(file); if (refused) { setError(L(refused)); return; } setError(''); setNotice(''); setDoubt(null); setPicked({ file, url: piecePreviewable(file.type) ? URL.createObjectURL(file) : null }); };
+  // Quart de tour de la photo avant l'envoi (dans le navigateur seulement) ; en cas d'échec la photo reste telle quelle.
+  const turn = async () => { const cur = picked; if (!cur?.url) return; try {
+    const img = new Image(); img.src = cur.url; await img.decode();
+    const size = quarterTurn(img.naturalWidth, img.naturalHeight), canvas = document.createElement('canvas'); canvas.width = size.width; canvas.height = size.height;
+    const c = canvas.getContext('2d'); if (!c) return; c.translate(size.width / 2, size.height / 2); c.rotate(Math.PI / 2); c.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+    const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, 'image/jpeg', 0.9)); if (!blob) return;
+    const file = new File([blob], cur.file.name.replace(/\.(png|jpe?g)$/i, '') + '.jpg', { type: 'image/jpeg' });
+    if (pieceFileError(file)) { setError(L('Photo trop lourde après rotation. Envoie-la telle quelle ou reprends-la.')); return; }
+    setPicked({ file, url: URL.createObjectURL(file) });
+  } catch { setError(L('Rotation impossible sur ce téléphone. Tu peux envoyer la photo telle quelle.')); } };
+  const upload = (file?: File) => { if (!file || !record) return; const refused = pieceFileError(file); if (refused) { setError(L(refused)); return; } setDoubt(null); void run(async () => {
     const b64 = await toB64(file);
     // Automatic reading of the kind of document: a help only. When it is unavailable, the paper is filed as chosen.
     let seen: Recognition | null = null;
@@ -158,6 +175,10 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   }); };
 
   const vault = documents.filter(d => d.category !== 'Formalisation');
+  // DOS-02 : papiers que l'équipe demande de refaire ; chacun disparaît de la liste dès qu'il est remplacé.
+  const redo = record?.status === 'DRAFT' ? pendingPieceReturns(record.data) : [];
+  const firstRedo = redo.find(r => pieces.some(p => p.key === r.key && p.uploadable))?.key;
+  useEffect(() => { if (firstRedo) setTarget(firstRedo); }, [record?.id, firstRedo]);
   const blockers = submitBlockers(record, business.legalForm, documents);
   const blockedAtValidation = step === 3 && record?.status === 'DRAFT' && blockers.length > 0;
   useEffect(() => { if (blockedAtValidation) trackUx('ux_express_submit_blocked', { country: business.country }); }, [blockedAtValidation]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -183,10 +204,10 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
       {step === 0 && <form onSubmit={saveProject}>
         <h2 className="c5-panel-title">{L('Mon projet')}</h2>
         <div className="c5-form">
-          <label className="c5-field">{L('Nom de ton entreprise')}<input value={project.companyName} onChange={e => setProject(p => ({ ...p, companyName: e.target.value }))} required maxLength={160} placeholder={L('Ex. Boutique Awa')} disabled={busy} /></label>
+          <div className="c5-field-group"><label className="c5-field">{L('Nom de ton entreprise')}<input value={project.companyName} onChange={e => setProject(p => ({ ...p, companyName: e.target.value }))} required maxLength={160} placeholder={L('Ex. Boutique Awa')} disabled={busy} /></label><WhyInfo why="Ce nom sera écrit sur les documents de création de ton entreprise." /></div>
           <label className="c5-field">{L('Type d’entreprise')}<input value={ent ? L('Entreprenant (personne physique)') : formName(legalForm, business.country)} readOnly /></label>
           <label className="c5-field c5-span">{L('Ce que tu fais')}<textarea value={project.activity} onChange={e => setProject(p => ({ ...p, activity: e.target.value }))} required maxLength={4000} rows={3} placeholder={L('Ce que tu vends ou fabriques, en une phrase')} disabled={busy} /></label>
-          <label className="c5-field c5-span">{L(ent ? 'Où tu travailles' : 'Adresse de ton entreprise')}<input value={project.address} onChange={e => setProject(p => ({ ...p, address: e.target.value }))} required maxLength={500} placeholder={L('Commune, quartier, rue et repère')} disabled={busy} /></label>
+          <div className="c5-field-group c5-span"><label className="c5-field">{L(ent ? 'Où tu travailles' : 'Adresse de ton entreprise')}<input value={project.address} onChange={e => setProject(p => ({ ...p, address: e.target.value }))} required maxLength={500} placeholder={L('Commune, quartier, rue et repère')} disabled={busy} /></label><WhyInfo why="L’adresse désigne le siège de ton entreprise dans le dossier. Un repère aide à la retrouver." {...(ci ? { example: 'Yopougon, quartier Maroc, près de la pharmacie' } : {})} /></div>
         </div>
         <p className="c5-note">{L('Pays')} : <strong>{countryName(business.country)}</strong>.</p>
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Continuer')} <ArrowRight size={16} /></button></div>
@@ -195,8 +216,8 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
       {step === 1 && record && <form onSubmit={saveInfo}>
         <h2 className="c5-panel-title">{L('Mes informations')}</h2>
         <div className="c5-form">
-          <label className="c5-field">{L('Nom et prénoms')}<input value={info.manager} onChange={e => setInfo(v => ({ ...v, manager: e.target.value }))} required maxLength={160} placeholder={L('Nom complet')} autoComplete="name" disabled={busy} /></label>
-          <label className="c5-field">{L(needPhone ? 'Ton téléphone personnel (à ton nom)' : 'Contact')}<input value={info.contact} onChange={e => setInfo(v => ({ ...v, contact: e.target.value }))} maxLength={120} placeholder={L(needPhone ? 'Exemple : +225 07 00 00 00 00' : 'Téléphone ou e-mail')} autoComplete="tel" inputMode={needPhone ? 'tel' : undefined} required={needPhone} disabled={busy} />{needPhone && <small>{L('Obligatoire pour ce statut.')}</small>}</label>
+          <div className="c5-field-group"><label className="c5-field">{L('Nom et prénoms')}<input value={info.manager} onChange={e => setInfo(v => ({ ...v, manager: e.target.value }))} required maxLength={160} placeholder={L('Nom complet')} autoComplete="name" disabled={busy} /></label><WhyInfo why="Écris ton nom comme sur ta pièce d’identité : une différence peut faire renvoyer le dossier." /></div>
+          <div className="c5-field-group"><label className="c5-field">{L(needPhone ? 'Ton téléphone personnel (à ton nom)' : 'Contact')}<input value={info.contact} onChange={e => setInfo(v => ({ ...v, contact: e.target.value }))} maxLength={120} placeholder={L(needPhone ? 'Exemple : +225 07 00 00 00 00' : 'Téléphone ou e-mail')} autoComplete="tel" inputMode={needPhone ? 'tel' : undefined} required={needPhone} disabled={busy} />{needPhone && <small>{L('Obligatoire pour ce statut.')}</small>}</label><WhyInfo why="Pour te prévenir quand ton dossier avance ou quand un papier manque." /></div>
           {ent && <label className="c5-field">{L('Situation familiale (facultatif)')}<select value={info.maritalStatus} onChange={e => setInfo(v => ({ ...v, maritalStatus: e.target.value }))} disabled={busy}><option value="">{L('Je préfère ne pas répondre')}</option><option value="SINGLE">{L('Célibataire')}</option><option value="MARRIED">{L('Marié(e)')}</option><option value="OTHER">{L('Autre situation')}</option></select></label>}
         </div>
         {data['idNumber'] && linkedDocument(data, 'identityDocumentId', documents)
@@ -207,17 +228,31 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
 
       {step === 2 && record && <form onSubmit={saveDocuments}>
         <h2 className="c5-panel-title">{L('Mes papiers')}</h2>
-        <div className="c5-rows">{pieces.map(p => <div key={p.key} className="c5-row"><span>{L(p.label)}{p.detail && <small>{L(p.detail)}</small>}{p.key === 'identityDocumentId' && <small>{L(ent ? 'Obligatoire' : 'Seule pièce obligatoire')}</small>}</span><span className={`c5-badge ${BADGE_TONE[p.status]}`}>{p.status === 'PROVIDED' && <Check size={12} />}{L(PIECE_BADGE[p.status])}</span></div>)}</div>
+        {redo.length > 0 && <div className="c5-note" role="status"><p><b>{L('L’équipe te demande de refaire :')}</b></p><ul>{redo.map(r => <li key={r.key}><b>{L(pieces.find(p => p.key === r.key)?.label ?? PIECE_RETURN_LABEL[r.key] ?? '')}</b> — {r.reason}</li>)}</ul><p><small>{L('Tes autres papiers restent tels quels.')}</small></p></div>}
+        <div className="c5-rows">{pieces.map(p => { const again = redo.find(r => r.key === p.key); return <div key={p.key} className="c5-row"><span>{L(p.label)}{p.detail && <small>{L(p.detail)}</small>}{p.key === 'identityDocumentId' && <small>{L(ent ? 'Obligatoire' : 'Seule pièce obligatoire')}</small>}{again && <small>{again.reason}</small>}</span>{again ? <span className="c5-badge warm">{L('À refaire')}</span> : <span className={`c5-badge ${BADGE_TONE[p.status]}`}>{p.status === 'PROVIDED' && <Check size={12} />}{L(PIECE_BADGE[p.status])}</span>}</div>; })}</div>
         <div className="c5-upload">
           <label className="c5-field">{L('Quel papier ?')}<select value={target} onChange={e => setTarget(e.target.value)} disabled={busy}>{pieces.filter(p => p.uploadable).map(p => <option key={p.key} value={p.key}>{L(p.label)}</option>)}</select></label>
-          <label className="c5-btn secondary c5-file">{busy ? <LoaderCircle size={16} className="one-r-spin" /> : <Plus size={16} />}{L('Prendre une photo ou ajouter un fichier')}<input type="file" accept="image/jpeg,image/png,application/pdf" capture="environment" disabled={busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
+          <p className="c5-note c5-span">{L('Photo (JPEG ou PNG) ou PDF, 5 Mo maximum. Pour une carte d’identité, envoie le recto et le verso. Cadre les quatre coins, sans reflet.')}</p>
+          <div className="c5-actions">
+            <label className="c5-btn secondary c5-file"><Camera size={16} />{L('Prendre une photo')}<input type="file" accept="image/jpeg,image/png" capture="environment" disabled={busy} onChange={e => { pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
+            <label className="c5-btn secondary c5-file"><Plus size={16} />{L('Choisir un fichier')}<input type="file" accept={PIECE_MIMES.join(',')} disabled={busy} onChange={e => { pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
+          </div>
         </div>
+        {picked && !doubt && <div className="c5-note c5-piece-pick" role="status">
+          <p><b>{L(PIECE_FLOW_LABEL[busy ? 'SENDING' : 'PICKED'])}</b> · {L(pieces.find(p => p.key === target)?.label ?? '')} · {picked.file.name}</p>
+          {picked.url && <><img className="c5-piece-preview" src={picked.url} alt={L('Aperçu de la photo choisie')} /><p><small>{L('Vérifie que les quatre coins sont visibles et que le texte se lit. Sinon, reprends la photo.')}</small></p></>}
+          <div className="c5-actions">
+            <button type="button" className="c5-btn small" disabled={busy} onClick={() => upload(picked.file)}>{busy ? <LoaderCircle size={15} className="one-r-spin" /> : <Check size={15} />}{L('Envoyer ce papier')}</button>
+            {picked.url && <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => void turn()}><RotateCw size={15} />{L('Tourner la photo')}</button>}
+            <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => setPicked(null)}>{L('Choisir un autre fichier')}</button>
+          </div>
+        </div>}
         {doubt && <div className="c5-note" role="alert">
           <p>{L('Ce document ressemble à :')} <b>{L(DOC_KIND_LABEL[doubt.kind])}</b>. {L('Tu as choisi :')} <b>{L(pieces.find(p => p.key === doubt.target)?.label ?? '')}</b>.{doubt.advice.type === 'NOT_IDENTITY' && <> {L('Pour créer ton entreprise, il faut ta carte d’identité ou ton passeport.')}</>}</p>
           <div className="c5-actions">
             {doubt.advice.type === 'MOVE' && <button type="button" className="c5-btn small" disabled={busy} onClick={() => { const d = doubt, key = doubt.advice.type === 'MOVE' ? doubt.advice.key : doubt.target; void run(() => storePiece(d.file, d.b64, key)); }}>{L('Le ranger comme')} « {L(pieces.find(p => doubt.advice.type === 'MOVE' && p.key === doubt.advice.key)?.label ?? '')} »</button>}
             <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => { const d = doubt; void run(() => storePiece(d.file, d.b64, d.target)); }}>{L('Envoyer quand même')}</button>
-            <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => setDoubt(null)}>{L('Choisir un autre fichier')}</button>
+            <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => { setDoubt(null); setPicked(null); }}>{L('Choisir un autre fichier')}</button>
           </div>
         </div>}
         {ci && <SeatLease business={business} record={record} documents={documents} onRefresh={onRefresh} />}

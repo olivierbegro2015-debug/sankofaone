@@ -336,6 +336,9 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
       const err = appointmentError(req, Date.now());
       if (err) fail(400, 'INVALID_INPUT', err);
       const existing = await (await import('./whatsappCreation.server')).whatsappExisting(ctx, 'expert_appointments', bid, whatsappCreationId); if (existing) return toAppt(existing);
+      // Cahier UX DEV-03 : la même demande encore en attente n'est pas créée une seconde fois (double appui, renvoi après coupure).
+      const twin = await q(db.from('expert_appointments').select('*').eq('business_id', bid).eq('status', 'REQUESTED').eq('profession', req.profession).eq('mode', req.mode).eq('topic', req.topic.trim()).order('created_at', { ascending: false }).limit(1)) as Row[];
+      if (twin[0]) return { ...toAppt(twin[0]), duplicate: true };
       const slots = req.slots.map(s => new Date(s).toISOString());
       const row = await q(db.from('expert_appointments').insert({ ...(whatsappCreationId ? { id: whatsappCreationId } : {}), business_id: bid, requested_by: actor.id, country: business.country, profession: req.profession, topic: req.topic.trim(), mode: req.mode, preferred_slots: slots }).select('*').single()) as Row;
       await audit(bid, 'APPOINTMENT_REQUESTED', row.id);

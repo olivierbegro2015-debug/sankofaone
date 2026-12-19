@@ -16,7 +16,7 @@ import { EntreprenantSources } from './EntreprenantSources';
 import { dossierReference } from './v5/track';
 import { groupDossierDocuments, pairFormats, fieldLabel, type DocumentReview, type DossierLink, type LinkedDocument } from './dossierDocuments';
 import { ActRow } from './AdminFormalizationDocs';
-import { REVIEW_NOTES, addReviewNote, idExpired, previewKind } from './staffReview';
+import { MAX_PIECE_REASON, PIECE_RETURN_LABEL, RETURNABLE_PIECES, REVIEW_NOTES, addReviewNote, idExpired, previewKind } from './staffReview';
 import { pieceRequests } from './pieceRequests';
 import { downloadAdminFile, fetchAdminFile, zipAdminFiles } from './adminFiles';
 import { StateDeskTransmit } from './StateDeskTransmit';
@@ -38,6 +38,8 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
   const [note, setNote] = useState('');
   const [source, setSource] = useState(entCfg?.officialUrl ?? pack?.source ?? '');
   const [confirmed, setConfirmed] = useState(false);
+  // DOS-02 : motif écrit par papier à refaire (vide = papier non demandé).
+  const [pieceAsks, setPieceAsks] = useState<Record<string, string>>({});
   const [reference, setReference] = useState(String(item.data['claimedReference'] ?? ''));
   const [authority, setAuthority] = useState(entCfg?.authority ?? pack?.authority ?? '');
   const [date, setDate] = useState('');
@@ -56,7 +58,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
   async function send(action: string) {
     setBusy(true); setError(''); setNotice('');
     try {
-      if (action === 'APPROVED' || action === 'DRAFT') await request('/v2/admin/review', { method: 'POST', body: JSON.stringify({ businessId: item.businessId, kind: item.kind, id: item.id, action, note, source, nationalValidation: confirmed }) });
+      if (action === 'APPROVED' || action === 'DRAFT') await request('/v2/admin/review', { method: 'POST', body: JSON.stringify({ businessId: item.businessId, kind: item.kind, id: item.id, action, note, source, nationalValidation: confirmed, ...(action === 'DRAFT' ? { pieces: Object.entries(pieceAsks).filter(([, reason]) => reason.trim()).map(([key, reason]) => ({ key, reason: reason.trim() })) } : {}) }) });
       else await request('/v2/admin/dossier', { method: 'POST', body: JSON.stringify({ businessId: item.businessId, id: item.id, action, documentId, reference, date, authority, note, source, mandateConfirmed: confirmed, authenticityConfirmed: confirmed, conflictResolved: disputeResolved, mandateChecked }) });
       setNotice('Étape enregistrée et client notifié.'); onRefresh();
     } catch (e) { setError(e instanceof Error ? e.message : 'Enregistrement impossible.'); }
@@ -245,6 +247,7 @@ export function StaffFormalization({ item, onRefresh }: { item: AdminReviewItem;
         <label>Source nationale / source du contrôle<input type="url" required value={source} onChange={e => setSource(e.target.value)} /></label>
         {next && <><label>Référence émise par l’autorité<input required value={reference} onChange={e => setReference(e.target.value)} maxLength={160} /></label><label>Autorité émettrice<input required value={authority} onChange={e => setAuthority(e.target.value)} maxLength={200} /></label><label>Date de la pièce<input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label><label>Pièce source du coffre<select required value={documentId} onChange={e => setDocumentId(e.target.value)}><option value="">Sélectionner</option>{documents.filter(document => document.category !== 'Formalisation').map(document => <option key={document.id} value={document.id}>{document.name}</option>)}</select></label></>}
       </div>
+      {item.status === 'IN_REVIEW' && !claim && <details className="c5-more"><summary>Papiers à refaire, un motif par papier (facultatif)</summary><p className="one-journey-note">Écris un motif seulement pour les papiers à refaire. Le client verra chaque motif à côté du papier ; ses autres papiers ne sont pas rouverts. Utilisé avec « Demander des compléments ».</p><div className="one-journey-fields">{RETURNABLE_PIECES.filter(key => typeof item.data[key] === 'string' && item.data[key] !== '' || key === 'identityDocumentId').map(key => <label key={key}>{PIECE_RETURN_LABEL[key] ?? key}<input value={pieceAsks[key] ?? ''} maxLength={MAX_PIECE_REASON} placeholder="Motif (ex. photo floue, verso manquant)" onChange={e => setPieceAsks(cur => ({ ...cur, [key]: e.target.value }))} /></label>)}</div></details>}
       {next === 'OFFICIAL_PROOF_RECORDED' && <div className="one-journey-actions"><Button type="button" variant="outline" disabled={busy || !documentId} onClick={() => void autoRead()}>Lire la pièce automatiquement</Button></div>}
       {scan?.checks && <ul className="one-journey-checks" aria-label="Contrôles automatiques">{scan.checks.map(c => <li key={c.key}><span>{c.ok ? '✓' : '✗'}</span>{c.label}</li>)}</ul>}
       <label className="one-journey-confirm"><input type="checkbox" required checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /><span>{item.status === 'IN_REVIEW' && !claim ? 'J’ai examiné les pièces, les règles nationales actuelles et la situation du déclarant ; validation interne uniquement.' : ent && next === 'OFFICIAL_PROOF_RECORDED' ? 'J’ai vérifié l’accusé d’enregistrement et le numéro de déclaration d’activité auprès de l’autorité émettrice ; cette vérification ne constitue pas une certification automatique.' : next === 'DEPOSIT_REPORTED' ? 'J’ai contrôlé le mandat, l’habilitation du déposant et le récépissé d’un dépôt réellement effectué hors plateforme.' : 'J’ai vérifié l’authenticité et la référence auprès de l’autorité émettrice ; cette vérification ne constitue pas une certification automatique.'}</span></label>

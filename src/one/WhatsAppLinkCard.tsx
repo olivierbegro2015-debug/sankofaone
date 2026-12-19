@@ -1,3 +1,4 @@
+import './lotBTerms';
 // Client settings: link this account to a WhatsApp number (one-time code sent from the phone) so Djeli can answer there.
 import { useEffect, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
@@ -34,6 +35,10 @@ export function WhatsAppLinkCard() {
     if (!r.ok) setError(L('Enregistrement impossible. Réessaie.')); else await refresh();
     setBusy(false);
   };
+  // Cahier UX ASS-03 : un code dépassé n'est plus montré comme utilisable.
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => { if (!code) return; setNowMs(Date.now()); const t = setInterval(() => setNowMs(Date.now()), 10_000); return () => clearInterval(t); }, [code]);
+  const expired = Boolean(code && Date.parse(code.expiresAt) <= nowMs);
   const message = code ? `LIER ${code.code}` : '';
   return <><div className="aux-panel aux-padded" id="whatsapp-link">
     <div className="aux-section-title"><MessageCircle size={20} /><h3>{L('WhatsApp')}</h3></div>
@@ -42,7 +47,8 @@ export function WhatsAppLinkCard() {
     {!s && !error && <p role="status" className="aux-small-copy">{L('Chargement…')}</p>}
     {s?.linked && <><p className="aux-body-copy"><strong>{L('Numéro relié')} : {s.number}</strong>{s.linkedAt && <> · {new Date(s.linkedAt).toLocaleDateString(appLocale())}</>}</p><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void remove()}>{L('Délier ce numéro')}</Button></>}
     {s && !s.linked && !code && <Button type="button" disabled={busy} onClick={() => void getCode()}>{busy ? L('Chargement…') : L('Obtenir mon code')}</Button>}
-    {s && !s.linked && code && <div className="aux-body-copy">
+    {s && !s.linked && code && expired && <div className="aux-body-copy" role="status"><p>{L('Ce code a expiré. Ton numéro n’est pas relié.')}</p><div className="c5-actions"><Button type="button" disabled={busy} onClick={() => void getCode()}>{L('Obtenir un nouveau code')}</Button><Button type="button" variant="outline" onClick={() => void refresh()}>{L('Vérifier si mon numéro est relié')}</Button></div></div>}
+    {s && !s.linked && code && !expired && <div className="aux-body-copy">
       <p>{L('Depuis ton téléphone, envoie ce message au numéro SANKOFA ONE :')}</p>
       <p style={{ fontSize: '1.4rem', letterSpacing: '0.12em' }}><strong><code>{message}</code></strong></p>
       <p className="aux-small-copy">{L('Valable jusqu’à')} {new Date(code.expiresAt).toLocaleTimeString(appLocale(), { hour: '2-digit', minute: '2-digit' })}. {L('Une seule utilisation.')}</p>
