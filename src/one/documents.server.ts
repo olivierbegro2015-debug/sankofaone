@@ -78,7 +78,7 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 /** Champs techniques ou internes jamais reproduits dans le dossier du client (identifiants de fichiers, empreintes, notes de l’équipe…). */
-const HIDDEN_FIELD = /(DocumentId|Hash|At|By|Source|Note|Key|Consent)$|^(origin|relation|qualification|conflict|mandate|seatDeviceLatitude|seatDeviceLongitude|officialReference|depositReference|claimedReference|reviewNote|reviewedBy)$/;
+const HIDDEN_FIELD = /(DocumentId|Hash|At|By|Source|Note|Key|Consent)$|^(origin|relation|qualification|conflict|mandate|seatDeviceLatitude|seatDeviceLongitude|officialReference|depositReference|claimedReference|reviewNote|reviewPieces|reviewedBy)$/;
 const VALUE_LABELS: Record<string, Record<string, string>> = {
   circuit: { ssp: 'Sous seing privé', notarie: 'Acte notarié' },
   contributionType: { numeraire: 'Apports en numéraire', nature: 'Apports en nature', mixte: 'Apports en numéraire et en nature' },
