@@ -44,7 +44,7 @@ export function ClientYouthCard() {
   const o = info.offer;
   return <section className="aux-panel aux-padded one-settings-card" aria-labelledby="yc-title">
     <h3 id="yc-title" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><BadgeCheck size={18} /> {L('Carte Jeune : tes avantages entrepreneur')}</h3>
-    <p>{L('Avec ta Carte Jeunes CIV vérifiée')} : −{o.pct} % {L('sur tous les services SANKOFA ONE, à chaque paiement, tant que ta carte est valable.')} {L('Les frais officiels ne changent pas.')}</p>
+    <p>{L('Avec ta Carte Jeunes CIV vérifiée')} : −{o.pct} % {L('sur la création de ton entreprise, les abonnements et la modification d’entreprise, à chaque paiement, tant que ta carte est valable.')} {L('Les frais officiels ne changent pas.')}</p>
     {!info.discountsActive && <p><small>{L('Les remises ne sont pas encore ouvertes : tu peux déjà faire vérifier ta carte.')}</small></p>}
     <p><strong>{L('Statut')} : {L(YOUTH_STATUS_LABEL[info.status])}</strong>{info.cardLast4 ? ` · ${L('carte')} …${info.cardLast4}` : ''}{info.verifiedAt ? ` · ${L('vérifiée le')} ${day(info.verifiedAt)}` : ''}{info.validUntil ? ` · ${L('valable jusqu’au')} ${day(info.validUntil)}` : ''}</p>
     {info.note && <p>{info.note}</p>}

@@ -87,6 +87,8 @@ export async function youthCardClientRoutes(ctx: EngineContext, method: string, 
     if (error?.code === '23505') fail(409, 'CARD_IN_USE', 'Cette carte est déjà rattachée à un autre compte. Contacte Legalis Africa si c’est une erreur.');
     if (error || !upd?.length) fail(409, 'STALE', 'Ta demande a changé entre-temps. Recharge la page.');
     linkId = String(current.id);
+    // The earlier photo is no longer referenced by any request: remove it so it can never be left behind.
+    if (current.card_image_path && current.card_image_path !== path) { const rm = await db.storage.from(YOUTH_BUCKET).remove([String(current.card_image_path)]); if (rm.error) console.error('youth card old photo cleanup', rm.error.message); }
   } else {
     const { data: ins, error } = await db.from('youth_card_links').insert({ user_id: actor.id, ...fields }).select('id').single();
     if (error || !ins) await dropFile();

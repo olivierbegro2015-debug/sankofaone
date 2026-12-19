@@ -68,7 +68,7 @@ async def main():
     await page.goto('http://localhost:8080/?espace=1#settings',wait_until='domcontentloaded')
     card=page.get_by_role('region',name='Carte Jeune : tes avantages entrepreneur',exact=True)
     await expect(card).to_be_visible()
-    await expect(card).to_contain_text('−50 % sur tous les services SANKOFA ONE, à chaque paiement, tant que ta carte est valable.')
+    await expect(card).to_contain_text('−50 % sur la création de ton entreprise, les abonnements et la modification d’entreprise, à chaque paiement, tant que ta carte est valable.')
     send=card.get_by_role('button',name='J’ai une Carte Jeune',exact=True)
     await card.get_by_label('Numéro de ta Carte Jeune',exact=True).fill('CJ-2026-00AB12')
     await card.get_by_role('checkbox').check()
