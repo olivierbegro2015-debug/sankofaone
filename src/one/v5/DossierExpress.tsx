@@ -57,12 +57,12 @@ const BADGE_TONE: Record<PieceStatus, string> = { PROVIDED: '', TO_PROVIDE: 'war
 const MIMES = ['application/pdf', 'image/png', 'image/jpeg'];
 const toB64 = (f: File) => readFileBase64(f, L('Impossible d’ouvrir ce fichier.'));
 
-type Props = { business: Business; record?: RecordItem | undefined; documents: DocumentItem[]; lang: UiLang; contactDefault?: string; onRefresh: () => Promise<void>; onCreated: (id: string) => void };
+type Props = { business: Business; record?: RecordItem | undefined; documents: DocumentItem[]; lang: UiLang; contactDefault?: string; initialStep?: number | undefined; onRefresh: () => Promise<void>; onCreated: (id: string) => void };
 
-export function DossierExpress({ business, record, documents, lang, contactDefault, onRefresh, onCreated }: Props) {
+export function DossierExpress({ business, record, documents, lang, contactDefault, initialStep, onRefresh, onCreated }: Props) {
   const data = record?.data ?? {};
   const str = (k: string, fallback = '') => String(data[k] ?? fallback);
-  const [step, setStep] = useState(() => Math.min(3, expressResumeStep(record, documents)));
+  const [step, setStep] = useState(() => record && initialStep !== undefined && Number.isInteger(initialStep) && initialStep >= 0 && initialStep <= 3 ? initialStep : Math.min(3, expressResumeStep(record, documents)));
   const [project, setProject] = useState({ companyName: str('companyName', business.name), activity: str('activity', business.activity ?? ''), address: str('address') });
   const [info, setInfo] = useState({ manager: str('manager'), contact: str('contact', contactDefault ?? ''), maritalStatus: str('maritalStatus') });
   const [honour, setHonour] = useState(false);

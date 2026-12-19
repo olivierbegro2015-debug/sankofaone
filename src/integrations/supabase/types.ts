@@ -8839,6 +8839,18 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      finalize_document_correction: {
+        Args: {
+          p_actor: string
+          p_actor_name: string
+          p_applied: number[]
+          p_docs: Json
+          p_key: string
+          p_precheck: string
+          p_skipped: number[]
+        }
+        Returns: Json
+      }
       finalize_sankofa_payment: {
         Args: {
           p_amount: number
@@ -8906,6 +8918,7 @@ export type Database = {
         }
         Returns: Json
       }
+      queue_search_text: { Args: { v: string }; Returns: string }
       record_ai_entitlement: {
         Args: {
           _business_id: string
@@ -8966,6 +8979,23 @@ export type Database = {
       reserve_ai_usage: {
         Args: { _feature: string; _limit: number; _subject: string }
         Returns: boolean
+      }
+      sankofa_review_queue: {
+        Args: {
+          p_country: string
+          p_digits: string
+          p_filter: string
+          p_from: string
+          p_global: boolean
+          p_now: string
+          p_page: number
+          p_scope: string[]
+          p_search: string
+          p_supported: string[]
+          p_term: string
+          p_to: string
+        }
+        Returns: Json
       }
       second_step_ok: { Args: Record<PropertyKey, never>; Returns: boolean }
       security_self_check: { Args: Record<PropertyKey, never>; Returns: Json }

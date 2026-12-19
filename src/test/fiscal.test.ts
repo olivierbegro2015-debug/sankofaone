@@ -18,3 +18,16 @@ describe('calendrier fiscal automatique', () => {
   });
   it('pays non configuré : aucune échéance inventée', () => expect(fiscalDeadlines('KE', 'SARL', new Date(), 12)).toEqual([]));
 });
+
+import { reminderStep } from '../one/fiscal.server';
+import { REMINDER_DAYS } from '../one/fiscal';
+describe('rappels du cahier du 17 décembre', () => {
+  it('prévoit J−15, J−7 et J−1 pour le 30 juin : 15, 23 et 29 juin', () => {
+    expect(REMINDER_DAYS).toEqual([15, 7, 1]);
+    for (const [date, expected] of [['2026-06-15', 15], ['2026-06-23', 7], ['2026-06-29', 1]] as const) {
+      expect(reminderStep((Date.parse('2026-06-30') - Date.parse(date)) / 86400000)).toBe(expected);
+    }
+    expect(reminderStep(16)).toBeUndefined();
+    expect(reminderStep(-1)).toBeUndefined();
+  });
+});

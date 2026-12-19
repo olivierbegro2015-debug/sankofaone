@@ -156,23 +156,38 @@ export async function applyCorrections(db: Db, scope: AdminScope, o: { recordId:
   const pdf = await docxToPdf(docx, doc.name.replace(/\.docx$/i, ''));
   const sha = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b as BufferSource))].map(x => x.toString(16).padStart(2, '0')).join('');
   const bid = pc.business_id as string;
+  const uploaded: string[] = [];
   const store = async (bytes2: Uint8Array, name: string, mime: string) => {
     const id = crypto.randomUUID(); const path = `${bid}/${id}`;
     const up = await db.storage.from('documents').upload(path, bytes2, { contentType: mime, upsert: false });
     if (up.error) throw new Error(`storage: ${up.error.message}`);
-    // version: placeholder, allocated by the documents_version_serial trigger.
-    const { error } = await db.from('documents').insert({ id, business_id: bid, name, category: doc.category, mime_type: mime, size: bytes2.length, checksum: await sha(bytes2), version: 1, storage_path: path });
-    if (error) throw new Error(`documents: ${error.message}`);
-    return id;
+    uploaded.push(path);
+    return { id, name, category: doc.category, mime_type: mime, size: bytes2.length, checksum: await sha(bytes2), storage_path: path };
   };
-  const wordId = await store(docx, doc.name, DOCX);
-  const pdfId = await store(pdf, doc.name.replace(/\.docx$/i, '.pdf'), 'application/pdf');
-  const note = `Version corrigée après précontrôle — propositions ${applied.join(', ')} acceptées par ${o.actorName}`.slice(0, 500);
-  const { error: lErr } = await db.from('record_documents').insert([wordId, pdfId].map(id => ({ business_id: bid, record_id: o.recordId, document_id: id, role: 'GENERATED', link_source: 'CORRECTION', field: '', generation_action: 'DOCUMENT_CORRECTED', linked_by: o.actorId, note })));
-  if (lErr) throw new Error(`link: ${lErr.message}`);
-  const { error: cErr } = await db.from('document_corrections').insert({ precheck_id: pc.id, business_id: bid, record_id: o.recordId, source_document_id: doc.id, new_document_ids: [wordId, pdfId], applied_items: applied, skipped_items: skipped, applied_by: o.actorId, applied_by_name: o.actorName.slice(0, 120), idempotency_key: key });
-  if (cErr) throw new Error(`correction: ${cErr.message}`);
-  return { reused: false, businessId: bid, newDocumentIds: [wordId, pdfId], applied, skipped };
+  const clean = async (paths: string[]) => {
+    if (!paths.length) return;
+    const { error } = await db.storage.from('documents').remove(paths);
+    if (error) console.error('correction temporary files', error.name);
+  };
+  let finalizationStarted = false;
+  try {
+    const docs = [await store(docx, doc.name, DOCX), await store(pdf, doc.name.replace(/\.docx$/i, '.pdf'), 'application/pdf')];
+    // Documents, links and immutable correction are committed in one serialized transaction.
+    finalizationStarted = true;
+    const { data: result, error } = await db.rpc('finalize_document_correction', {
+      p_precheck: pc.id, p_key: key, p_docs: docs, p_applied: applied, p_skipped: skipped,
+      p_actor: o.actorId, p_actor_name: o.actorName.slice(0, 120),
+    });
+    if (error || !result) throw new Error(`correction: ${error?.message ?? 'missing result'}`);
+    const saved = result as { reused: boolean; businessId: string; newDocumentIds: string[]; applied: number[]; skipped: number[] };
+    await clean(docs.filter(d => !saved.newDocumentIds.includes(d.id)).map(d => d.storage_path));
+    return saved;
+  } catch (error) {
+    // Before the transaction starts, only this request's temporary uploads exist.
+    // After it starts, a network error is ambiguous: preserve every file (even if a read finds none yet).
+    if (!finalizationStarted) await clean(uploaded);
+    throw error;
+  }
 }
 
 /** Précontrôles du dossier avec dernière décision par proposition et version corrigée éventuelle. */

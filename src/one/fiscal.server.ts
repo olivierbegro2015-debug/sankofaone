@@ -28,7 +28,7 @@ export async function syncBusinessFiscal(db: Db, business: { id: string; country
   return created;
 }
 
-/** Reminder threshold reached today: the tightest one (7 days, then 1 day). Missed thresholds are not replayed. */
+/** Reminder threshold reached today: the tightest one (15 days, then 7 days, then 1 day). Missed thresholds are not replayed. */
 export function reminderStep(days: number): number | undefined {
   if (days < 0) return undefined;
   const reached = REMINDER_DAYS.filter(d => days <= d);

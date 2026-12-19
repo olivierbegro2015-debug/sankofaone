@@ -12,7 +12,7 @@ import '../documentPhotoTerms';
 
 const day = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); };
 
-type Props = { records: RecordItem[]; legalForm: string; documents: DocumentItem[]; businessId: string; onRefresh: () => unknown; onCreate: () => void; onDocuments: () => void; onAdvisor: () => void };
+type Props = { records: RecordItem[]; legalForm: string; documents: DocumentItem[]; businessId: string; onRefresh: () => unknown; onCreate: (recordId: string, initialStep?: number) => void; onDocuments: () => void; onAdvisor: () => void };
 
 export function DossierCards({ records, legalForm, documents, businessId, onRefresh, onCreate, onDocuments, onAdvisor }: Props) {
   const [open, setOpen] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export function DossierCards({ records, legalForm, documents, businessId, onRefr
       const step = dossierStep(r.status);
       const next = dossierNext(r, legalForm, documents);
       const expanded = open === r.id;
-      const act = () => next.target === 'create' ? onCreate() : next.target === 'documents' ? onDocuments() : next.target === 'certificate' ? setOpen(r.id) : undefined;
+      const act = () => next.target === 'create' ? onCreate(r.id, next.initialStep) : next.target === 'documents' ? onDocuments() : next.target === 'certificate' ? setOpen(r.id) : undefined;
       return <article key={r.id} className="c5-panel c5-dossier-card">
         <div className="c5-panel-head"><div><p className="c5-eyebrow">{dossierReference(r.id)}</p><h2 className="c5-panel-title">{r.title}</h2></div><span className="c5-badge">{L(TRACK_BADGE[r.status] ?? r.status)}</span></div>
         <p className="c5-dossier-step"><strong>{step.finished ? L('Terminé') : `${L('Étape')} ${step.number} ${L('sur')} ${step.of}`}</strong> · {L(step.title)}</p>

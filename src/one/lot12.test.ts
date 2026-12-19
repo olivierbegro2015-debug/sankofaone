@@ -92,8 +92,10 @@ describe('langue de l’interface par pays', () => {
 });
 
 describe('rappels fiscaux', () => {
-  it('rappel à 7 jours puis à 1 jour, jamais après l’échéance', () => {
-    expect(reminderStep(10)).toBeUndefined();
+  it('rappel à 15, 7 puis 1 jour, jamais après l’échéance', () => {
+    expect(reminderStep(16)).toBeUndefined();
+    expect(reminderStep(15)).toBe(15);
+    expect(reminderStep(10)).toBe(15);
     expect(reminderStep(7)).toBe(7);
     expect(reminderStep(3)).toBe(7);
     expect(reminderStep(1)).toBe(1);

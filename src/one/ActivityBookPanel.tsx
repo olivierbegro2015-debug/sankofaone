@@ -1,3 +1,5 @@
+import './documentPhotoTerms';
+import { setUnsaved } from './unsavedWork';
 // Gérer · Livre privé d'activité (AUDCG art. 31) : recettes et dépenses dans l'ordre, corrections par ligne opposée.
 import { useEffect, useState } from 'react';
 import { BookOpen, Download, Undo2 } from 'lucide-react';
@@ -19,10 +21,12 @@ export function ActivityBookPanel({ businessId, country, isOwner }: { businessId
   const base = `/v2/businesses/${businessId}/activity-book`;
   const load = () => request<Book>(base, { fresh: true }).then(b => { setBook(b); setBlocked(''); }).catch(e => { setBlocked(e instanceof Error ? e.message : ''); reportLoadError(e); });
   useEffect(() => { void load(); }, [businessId]);
+  useEffect(() => { const key = `activity-book:${businessId}`; setUnsaved(key, Boolean(form.amount || form.counterpart || form.label)); return () => setUnsaved(key, false); }, [businessId, form.amount, form.counterpart, form.label]);
   if (!ACTIVITY_BOOK_ENABLED) return null;
   if (!book) return blocked ? <section className="c5-panel"><h2 className="c5-panel-title"><BookOpen size={18} aria-hidden /> {L('Livre privé d’activité')}</h2><p className="c5-note">{blocked}</p></section> : null;
   const cur = book.currency;
-  const fmt = (n: number) => `${n.toLocaleString('fr-FR')} ${cur}`;
+  const shownCurrency = cur === 'XOF' || cur === 'XAF' ? 'FCFA' : cur;
+  const fmt = (n: number) => `${n.toLocaleString('fr-FR')} ${shownCurrency}`;
   const corrected = new Set(book.entries.map(e => e.correctsId).filter(Boolean));
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -33,7 +37,7 @@ export function ActivityBookPanel({ businessId, country, isOwner }: { businessId
     catch (er) { setError(er instanceof Error ? er.message : L('Envoi impossible.')); } finally { setBusy(false); }
   }
   async function correct(x: CashEntry) {
-    if (!confirm(L('Annuler cette opération par une ligne opposée ? La ligne d’origine reste visible.'))) return;
+    if (!confirm(L('Cette correction annulera l’effet du montant. L’original restera visible. Continuer ?'))) return;
     try { await request(`${base}/${x.id}/correct`, { method: 'POST', body: '{}' }); await load(); } catch (er) { setError(er instanceof Error ? er.message : L('Action impossible.')); }
   }
   async function download() {
@@ -47,20 +51,21 @@ export function ActivityBookPanel({ businessId, country, isOwner }: { businessId
     {(() => { const m = monthTotals(book.entries, today().slice(0, 7)); return <dl className="c5-chips-row" aria-label={L('Ce mois-ci')}>
       <div><dt>{L('Reçu ce mois-ci')}</dt><dd>{fmt(m.resourcesCash + m.resourcesOther)}</dd></div>
       <div><dt>{L('Dépensé ce mois-ci')}</dt><dd>{fmt(m.uses)}</dd></div>
-      <div><dt>{L('Reste ce mois-ci')}</dt><dd>{fmt(m.net)}</dd></div>
+      <div><dt>{L('Différence du mois')}</dt><dd>{fmt(m.net)}</dd></div>
     </dl>; })()}
+    <p className="c5-note">{L('La différence est l’argent reçu moins l’argent dépensé. Ce n’est ni un bénéfice ni ton solde bancaire.')}</p>
     <dl className="c5-chips-row">
       <div><dt>{L('Reçu en espèces')}</dt><dd>{fmt(book.totals.resourcesCash)}</dd></div>
       <div><dt>{L('Reçu autrement')}</dt><dd>{fmt(book.totals.resourcesOther)}</dd></div>
       <div><dt>{L('Dépensé')}</dt><dd>{fmt(book.totals.uses)}</dd></div>
-      <div><dt>{L('Reste')}</dt><dd>{fmt(book.totals.net)}</dd></div>
+      <div><dt>{L('Différence reçue − dépensée')}</dt><dd>{fmt(book.totals.net)}</dd></div>
     </dl>
     {isOwner && <form onSubmit={submit} className="c5-form">
       <div className="c5-chips-row" role="group" aria-label={L('Type')}>
-        {(['RESOURCE', 'USE'] as const).map(n => <button key={n} type="button" className="c5-opt c5-opt-sm" aria-pressed={form.nature === n} onClick={() => setForm({ ...form, nature: n })}>{L(n === 'RESOURCE' ? 'Argent reçu' : 'Argent dépensé')}</button>)}
+        {(['RESOURCE', 'USE'] as const).map(n => <button key={n} type="button" className="c5-opt c5-opt-sm" aria-pressed={form.nature === n} onClick={() => setForm({ ...form, nature: n })}>{L(n === 'RESOURCE' ? 'J’ai reçu' : 'J’ai dépensé')}</button>)}
       </div>
       <label>{L('Date')}<input type="date" max={today()} value={form.operationDate} onChange={e => setForm({ ...form, operationDate: e.target.value })} required /></label>
-      <label>{L('Montant')} ({cur})<input inputMode="numeric" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value.replace(/\D/g, '') })} required /></label>
+      <label>{L('Montant')} ({shownCurrency})<input inputMode="numeric" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value.replace(/\D/g, '') })} required />{form.amount && <output aria-live="polite">{fmt(Number(form.amount))}</output>}</label>
       <label>{L(form.nature === 'RESOURCE' ? 'Reçu de qui ?' : 'Payé à qui ?')}<input value={form.counterpart} maxLength={200} onChange={e => setForm({ ...form, counterpart: e.target.value })} required /></label>
       <label>{L('Pour quoi ?')}<input value={form.label} maxLength={200} onChange={e => setForm({ ...form, label: e.target.value })} required /></label>
       <div className="c5-chips-row" role="group" aria-label={L('Règlement')}>
@@ -71,6 +76,7 @@ export function ActivityBookPanel({ businessId, country, isOwner }: { businessId
     </form>}
     {book.entries.length > 0 ? <ul className="c5-list">{[...book.entries].reverse().map(x => <li key={x.id}>
       <span>{x.operationDate} · {L(x.nature === 'RESOURCE' ? 'Reçu' : 'Dépensé')} · <b>{fmt(x.amount)}</b> · {x.label} · {x.counterpart} · {L(x.payment === 'CASH' ? 'Espèces' : 'Autre')}</span>
+      {corrected.has(x.id) && <strong className="c5-badge">{L('Corrigée')}</strong>}
       {isOwner && !x.correctsId && !corrected.has(x.id) && <button type="button" className="c5-btn secondary small" onClick={() => void correct(x)}><Undo2 size={14} aria-hidden /> {L('Corriger')}</button>}
     </li>)}</ul> : <p className="c5-note">{L('Aucune opération pour le moment.')}</p>}
     <div className="c5-actions"><button type="button" className="c5-btn secondary small" onClick={() => void download().catch(reportLoadError)}><Download size={14} aria-hidden /> {L('Télécharger le livre')}</button></div>

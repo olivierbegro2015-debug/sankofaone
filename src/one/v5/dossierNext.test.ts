@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dossierNext, dossierStep } from './dossierNext';
+import { ENTREPRENANT_ORIGIN } from '../entrepreneurStatus';
 import type { DocumentItem, RecordItem } from '../types';
 
 const rec = (status: string, data: Record<string, unknown> = {}) => ({ id: 'r1', kind: 'formalizations', status, title: 'Ma SARL', data, createdAt: '', updatedAt: '' }) as unknown as RecordItem;
@@ -20,10 +21,14 @@ describe('Lot 5 « Mes dossiers » : étape et prochaine action', () => {
   it('brouillon complet : envoyer', () => { expect(dossierNext(rec('DRAFT', full), 'SARL', [idDoc]).id).toBe('submit'); });
   it('renvoyé par l’équipe : la demande est montrée', () => {
     const n = dossierNext(rec('DRAFT', { ...full, reviewType: 'HUMAN', reviewNote: 'CNI illisible' }), 'SARL', [idDoc]);
-    expect(n).toMatchObject({ id: 'fix', target: 'create' });
+    expect(n).toMatchObject({ id: 'fix', target: 'create', initialStep: 2 });
     expect(n.reason).toContain('CNI illisible');
   });
   it('en contrôle : rien à faire', () => { expect(dossierNext(rec('IN_REVIEW', full), 'SARL', [idDoc]).target).toBe('wait'); });
+  it('le justificatif entreprenant ouvre la page de création avec son formulaire de dépôt', () => {
+    expect(dossierNext(rec('APPROVED', { origin: ENTREPRENANT_ORIGIN }), 'ENTREPRENANT', [])).toMatchObject({ id: 'receipt', target: 'create' });
+    expect(dossierNext(rec('DEPOSIT_REPORTED'), 'SARL', [])).toMatchObject({ id: 'certificate', target: 'certificate' });
+  });
   it('dépôt signalé : ajouter le certificat, puis attendre une fois envoyé', () => {
     expect(dossierNext(rec('DEPOSIT_REPORTED'), 'SARL', []).target).toBe('certificate');
     expect(dossierNext(rec('DEPOSIT_REPORTED', { certificateDocumentId: 'c' }), 'SARL', []).target).toBe('wait');

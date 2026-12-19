@@ -59,3 +59,15 @@ describe('totaux du mois (audit 27 nov.)', () => {
     expect(mt(list, '2026-10').net).toBe(99000);
   });
 });
+
+describe('cas du cahier de simplification : différence du mois', () => {
+  it('20 000 reçus moins 7 000 dépensés donnent 13 000, puis la correction donne 20 000', () => {
+    const received = { ...base, id: 'received', operationDate: '2026-12-18', amount: 20000 };
+    const spent = { ...base, id: 'spent', operationDate: '2026-12-18', nature: 'USE' as const, amount: 7000, counterpart: 'Fournisseur' };
+    expect(mt([received, spent], '2026-12').net).toBe(13000);
+    const correction = correctionFor(spent, 'correction', '2026-12-18T12:00:00Z', 'Essai', [received, spent]);
+    expect(mt([received, spent, correction], '2026-12').net).toBe(20000);
+    expect(spent.amount).toBe(7000);
+    expect(() => correctionFor(spent, 'second', '', 'Essai', [received, spent, correction])).toThrow(/déjà corrigée/);
+  });
+});

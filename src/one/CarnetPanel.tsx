@@ -1,3 +1,4 @@
+import { setUnsaved } from './unsavedWork';
 // Gérer · Carnet de la journée (cahier du 17 déc. 2026, GER) : vendu, reçu, reste à recevoir, caisse, clôture.
 // Every figure comes from the server; this screen only collects one operation at a time and shows the last durable state.
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
@@ -44,6 +45,7 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
     request<View>(base, { fresh: true }).then(v => { if (live) { setView(v); setBlocked(''); } }).catch(e => { if (live) { setBlocked(e instanceof Error ? e.message : ''); reportLoadError(e); } });
     return () => { live = false; };
   }, [base]);
+  useEffect(() => { const key = `carnet:${businessId}`; setUnsaved(key, Boolean((mode && [form.amount, form.cash, form.mobile, form.bank, form.customer, form.label, form.reason].some(Boolean)) || photo || pending || attaching?.photo || cancelling?.reason)); return () => setUnsaved(key, false); }, [businessId, mode, form, photo, pending, attaching, cancelling]);
   if (!view) return blocked ? <section className="c5-panel"><h2 className="c5-panel-title"><BookOpenCheck size={18} aria-hidden /> {L('Mon carnet du jour')}</h2><p className="c5-note" role="alert">{blocked}</p></section> : null;
 
   const unit = view.currency === 'XOF' || view.currency === 'XAF' ? 'FCFA' : view.currency;

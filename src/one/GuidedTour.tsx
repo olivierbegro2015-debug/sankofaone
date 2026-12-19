@@ -1,5 +1,5 @@
-// Visite guidée de l'espace client : s'ouvre à la première visite (préférence d'affichage locale), relançable à tout moment.
-import { useEffect, useState } from 'react';
+// Optional client-space tour: starts only after an explicit request.
+import { useState } from 'react';
 import { Compass, X } from 'lucide-react';
 import { L } from './appI18n';
 
@@ -16,7 +16,6 @@ const STEPS = [
 
 export function GuidedTour() {
   const [step, setStep] = useState<number | null>(null);
-  useEffect(() => { try { if (!localStorage.getItem(KEY)) setStep(0); } catch { /* stockage indisponible */ } }, []);
   const close = () => { setStep(null); try { localStorage.setItem(KEY, '1'); } catch { /* ignore */ } };
   const s = step === null ? null : STEPS[step];
   return <>

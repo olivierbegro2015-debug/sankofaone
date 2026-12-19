@@ -9,7 +9,7 @@ import { TRACK_STEPS, trackPosition } from './track';
 export type DossierNextTarget = 'create' | 'certificate' | 'documents' | 'wait';
 /** Who has to act now, in plain words: the client, or the team while the client waits. */
 export const dossierActor = (next: { target: DossierNextTarget }): 'Toi' | 'L’équipe SANKOFA ONE' => next.target === 'wait' ? 'L’équipe SANKOFA ONE' : 'Toi';
-export type DossierNext = { id: string; title: string; reason: string; target: DossierNextTarget };
+export type DossierNext = { id: string; title: string; reason: string; target: DossierNextTarget; initialStep?: number };
 
 export const TRACK_STEP_TITLE: Record<(typeof TRACK_STEPS)[number], string> = {
   saved: 'Dossier enregistré', review: 'Contrôle LEGALIS AFRICA', filing: 'Dépôt auprès de l’autorité', proof: 'Preuve officielle',
@@ -27,15 +27,15 @@ export function dossierNext(record: RecordItem, legalForm: string, documents: Do
   const d = record.data;
   const returned = record.status === 'DRAFT' && d['reviewType'] === 'HUMAN' && typeof d['reviewNote'] === 'string' && d['reviewNote'].trim() !== '';
   if (record.status === 'DRAFT' || record.status === 'INCOMPLETE') {
-    if (returned) return { id: 'fix', title: 'Compléter ce que l’équipe demande', reason: `L’équipe demande : ${String(d['reviewNote']).trim().slice(0, 300)}`, target: 'create' };
-    if (!linkedDocument(d, 'identityDocumentId', documents)) return { id: 'identity', title: 'Ajouter ta CNI ou ton passeport', reason: 'C’est la seule pièce indispensable.', target: 'create' };
+    if (returned) return { id: 'fix', title: 'Compléter ce que l’équipe demande', reason: `L’équipe demande : ${String(d['reviewNote']).trim().slice(0, 300)}`, target: 'create', initialStep: 2 };
+    if (!linkedDocument(d, 'identityDocumentId', documents)) return { id: 'identity', title: 'Ajouter ta CNI ou ton passeport', reason: 'C’est la seule pièce indispensable.', target: 'create', initialStep: 1 };
     const blockers = submitBlockers(record, legalForm, documents);
     if (blockers.length) return { id: 'finish', title: 'Terminer ton dossier', reason: blockers[0]!, target: 'create' };
     return { id: 'submit', title: 'Envoyer ton dossier pour contrôle', reason: 'Tout est prêt : l’équipe ne peut le contrôler qu’une fois envoyé.', target: 'create' };
   }
   if (record.status === 'IN_REVIEW') return { id: 'wait-review', title: 'Rien à faire pour l’instant', reason: 'L’équipe contrôle ton dossier. Tu seras prévenu.', target: 'wait' };
   // An approved « entreprenant » declaration is filed by the client: the next step is theirs, not a wait.
-  if (record.status === 'APPROVED' && d['origin'] === ENTREPRENANT_ORIGIN && !d['receiptDocumentId']) return { id: 'receipt', title: 'Ajouter ton justificatif de déclaration', reason: 'Ta déclaration est validée. Fais-la auprès de l’autorité, puis ajoute ici le justificatif reçu.', target: 'certificate' };
+  if (record.status === 'APPROVED' && d['origin'] === ENTREPRENANT_ORIGIN && !d['receiptDocumentId']) return { id: 'receipt', title: 'Ajouter ton justificatif de déclaration', reason: 'Ta déclaration est validée. Fais-la auprès de l’autorité, puis ajoute ici le justificatif reçu.', target: 'create' };
   if (record.status === 'APPROVED' || record.status === 'PREPARED') return { id: 'wait-filing', title: 'Rien à faire pour l’instant', reason: 'Ton dossier est validé. Le dépôt auprès de l’autorité se prépare.', target: 'wait' };
   if (record.status === 'DEPOSIT_REPORTED') {
     if (!d['origin'] && !d['certificateDocumentId']) return { id: 'certificate', title: 'Ajouter ton certificat dès que tu le reçois', reason: 'Le dépôt est signalé. Ton entreprise sera créée quand la preuve officielle sera vérifiée.', target: 'certificate' };

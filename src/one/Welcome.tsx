@@ -1,3 +1,4 @@
+import './documentPhotoTerms';
 import { clearRememberedNext, isSafeNext, rememberNext } from './nextPath';
 import { countryLoginRedirect, loginHref } from './loginLink';
 import { PasswordInput } from '@/one/PasswordInput';
@@ -11,7 +12,7 @@ import { COMPANY } from './legal';
 import { isPnriCountry } from './pnriCi';
 import { PATH_STEPS } from './informalPath';
 import './informalPathTerms';
-import { ArrowRight, Building2, Check, FlaskConical, LogIn, MessageCircle, Rocket, Store, UserPlus } from 'lucide-react';
+import { ArrowRight, Building2, Check, FlaskConical, FolderClosed, LogIn, MessageCircle, Rocket, Store, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './one.css';
 import './africa.css';
@@ -395,13 +396,23 @@ export function Welcome({ country }: { country?: string } = {}) {
       />
       {/* Les trois choix, sous la photo (demande d'Olivier, 20 nov.) ; chacun garde son intention, le pays et la langue. */}
       {/* Under the photo: 1) what do you want to do (3 choices, each with a hint), 2) my account. Same targets as before. */}
+      <section className="home-account" aria-labelledby="home-account-title" aria-busy={hasSession === null}>
+        <h2 id="home-account-title" className="home-block-title">{U.acc}</h2>
+        <a className="c5-btn home-spaces" href={hasSession === false ? loginHref(shellCountry, 'signin', { next: '/?espace=1' }) : '/?espace=1'}><LayoutGrid size={20} aria-hidden /><span>{L('Accéder à mes espaces')}<small>{U.sp}</small></span><ArrowRight size={18} aria-hidden /></a>
+        <a className="c5-btn secondary" href={hasSession !== true ? loginHref(shellCountry, 'signin', { next: '/?espace=1#documents' }) : '/?espace=1#documents'}><FolderClosed size={18} aria-hidden />{L('Suivre ma demande')}</a>
+        {/* Always shown, signed in or not (owner rule), and from the first paint so nothing pops in. */}
+        <div className="home-account-row">
+          <Link className="c5-btn secondary" to="/pays/$code" params={{ code: shellCountry.toLowerCase() }} search={{ mode: 'signup' }} hash="acces"><UserPlus size={18} aria-hidden /><span>{L('Je m’inscris')}</span></Link>
+          <Link className="c5-btn secondary" to="/pays/$code" params={{ code: shellCountry.toLowerCase() }} search={{ mode: 'signin' }} hash="acces"><LogIn size={18} aria-hidden /><span>{L('Je me connecte')}</span></Link>
+        </div>
+      </section>
       {isPnriCountry(selectedCountry) && <section className="home-path" aria-labelledby="home-pnri-title">
         <h2 id="home-pnri-title" className="home-block-title">{U.q}</h2>
         <p className="home-path-lead">{L('Choisis ta situation. SANKOFA ONE t’accompagne à ton rythme.')}</p>
         <div className="home-path-grid" onPointerDown={e => { if (e.pointerType === 'mouse') return; const c = (e.target as HTMLElement).closest('.home-path-card'); e.currentTarget.querySelectorAll('.is-pressed').forEach(n => { if (n !== c) n.classList.remove('is-pressed'); }); c?.classList.add('is-pressed'); }} onPointerCancel={e => e.currentTarget.querySelectorAll('.is-pressed').forEach(n => n.classList.remove('is-pressed'))}>
           <div className="home-path-card informal">
             <span className="home-path-badge"><Store size={22} aria-hidden /></span>
-            <span className="home-path-text"><strong>{L('Je suis dans l’informel')}</strong>
+            <span className="home-path-text"><strong>{L('Je travaille déjà sans être enregistré')}</strong>
             <small>{L('J’officialise mon activité à mon rythme, en 7 étapes simples. Une question à la fois.')}</small>
             <a className="home-path-go" href="/transition">{L('Je commence mon parcours')} <ArrowRight size={16} aria-hidden /></a>
             <a className="home-path-go" href="/outils-informel?etape=1#pnri-census-title">{L('Je recense mon activité')} <ArrowRight size={16} aria-hidden /></a></span>
@@ -412,15 +423,15 @@ export function Welcome({ country }: { country?: string } = {}) {
           </div>
           <Link className="home-path-card create" to="/simulateur" search={{ country: selectedCountry, intention: 'creer' }}>
             <span className="home-path-badge"><Rocket size={22} aria-hidden /></span>
-            <span className="home-path-text"><strong>{L('Je crée mon entreprise')}</strong>
+            <span className="home-path-text"><strong>{L('Je veux créer une entreprise')}</strong>
             <small>{U.h1}</small>
             <span className="home-path-go">{L('Crée ton entreprise')} <ArrowRight size={16} aria-hidden /></span></span>
           </Link>
           <Link className="home-path-card" to="/simulateur" search={{ country: selectedCountry, intention: 'enregistree' }}>
             <span className="home-path-badge"><Building2 size={22} aria-hidden /></span>
-            <span className="home-path-text"><strong>{L('J’ai déjà mon entreprise')}</strong>
-            <small>{L('Je gère mes factures, mes impôts et mon équipe.')}</small>
-            <span className="home-path-go">{L('Gérer mon entreprise')} <ArrowRight size={16} aria-hidden /></span></span>
+            <span className="home-path-text"><strong>{L('Mon entreprise est enregistrée')}</strong>
+            <small>{L('Ajoute ou retrouve ton entreprise avant de choisir tes outils.')}</small>
+            <span className="home-path-go">{L('Ajouter ou retrouver mon entreprise')} <ArrowRight size={16} aria-hidden /></span></span>
           </Link>
         </div>
         <div className="home-path-help">
@@ -436,15 +447,7 @@ export function Welcome({ country }: { country?: string } = {}) {
           <CtaLink secondary simulator={{ country: selectedCountry, intention: 'exerce' }}><span className="home-action-icon"><Store size={21} aria-hidden /></span><span className="home-action-label">{L('Je travaille déjà et je veux des papiers officiels')}<small>{U.h3}</small></span></CtaLink>
         </nav>
       </section>}
-      <section className="home-account" aria-labelledby="home-account-title" aria-busy={hasSession === null}>
-        <h2 id="home-account-title" className="home-block-title">{U.acc}</h2>
-        <a className="c5-btn home-spaces" href={hasSession === false ? loginHref(shellCountry, 'signin', { next: '/?espace=1' }) : '/?espace=1'}><LayoutGrid size={20} aria-hidden /><span>{L('Accéder à mes espaces')}<small>{U.sp}</small></span><ArrowRight size={18} aria-hidden /></a>
-        {/* Always shown, signed in or not (owner rule), and from the first paint so nothing pops in. */}
-        <div className="home-account-row">
-          <Link className="c5-btn secondary" to="/pays/$code" params={{ code: shellCountry.toLowerCase() }} search={{ mode: 'signup' }} hash="acces"><UserPlus size={18} aria-hidden /><span>{L('Je m’inscris')}</span></Link>
-          <Link className="c5-btn secondary" to="/pays/$code" params={{ code: shellCountry.toLowerCase() }} search={{ mode: 'signin' }} hash="acces"><LogIn size={18} aria-hidden /><span>{L('Je me connecte')}</span></Link>
-        </div>
-      </section>
+
 
       {/* 3. Les 4 étapes, selon le niveau de service du pays ; suivi et documents reçus repliés */}
       {/* These synchronous sections hydrate together before translation effects can alter their text. */}

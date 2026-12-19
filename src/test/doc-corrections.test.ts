@@ -162,8 +162,23 @@ function fakeBackend(seed: Record<string, Record<string, unknown>[]>, files: Map
   const storage = { from: () => ({
     download: async (p: string) => files.has(p) ? { data: { arrayBuffer: async () => files.get(p)!.slice().buffer }, error: null } : { data: null, error: { message: 'missing' } },
     upload: async (p: string, b: Uint8Array) => { files.set(p, b); return { error: null }; },
+    remove: async (paths: string[]) => { paths.forEach(p => files.delete(p)); return { error: null }; },
   }) };
-  return { from, storage } as never;
+  const rpc = async (name: string, p: Record<string, unknown>) => {
+    if (name !== 'finalize_document_correction') throw new Error(name);
+    const pc = t('document_prechecks').find(x => x['id'] === p['p_precheck'])!;
+    const existing = t('document_corrections').find(x => x['precheck_id'] === p['p_precheck']);
+    if (existing) return { data: { reused: true, businessId: pc['business_id'], newDocumentIds: existing['new_document_ids'], applied: existing['applied_items'], skipped: existing['skipped_items'] }, error: null };
+    const docs = p['p_docs'] as Record<string, unknown>[];
+    const ids = docs.map(d => d['id']);
+    for (const d of docs) {
+      t('documents').push({ ...d, business_id: pc['business_id'], version: t('documents').filter(x => x['name'] === d['name']).length + 1 });
+      t('record_documents').push({ business_id: pc['business_id'], record_id: pc['record_id'], document_id: d['id'], role: 'GENERATED', link_source: 'CORRECTION', field: '', created_at: new Date().toISOString() });
+    }
+    t('document_corrections').push({ precheck_id: pc['id'], record_id: pc['record_id'], new_document_ids: ids, applied_items: p['p_applied'], skipped_items: p['p_skipped'], applied_by: p['p_actor'], idempotency_key: p['p_key'] });
+    return { data: { reused: false, businessId: pc['business_id'], newDocumentIds: ids, applied: p['p_applied'], skipped: p['p_skipped'] }, error: null };
+  };
+  return { from, storage, rpc } as never;
 }
 
 describe('parcours serveur : précontrôle → décision → version corrigée → relecture à quatre yeux', () => {
@@ -223,6 +238,32 @@ describe('parcours serveur : précontrôle → décision → version corrigée �
 
     const listed = await listPrechecks(db, scopeCI, R);
     expect(listed[0]).toMatchObject({ id: pc.id, correction: { applied: [cap.n] } });
+  });
+
+  it('deux corrections simultanées ne créent qu’une paire de documents et nettoient les fichiers perdants', async () => {
+    const { db, seed, files } = setup();
+    const pc = await runPrecheck(db, scopeCI, { recordId: R, documentId: W, ...staff }, { model: null, reserve: async () => true });
+    const cap = pc.items.find(i => i.excerpt === '500 000')!;
+    await decideCorrection(db, scopeCI, { recordId: R, precheckId: pc.id, item: cap.n, decision: 'ACCEPTED', comment: 'Capital confirmé', ...staff });
+    const [a, b] = await Promise.all([applyCorrections(db, scopeCI, { recordId: R, precheckId: pc.id, ...staff }), applyCorrections(db, scopeCI, { recordId: R, precheckId: pc.id, actorId: 'u-other', actorName: 'Juriste B' })]);
+    expect(a.newDocumentIds).toEqual(b.newDocumentIds);
+    expect([a.reused, b.reused].sort()).toEqual([false, true]);
+    expect(seed['documents']).toHaveLength(3);
+    expect(seed['document_corrections']).toHaveLength(1);
+    expect(seed['record_documents']!.filter(x => x['link_source'] === 'CORRECTION')).toHaveLength(2);
+    expect(files.size).toBe(3);
+  });
+
+  it('une finalisation dont le résultat est incertain ne supprime aucun fichier, même sans document encore visible', async () => {
+    const { db, seed, files } = setup();
+    const pc = await runPrecheck(db, scopeCI, { recordId: R, documentId: W, ...staff }, { model: null, reserve: async () => true });
+    const cap = pc.items.find(i => i.excerpt === '500 000')!;
+    await decideCorrection(db, scopeCI, { recordId: R, precheckId: pc.id, item: cap.n, decision: 'ACCEPTED', comment: 'Capital confirmé', ...staff });
+    const uncertain = { ...db as object, rpc: async () => ({ data: null, error: { message: 'Network interrupted' } }) } as never;
+    await expect(applyCorrections(uncertain, scopeCI, { recordId: R, precheckId: pc.id, ...staff })).rejects.toThrow(/Network interrupted/);
+    expect(files.size).toBe(3);
+    expect(seed['documents']).toHaveLength(1);
+    expect(docxParagraphs(files.get(`${B}/${W}`)!)).toContain('Le capital social est fixé à 500 000 FCFA.');
   });
 
   it('AI budget reached: rules still run, nothing sent to the model', async () => {

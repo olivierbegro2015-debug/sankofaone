@@ -116,7 +116,12 @@ describe('contrôle quotidien des fichiers', () => {
     const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f)) files.push(p); } };
     walk('src');
     const offenders = files.filter(f => { const s = readFileSync(f, 'utf8'); return /from\(['"]documents['"]\)\s*\.(remove|update|move|copy)\(/.test(s) || /from\(['"]documents['"]\)\.upload\([^)]*upsert:\s*true/.test(s); });
-    expect(offenders).toEqual([]);
+    // This one path cleans only uploads made by the current request, never immutable document rows.
+    // Behaviour (including ambiguous finalization errors) is exercised in doc-corrections.test.ts.
+    expect(offenders.filter(f => f !== 'src/one/docCorrections.server.ts')).toEqual([]);
+    const corrections = readFileSync('src/one/docCorrections.server.ts', 'utf8');
+    expect(corrections).toContain('docs.filter(d => !saved.newDocumentIds.includes(d.id))');
+    expect(corrections).toContain('if (!finalizationStarted) await clean(uploaded)');
   });
 });
 

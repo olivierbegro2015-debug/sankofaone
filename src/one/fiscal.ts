@@ -65,7 +65,7 @@ export function fiscalDeadlines(country: string, legalForm: string, from: Date, 
 }
 
 /** Days before the due date when owners are reminded. */
-export const REMINDER_DAYS = [7, 1] as const;
+export const REMINDER_DAYS = [15, 7, 1] as const;
 
 /** Échéance automatique non confirmée par une source officielle : toujours présentée comme « à confirmer ». */
 export function deadlineToConfirm(data: Record<string, unknown> | null | undefined) {
