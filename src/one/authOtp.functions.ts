@@ -92,7 +92,17 @@ export const startWhatsAppChallenge = createServerFn({ method: 'POST' })
     }
 
     const settings = await loadChannelSettings(db);
-    const avail = whatsappAvailability(settings, { configured: whatsappOtpConfigured(), phone, sentThisMonth: await sentThisMonth(db), essential: op !== 'enroll' && op !== 'change_new' });
+    const sentMonth = await sentThisMonth(db);
+    {
+      // C06.03 : une alerte d'équipe par mois et par palier (80 %, puis plafond) ; elle ne bloque jamais l'envoi d'un code.
+      const { capLevel } = await import('./authOtp');
+      const level = capLevel(sentMonth, settings.monthlyMessageCap);
+      if (level !== 'OK' && settings.enabled) {
+        const { alertStaffNow } = await import('./staffAlerts.server');
+        await alertStaffNow(db, { key: `wa-code-cap:${new Date().toISOString().slice(0, 7)}:${level}`, title: level === 'ALERT_80' ? 'Codes WhatsApp : 80 % du plafond du mois atteint' : 'Codes WhatsApp : plafond du mois atteint', body: `${sentMonth} codes envoyés ce mois-ci pour un plafond de ${settings.monthlyMessageCap}. Au plafond, les nouvelles activations attendent ; les codes des comptes déjà protégés partent toujours.`, country: null });
+      }
+    }
+    const avail = whatsappAvailability(settings, { configured: whatsappOtpConfigured(), phone, sentThisMonth: sentMonth, essential: op !== 'enroll' && op !== 'change_new' });
     if (!avail.ok) { await securityEvent(db, { userId, event: `${op}_start`, result: 'refused', error: avail.reason }); return { ok: false, message: UNAVAILABLE[avail.reason] }; }
 
     const { getRequestHeader } = await import('@tanstack/react-start/server');

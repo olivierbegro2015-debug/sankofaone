@@ -11,7 +11,8 @@ export type BotTurn = { state: BotState; replies: string[]; action: BotAction; l
 
 export const LINK_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const LINK_CODE_LENGTH = 8;
-export const LINK_CODE_TTL_MS = 10 * 60 * 1000;
+/** Cahier cybersécurité C08.01 : le code de liaison vaut 5 minutes, une seule fois. */
+export const LINK_CODE_TTL_MS = 5 * 60 * 1000;
 export const LINK_MAX_ATTEMPTS = 5;
 export const LINK_LOCK_MS = 60 * 60 * 1000;
 

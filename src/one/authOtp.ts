@@ -51,6 +51,12 @@ export type ChannelSettings = { enabled: boolean; countries: string[]; codeTtlSe
 export const CHANNEL_DEFAULTS: ChannelSettings = { enabled: false, countries: ['CI'], codeTtlSeconds: OTP_DEFAULT_TTL_S, maxAttempts: OTP_DEFAULT_MAX_ATTEMPTS, monthlyMessageCap: 2000, testMode: true, testNumbers: [] };
 
 export type Unavailable = 'not_configured' | 'disabled' | 'country' | 'test_mode' | 'budget';
+/** Cahier cybersécurité C06.03 : l'équipe est prévenue à 80 % du plafond mensuel de messages, puis au plafond. */
+export function capLevel(sent: number, cap: number): 'OK' | 'ALERT_80' | 'ALERT_100' {
+  if (cap <= 0) return 'ALERT_100';
+  return sent >= cap ? 'ALERT_100' : sent >= cap * 0.8 ? 'ALERT_80' : 'OK';
+}
+
 /** Whether a WhatsApp code may be sent to this number now; never claims availability without configuration. */
 /** `essential` (codes for an already active factor) ignores the monthly cap so nobody is locked out by the budget. */
 export function whatsappAvailability(s: ChannelSettings, opts: { configured: boolean; phone: string; sentThisMonth: number; essential?: boolean }): { ok: true } | { ok: false; reason: Unavailable } {

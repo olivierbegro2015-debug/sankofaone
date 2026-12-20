@@ -6,6 +6,8 @@ import { assignmentAcked, opsEscalations, opsItems, securityAnomalies, type OpsA
 import { staffPath } from '../one/staffSecondCode';
 import { SWITCHES } from '../one/switches';
 import { followupAttempt, followupReminderKey } from '../one/desk/followup';
+import { capLevel } from '../one/authOtp';
+import { LINK_CODE_TTL_MS } from '../one/whatsappBot';
 
 const DAY = 86_400_000;
 describe('C11.02 — 20 téléchargements en 5 minutes', () => {
@@ -73,5 +75,14 @@ describe('GUDE-PME SV-02 — relances à l’échéance, J+7, J+14 puis référe
   it('clé sans doublon par dossier, jalon et tentative', () => {
     expect(followupReminderKey('c1', 'M3', 'R0')).toBe('desk-followup:c1:M3');
     expect(followupReminderKey('c1', 'M3', 'R14')).toBe('desk-followup:c1:M3:R14');
+  });
+});
+
+describe('C06.03 et C08.01 — plafond de messages et code de liaison', () => {
+  it('alerte à 80 % puis au plafond', () => {
+    expect([capLevel(1599, 2000), capLevel(1600, 2000), capLevel(2000, 2000), capLevel(0, 0)]).toEqual(['OK', 'ALERT_80', 'ALERT_100', 'ALERT_100']);
+  });
+  it('le code de liaison WhatsApp vaut 5 minutes', () => {
+    expect(LINK_CODE_TTL_MS).toBe(300_000);
   });
 });
