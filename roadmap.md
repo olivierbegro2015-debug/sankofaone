@@ -99,3 +99,4 @@
 - [x] 19 déc. 12:50, lot B : carnet avec « Prendre une photo » et « Choisir un fichier » ; matrices version 4 (Markdown) : simplification 17 / 65 / 2 / 8, cahier du 17 décembre 9 / 121 / 19 / 16 inchangé.
 - [x] 20 déc. : menu « Partenaires » (plus « Devenir partenaire ») ; parcours Carte Jeunes dans Partenaires (CI, réservé aux jeunes : réponse d’Olivier du 20 déc.) ; 50 % limités à création, abonnements, modification ; coffre « Prendre une photo » ; matrices v5. Non publié.
 - [x] 20 déc. 22:19 : rappels identiques regroupés (ECH-04), délai de rupture du stock sur estimation (STO-05), mots du capital expliqués (SEC-02) ; matrices v6. Non réessayé dans le navigateur, non publié.
+- [x] 20 déc. 22:24 : prochaine action par prospect (DEV-04) ; délai de rupture et prospects affichés dans le registre (la carte précédente n'était pas affichée) ; essai navigateur 1280/360 ; matrices v7. Non publié.

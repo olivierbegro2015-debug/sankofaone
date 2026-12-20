@@ -514,3 +514,7 @@
 .ins-terms dl { margin: 6px 0; display: grid; gap: 4px; }
 .ins-terms dt { font-weight: 700; }
 .ins-terms dd { margin: 0 0 6px; }
+.ins-runout ul, .ins-runout li, .ins-runout label { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.ins-runout input { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.ins-prospects { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.c5-notes em.c5-count { margin-left: 6px; font-style: normal; }

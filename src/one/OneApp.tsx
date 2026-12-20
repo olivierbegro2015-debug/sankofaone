@@ -55,6 +55,7 @@ const TaxProfileCard = lazyNamed(MODULE_LOADERS.taxProfile, 'TaxProfileCard');
 const BusinessPilot = lazyNamed(MODULE_LOADERS.insights, 'BusinessPilot');
 const BusinessAnalysisCard = lazyNamed(() => import('./BusinessAnalysisCard'), 'BusinessAnalysisCard');
 const CapTable = lazyNamed(MODULE_LOADERS.insights, 'CapTable');
+const RegistryTools = lazyNamed(MODULE_LOADERS.insights, 'RegistryTools');
 const FiscalCalendar = lazyNamed(MODULE_LOADERS.insights, 'FiscalCalendar');
 const LegalWatchPanel = lazyNamed(MODULE_LOADERS.legalWatch, 'LegalWatchPanel');
 const TreasuryCard = lazyNamed(MODULE_LOADERS.insights, 'TreasuryCard');
@@ -463,7 +464,7 @@ export default function OneApp() {
           {space === 'manage' && ledgerOpen && ledgerIntent !== 'expense' && <TreasuryCard workspace={current} />}
           {space === 'manage' && ledgerOpen && ledgerIntent === 'treasury' && <div className="c5-actions">{lastEntryDay(current.journal) && <span className="c5-td-sub">{L('Dernière opération enregistrée :')} {lastEntryDay(current.journal)}</span>}<button type="button" className="c5-btn secondary" onClick={() => setLedgerIntent('all')}>{L('Voir les opérations')}</button></div>}
           {space === 'manage' && ledgerOpen && ledgerIntent !== 'expense' && <VatDraftCard workspace={current} />}
-          {space === 'secure' && kindForSpace(space, kind) === 'registry' && <CapTable workspace={current} />}
+          {space === 'secure' && kindForSpace(space, kind) === 'registry' && <><CapTable workspace={current} /><RegistryTools workspace={current} /></>}
           {space === 'secure' && kindForSpace(space, kind) === 'contracts' && <div className="c5-actions" role="group" aria-label={L('Contrats')}><button type="button" className="c5-btn secondary" aria-pressed={contractMode === 'prepare'} onClick={() => setContractMode('prepare')}>{L('Préparer un contrat')}</button><button type="button" className="c5-btn secondary" aria-pressed={contractMode === 'review'} onClick={() => setContractMode('review')}>{L('Examiner un contrat')}</button></div>}
           {space === 'secure' && kindForSpace(space, kind) === 'contracts' && contractMode === 'prepare' && <ContractLibraryPanel business={business} onGenerated={() => void refresh()} />}
           {space === 'secure' && kindForSpace(space, kind) === 'contracts' && contractMode === 'review' && <ContractReviewPanel business={business} documents={current.documents} />}

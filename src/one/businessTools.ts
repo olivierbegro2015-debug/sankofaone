@@ -92,6 +92,15 @@ export function crmPipeline(rows: Row[], now = Date.now()) {
   return { open: open.length, won: items.filter(r => r.data['crmStage'] === 'WON').length, expected: sum(open), due };
 }
 
+/** DEV-04 : prochaine action de chaque prospect ouvert — en retard d'abord, puis la plus proche, sans date en dernier. */
+export function prospectActions(rows: Row[], today: string) {
+  const day = (iso: unknown) => typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY) : null;
+  return rows.filter(r => r.status !== 'ARCHIVED' && r.data['entryType'] === 'PROSPECT' && (r.data['crmStage'] === 'NEW' || r.data['crmStage'] === 'QUOTE'))
+    .map(r => { const days = day(r.data['nextAction']); return { id: r.id, name: String(r.data['name'] ?? r.title), stage: String(r.data['crmStage']), date: days === null ? null : String(r.data['nextAction']), days,
+      action: days === null ? 'Choisir une date de relance' : days < 0 ? 'Relancer maintenant : la date est passée' : r.data['crmStage'] === 'QUOTE' ? 'Relancer pour le devis' : 'Prendre contact' }; })
+    .sort((a, b) => (a.days === null ? 1 : 0) - (b.days === null ? 1 : 0) || (a.days ?? 0) - (b.days ?? 0));
+}
+
 /** F24 : dettes fournisseurs (commandes non payées) et échéances proches ou dépassées. */
 export function supplierDebts(rows: Row[], now = Date.now()) {
   const unpaid = rows.filter(r => r.status !== 'ARCHIVED' && r.data['entryType'] === 'PURCHASE' && r.data['purchaseStage'] !== 'PAID')

@@ -13,7 +13,7 @@ import { TaxPortalLinks } from './TaxPortalLinks';
 import { withAiName } from './djeliPersona';
 import { PARTNER_SERVICES, serviceRequestText } from './partnerServices';
 import { COMPANY as SANKOFA_CO } from './legal';
-import { DUNNING_LABELS, TENDER_CHECKS, assemblyCheck, bankReadiness, crmPipeline, licenceAlerts, recentTransfers, hrDeadlines, supplierDebts, dunningStage, searchActivities, stockSummary, stockRunoutDays, tenderDeadlines, tenderEligibility, trademarkAlerts, type TenderKey } from './businessTools';
+import { DUNNING_LABELS, TENDER_CHECKS, assemblyCheck, bankReadiness, crmPipeline, licenceAlerts, recentTransfers, hrDeadlines, supplierDebts, dunningStage, searchActivities, stockSummary, stockRunoutDays, prospectActions, tenderDeadlines, tenderEligibility, trademarkAlerts, type TenderKey } from './businessTools';
 
 const dayMonth = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return { d: d.getUTCDate(), m: new Intl.DateTimeFormat(appLocale(), { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '').toUpperCase() }; };
 
@@ -158,6 +158,22 @@ export function VatDraftCard({ workspace }: { workspace: Workspace }) {
   </div>;
 }
 
+/** Outils du registre visibles à côté de la répartition du capital : délai de rupture du stock et prochaine action des prospects inscrits au registre. */
+export function RegistryTools({ workspace }: { workspace: Workspace }) {
+  const reg = useMemo(() => workspace.records.filter(r => r.kind === 'registry'), [workspace]);
+  const stock = useMemo(() => stockSummary(reg), [reg]);
+  const prospects = useMemo(() => prospectActions(reg, new Date().toISOString().slice(0, 10)), [reg]);
+  if (!stock.items.length && !prospects.length) return null;
+  return <div className="ins-card">
+    {stock.items.length > 0 && <><header><div><h2>{L('Mon stock')}</h2><p>{L('Valeur du stock')} : {wholeNumber(stock.totalValue)} FCFA</p></div></header><StockRunout items={stock.items} /></>}
+    {prospects.length > 0 && <><h3>{L('Prochaine action par prospect')}</h3><ProspectList items={prospects} /></>}
+  </div>;
+}
+
+function ProspectList({ items }: { items: ReturnType<typeof prospectActions> }) {
+  return <ul className="ins-prospects" aria-label={L('Prochaine action par prospect')}>{items.map(x => <li key={x.id}><strong>{x.name}</strong> — {L(x.action)}{x.date && x.days !== null ? ` · ${new Date(x.date + 'T00:00:00Z').toLocaleDateString(appLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} · ${x.days < 0 ? `${L('en retard de')} ${-x.days} ${L(-x.days > 1 ? 'jours' : 'jour')}` : x.days === 0 ? L('aujourd’hui') : `${L('dans')} ${x.days} ${L(x.days > 1 ? 'jours' : 'jour')}`}` : ''}</li>)}</ul>;
+}
+
 /** STO-05 : la personne écrit ses sorties par jour (estimation corrigeable, gardée sur l'appareil) ; le délai reste indicatif. */
 function StockRunout({ items }: { items: { id: string; name: string; qty: number }[] }) {
   const [out, setOut] = useState<Record<string, string>>({});
@@ -196,6 +212,7 @@ function BusinessToolsCard({ workspace }: { workspace: Workspace }) {
   const tender = tenderEligibility({ ...checks, registered: registered || checks.registered === true });
   const [q, setQ] = useState('');
   const crm = useMemo(() => crmPipeline(reg), [reg]);
+  const prospects = useMemo(() => prospectActions(reg, new Date().toISOString().slice(0, 10)), [reg]);
   const debts = useMemo(() => supplierDebts(reg), [reg]);
   const hr = useMemo(() => hrDeadlines(reg), [reg]);
   const lic = useMemo(() => licenceAlerts(reg), [reg]);
@@ -218,6 +235,7 @@ function BusinessToolsCard({ workspace }: { workspace: Workspace }) {
     <ul>{TENDER_CHECKS.map(c => <li key={c.key}><label><input type="checkbox" checked={c.key === 'registered' && registered ? true : checks[c.key] === true} disabled={c.key === 'registered' && registered} onChange={e => setChecks(v => ({ ...v, [c.key]: e.target.checked }))} /> {L(c.label)}</label></li>)}</ul>
     <h3>{L('Prospects et clients')}</h3>
     {crm.open || crm.won ? <p>{crm.open} {L('en cours')} · {wholeNumber(crm.expected)} FCFA {L('espérés')} · {crm.won} {L('gagnés')}{crm.due.length ? ` · ${L('À relancer')} : ${crm.due.map(d => d.name).join(', ')}` : ''}</p> : <p className="ins-empty">{L('Ajoute tes prospects dans le registre (« Prospect / client »).')}</p>}
+    {prospects.length > 0 && <ProspectList items={prospects} />}
     <h3>{L('Fournisseurs à payer')}</h3>
     {debts.total ? <p>{L('Total dû')} : <strong>{wholeNumber(debts.total)} FCFA</strong>{debts.due.length ? ` · ${L('Bientôt dû')} : ${debts.due.map(d => `${d.name} (${d.daysLeft < 0 ? L('en retard') : d.daysLeft + ' ' + L('jours')})`).join(', ')}` : ''}</p> : <p className="ins-empty">{L('Aucun achat fournisseur à payer.')}</p>}
     <h3>{L('Salariés : dates à venir')}</h3>

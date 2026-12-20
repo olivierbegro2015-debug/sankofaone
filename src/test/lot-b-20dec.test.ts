@@ -23,3 +23,15 @@ describe('STO-05 · délai de rupture', () => {
     expect(stockRunoutDays(2, 3)).toBe(0);
   });
 });
+
+describe('DEV-04 · prochaine action par prospect', () => {
+  it('en retard d’abord, puis la plus proche, sans date en dernier ; gagnés et perdus exclus', async () => {
+    const { prospectActions } = await import('@/one/businessTools');
+    const row = (id: string, stage: string, nextAction?: string) => ({ id, title: id, status: 'OPEN', data: { entryType: 'PROSPECT', name: id, crmStage: stage, ...(nextAction ? { nextAction } : {}) } });
+    const list = prospectActions([row('Awa', 'NEW'), row('Koffi', 'QUOTE', '2026-12-23'), row('Mariam', 'NEW', '2026-12-18'), row('Gagné', 'WON', '2026-12-19')], '2026-12-20');
+    expect(list.map(x => x.name)).toEqual(['Mariam', 'Koffi', 'Awa']);
+    expect(list[0]).toMatchObject({ days: -2, action: 'Relancer maintenant : la date est passée' });
+    expect(list[1]).toMatchObject({ days: 3, action: 'Relancer pour le devis' });
+    expect(list[2]).toMatchObject({ days: null, action: 'Choisir une date de relance' });
+  });
+});

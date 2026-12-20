@@ -88,4 +88,12 @@ addTranslations({
   "Capital": ["Capital", "Capital", "Capital", "رأس المال"],
   "Part": ["Share", "Quota", "Participación", "حصة"],
   "Associé": ["Partner", "Sócio", "Socio", "شريك"],
+  "Prochaine action par prospect": ["Next action for each prospect", "Próxima ação por potencial cliente", "Próxima acción por cliente potencial", "الإجراء التالي لكل عميل محتمل"],
+  "Choisir une date de relance": ["Choose a follow-up date", "Escolher uma data de seguimento", "Elegir una fecha de seguimiento", "اختر تاريخ المتابعة"],
+  "Relancer maintenant : la date est passée": ["Follow up now: the date has passed", "Contactar agora: a data já passou", "Contactar ahora: la fecha ya pasó", "تابع الآن: التاريخ قد مضى"],
+  "Relancer pour le devis": ["Follow up on the quote", "Contactar sobre o orçamento", "Contactar por el presupuesto", "تابع بخصوص عرض السعر"],
+  "Prendre contact": ["Get in touch", "Entrar em contacto", "Ponerse en contacto", "تواصل معه"],
+  "Mon stock": ["My stock", "O meu stock", "Mi stock", "مخزوني"],
+  "Prochaine action": ["Next action", "Próxima ação", "Próxima acción", "الإجراء التالي"],
+  "à écrire": ["to be written", "por escrever", "por escribir", "لم يُكتب بعد"],
 });
