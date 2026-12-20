@@ -1,4 +1,5 @@
 import { detailsPreference, rememberDetails } from './detailsPreference';
+import { groupNotes } from './noteGroups';
 import { confirmLeave } from './unsavedWork';
 import { WhatsAppLinkCard } from './WhatsAppLinkCard';
 import './v5/homeSectionsTerms';
@@ -15,7 +16,7 @@ import { latestRequest } from './latestRequest';
 import type { InstitutionRole } from './desk/roles';
 import { supabase } from '@/integrations/supabase/client';
 import { startDjeliFill } from './djeliFill';
-import { L, setAppLang } from './appI18n';
+import { L, appLocale, setAppLang } from './appI18n';
 import { SlideRow } from './SlideRow';
 import { partnerOnlyMenu } from './navAccess';
 import './partnerSpace.css';
@@ -268,7 +269,8 @@ export default function OneApp() {
   useEffect(() => { if (session) void reloadNotes(); }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (session?.isAdmin) void loadAdminView().catch(() => {}); }, [session?.isAdmin]);
   const [notesFailed, setNotesFailed] = useState(false);
-  const reloadNotes = () => { const uid = noteUser.current; return request<NotificationItem[]>('/v2/notifications').then(n => { if (uid !== noteUser.current) return; setNotesFailed(false); setNotes(n); }).catch(() => { if (uid === noteUser.current) setNotesFailed(true); }); };
+  const [notesAt, setNotesAt] = useState<number | null>(null);
+  const reloadNotes = () => { const uid = noteUser.current; return request<NotificationItem[]>('/v2/notifications').then(n => { if (uid !== noteUser.current) return; setNotesFailed(false); setNotes(n); setNotesAt(Date.now()); }).catch(() => { if (uid === noteUser.current) setNotesFailed(true); }); };
   useEffect(() => {
     if (!notifications || !session) return;
     void reloadNotes();
@@ -359,7 +361,7 @@ export default function OneApp() {
     ], panel: [L('Accompagnement Legalis Africa'), L('On t’aide à préparer ta demande. Aucun crédit n’est promis, et rien n’est envoyé à une banque sans ton accord.')] },
   };
   const businessSelect = session.businesses.length > 0 && <label className="c5-field c5-biz">{L('Mon entreprise')}<select value={activeId} onChange={e => { if (e.target.value !== activeId && confirmLeave(m => window.confirm(L(m)))) { setWorkspace(null); setActiveId(e.target.value); setExpress(null); setExpressStep(undefined); setContractMode('choose'); setNotifications(false); } }}>{session.businesses.map(b => <option value={b.id} key={b.id}>{businessLabel(b, session.businesses)}</option>)}</select></label>;
-  const notificationPanel = notifications && <section className="c5-panel c5-notes" aria-label={L("Notifications")}><div className="c5-panel-head"><h2 className="c5-panel-title">{L("Notifications")}</h2><button className="c5-iconbtn" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div><div className="c5-rows">{notesFailed && <p className="one-r-error" role="alert">{L('Les notifications n’ont pas pu être chargées.')} <button type="button" className="c5-btn secondary small" onClick={() => void reloadNotes()}>{L('Réessayer')}</button></p>}{notes.slice(0, 5).map(n => <div key={n.id} className="c5-row"><span>{n.title}<small>{n.body} · {date(n.createdAt)}</small></span></div>)}{tasks.slice(0, 5).map(r => <button key={r.id} className="c5-row c5-row-btn" onClick={() => go(spaceForKind[r.kind], r.kind)}><span>{r.title}<small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>)}{!notesFailed && !notes.length && !tasks.length && <p className="c5-note">{L("Aucune action en attente pour cette entreprise.")}</p>}</div></section>;
+  const notificationPanel = notifications && <section className="c5-panel c5-notes" aria-label={L("Notifications")}><div className="c5-panel-head"><h2 className="c5-panel-title">{L("Notifications")}</h2><button className="c5-iconbtn" aria-label={L("Fermer les notifications")} onClick={() => setNotifications(false)}><X size={17} /></button></div><div className="c5-rows">{notesFailed && <p className="one-r-error" role="alert">{L('Les notifications n’ont pas pu être chargées.')} <button type="button" className="c5-btn secondary small" onClick={() => void reloadNotes()}>{L('Réessayer')}</button></p>}{groupNotes(notes).slice(0, 5).map(n => <div key={n.id} className="c5-row"><span>{n.title}{n.count > 1 && <em className="c5-count" aria-label={`${n.count} ${L('rappels identiques')}`}>×{n.count}</em>}<small>{n.body} · {date(n.latest)}</small></span></div>)}{tasks.slice(0, 5).map(r => <button key={r.id} className="c5-row c5-row-btn" onClick={() => go(spaceForKind[r.kind], r.kind)}><span>{r.title}<small>{L(STATUS_LABELS[r.status] ?? String(r.status)) || r.status} · {date(r.updatedAt)}</small></span><ChevronRight size={16} /></button>)}{!notesFailed && !notes.length && !tasks.length && <p className="c5-note">{L("Aucune action en attente pour cette entreprise.")}</p>}{notesAt && <p className="c5-td-sub" role="status">{L(notesFailed ? 'Liste affichée telle qu’à la dernière mise à jour :' : 'Dernière mise à jour :')} {new Date(notesAt).toLocaleTimeString(appLocale(), { hour: '2-digit', minute: '2-digit' })}</p>}</div></section>;
   const openTask = (t: Task) => { go(t.action.target); const tool = t.action.tool; if (tool) setTimeout(() => openTool(tool), 0); };
 
   if (deskDemo && session.isAdmin) return <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du guichet…')}</div>}><AgencyDeskApp key={deskDemo.role} session={{ ...session, user: { ...session.user, id: 'demo-desk-visitor' }, desk: 'HEAD' }} lang={lang} setLang={setLang} onLogout={stopDeskDemo} demo={{ role: deskDemo.role, roles: deskDemo.roles, onRole: startDeskDemo, onExit: stopDeskDemo }} /></Suspense>;

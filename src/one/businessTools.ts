@@ -12,6 +12,12 @@ export function stockSummary(rows: Row[]) {
   return { items, totalValue: items.reduce((s, i) => s + i.value, 0), low: items.filter(i => i.low) };
 }
 
+/** STO-05 : délai indicatif avant rupture = quantité ÷ sorties par jour (30 ÷ 3 ≈ 10 jours). Sans sorties connues : null, on demande une estimation. */
+export function stockRunoutDays(qty: number, dailyOut: number): number | null {
+  if (!Number.isFinite(qty) || !Number.isFinite(dailyOut) || qty < 0 || dailyOut <= 0) return null;
+  return Math.floor(qty / dailyOut);
+}
+
 /** F40 : étape de relance amiable selon le retard après l'échéance (jours). Jamais de procédure judiciaire automatique. */
 export function dunningStage(daysLate: number): 'NONE' | 'COURTEOUS' | 'FIRM' | 'FORMAL_NOTICE' {
   if (daysLate <= 0) return 'NONE';

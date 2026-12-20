@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import './lotBTerms';
+import { useEffect, useMemo, useState } from 'react';
 import { recordStatusLabel } from './reviewStatus';
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock3 } from 'lucide-react';
 import { capTable, issuedInvoice, deadlines, invoiceAmount, legalCalendar, monthGrid, monthlyRevenue, readinessScore, receivables, reminderLinks, reminderText, treasury } from './insights';
@@ -12,7 +13,7 @@ import { TaxPortalLinks } from './TaxPortalLinks';
 import { withAiName } from './djeliPersona';
 import { PARTNER_SERVICES, serviceRequestText } from './partnerServices';
 import { COMPANY as SANKOFA_CO } from './legal';
-import { DUNNING_LABELS, TENDER_CHECKS, assemblyCheck, bankReadiness, crmPipeline, licenceAlerts, recentTransfers, hrDeadlines, supplierDebts, dunningStage, searchActivities, stockSummary, tenderDeadlines, tenderEligibility, trademarkAlerts, type TenderKey } from './businessTools';
+import { DUNNING_LABELS, TENDER_CHECKS, assemblyCheck, bankReadiness, crmPipeline, licenceAlerts, recentTransfers, hrDeadlines, supplierDebts, dunningStage, searchActivities, stockSummary, stockRunoutDays, tenderDeadlines, tenderEligibility, trademarkAlerts, type TenderKey } from './businessTools';
 
 const dayMonth = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); return { d: d.getUTCDate(), m: new Intl.DateTimeFormat(appLocale(), { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '').toUpperCase() }; };
 
@@ -157,12 +158,29 @@ export function VatDraftCard({ workspace }: { workspace: Workspace }) {
   </div>;
 }
 
+/** STO-05 : la personne écrit ses sorties par jour (estimation corrigeable, gardée sur l'appareil) ; le délai reste indicatif. */
+function StockRunout({ items }: { items: { id: string; name: string; qty: number }[] }) {
+  const [out, setOut] = useState<Record<string, string>>({});
+  useEffect(() => { try { const v = JSON.parse(localStorage.getItem('sankofa.stockOut') ?? '{}') as unknown; if (v && typeof v === 'object') setOut(v as Record<string, string>); } catch { /* storage unavailable */ } }, []);
+  const change = (id: string, value: string) => setOut(cur => { const next = { ...cur, [id]: value }; try { localStorage.setItem('sankofa.stockOut', JSON.stringify(next)); } catch { /* storage unavailable */ } return next; });
+  return <details className="ins-runout"><summary>{L('Dans combien de jours je serai en rupture ?')}</summary>
+    <p><small>{L('Écris combien tu en sors par jour, à peu près. C’est ton estimation : tu peux la corriger. Le délai est indicatif.')}</small></p>
+    <ul>{items.map(i => { const days = stockRunoutDays(i.qty, Number(out[i.id])); return <li key={i.id}><label><span>{i.name} · {wholeNumber(i.qty)} {L('en stock')}</span><input className="one-input" type="number" inputMode="decimal" min={0} step="any" value={out[i.id] ?? ''} onChange={e => change(i.id, e.target.value)} aria-label={`${L('Sorties par jour')} · ${i.name}`} placeholder={L('Sorties par jour')} /></label><strong>{days === null ? L('Écris tes sorties par jour') : days === 0 ? L('Rupture aujourd’hui') : `${L('Environ')} ${wholeNumber(days)} ${L(days > 1 ? 'jours' : 'jour')}`}</strong></li>; })}</ul>
+  </details>;
+}
+
 /** Registre légal : répartition du capital entre associés. */
 export function CapTable({ workspace }: { workspace: Workspace }) {
   const c = useMemo(() => capTable(workspace.records), [workspace]);
   if (!c.rows.length) return null;
   return <div className="ins-card"><header><div><h2>{L('Répartition du capital')}</h2><p>{wholeNumber(c.total)} {L('parts')}</p></div></header>
     <ul className="ins-invoices">{c.rows.map(r => <li key={r.id}><Circle size={16} /><strong>{r.name}</strong><span>{r.role}</span><b>{wholeNumber(r.shares)} {L('parts')}</b><em className="ok">{r.pct} %</em></li>)}</ul>
+    <details className="ins-terms"><summary>{L('Que veulent dire ces mots ?')}</summary><dl>
+      <dt>{L('Capital')}</dt><dd>{L('L’argent ou les biens que les associés ont apportés à l’entreprise.')}</dd>
+      <dt>{L('Part')}</dt><dd>{L('Un morceau du capital. Plus tu as de parts, plus ta voix compte.')}</dd>
+      <dt>{L('Associé')}</dt><dd>{L('Une personne qui possède des parts de l’entreprise.')}</dd>
+      <dt>%</dt><dd>{L('Ce que les parts d’un associé représentent sur le total.')}</dd>
+    </dl><p><small>{L('Ici tu consultes seulement. Pour changer une inscription, ouvre le registre.')}</small></p></details>
   </div>;
 }
 
@@ -190,6 +208,7 @@ function BusinessToolsCard({ workspace }: { workspace: Workspace }) {
     <header><div><h2>{L('Outils de gestion')}</h2><p>{L('Indicatif, à vérifier avec ton conseil')}</p></div></header>
     <h3>{L('Stocks')}</h3>
     {stock.items.length ? <p>{L('Valeur du stock')} : <strong>{wholeNumber(stock.totalValue)} FCFA</strong>{stock.low.length ? ` · ${L('Sous le seuil')} : ${stock.low.map(i => i.name).join(', ')}` : ''}</p> : <p className="ins-empty">{L('Ajoute tes articles dans le registre (« Article en stock »).')}</p>}
+    {stock.items.length > 0 && <StockRunout items={stock.items} />}
     <h3>{L('Factures impayées')}</h3>
     {late.length ? <ul>{late.slice(0, 5).map(i => <li key={i.id}><strong>{i.title}</strong> — {wholeNumber(i.amount)} FCFA · {L(DUNNING_LABELS[dunningStage(i.daysLate)])}</li>)}</ul> : <p className="ins-empty">{L('Aucune facture en retard.')}</p>}
     <h3>{L('Marques à renouveler')}</h3>

@@ -506,3 +506,11 @@
 .one-r-overdue { color: #a3261d; }
 .c5-field-group { display: grid; gap: 2px; min-width: 0; align-content: start; }
 .c5-field-group.c5-span { grid-column: 1 / -1; }
+.ins-runout, .ins-terms { margin-top: 10px; font-size: 14px; }
+.ins-runout summary, .ins-terms summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.ins-runout ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.ins-runout li { display: grid; gap: 4px; }
+.ins-runout label { display: grid; gap: 4px; }
+.ins-terms dl { margin: 6px 0; display: grid; gap: 4px; }
+.ins-terms dt { font-weight: 700; }
+.ins-terms dd { margin: 0 0 6px; }
