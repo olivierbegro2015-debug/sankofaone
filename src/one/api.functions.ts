@@ -25,6 +25,13 @@ export const sankofaApi = createServerFn({ method: 'POST' })
         secondStepMissing(supabaseAdmin, context.userId, sessionId),
       ]);
       if (missing) return { ok: false as const, status: 428, message: 'Confirme d’abord ton code de connexion.' };
+      {
+        const { staffPath, SECOND_CODE_REQUIRED, SECOND_CODE_MESSAGE } = await import('./staffSecondCode');
+        if (staffPath(data.path)) {
+          const { staffSecondCodeMissing } = await import('./authOtp.server');
+          if (await staffSecondCodeMissing(supabaseAdmin, context.userId)) return { ok: false as const, status: 403, code: SECOND_CODE_REQUIRED, message: SECOND_CODE_MESSAGE };
+        }
+      }
       // Alerte de connexion (nouvel appareil / nouveau pays) : une fois par session, sans jamais bloquer la requête.
       {
         const { getRequestHeader } = await import('@tanstack/react-start/server');

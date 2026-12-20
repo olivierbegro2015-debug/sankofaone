@@ -37,6 +37,20 @@ export function followupPlan(startedAt: string | null, done: Partial<Record<Foll
     return { id: s.id, label: s.label, hint: s.hint, dueAt: new Date(due).toISOString(), doneAt, state };
   });
 }
+/**
+ * Relances d'un rendez-vous de suivi sans réponse (cahier GUDE-PME, SV-02) : à l'échéance, puis à J+7 et J+14 ;
+ * à J+21 la tâche passe au référent du guichet. Une seule relance à la fois : la plus avancée déjà atteinte.
+ */
+export type FollowupAttempt = 'R0' | 'R7' | 'R14' | 'REFERENT';
+export function followupAttempt(item: Pick<FollowupItem, 'dueAt' | 'doneAt'>, now: number): FollowupAttempt | null {
+  if (item.doneAt) return null;
+  const days = (now - Date.parse(item.dueAt)) / DAY;
+  if (days < 0) return null;
+  return days >= 21 ? 'REFERENT' : days >= 14 ? 'R14' : days >= 7 ? 'R7' : 'R0';
+}
+/** Clé sans doublon par dossier, jalon et tentative ; la première relance garde la clé d'avant ce lot. */
+export const followupReminderKey = (censusId: string, step: FollowupStepId, attempt: FollowupAttempt) => `desk-followup:${censusId}:${step}${attempt === 'R0' ? '' : `:${attempt}`}`;
+
 /** Error of a check-in, or ''. Only once per step, only after its date, only while the follow-up is active. */
 export function followupCheckError(step: unknown, plan: readonly FollowupItem[], now: number): string {
   if (!isFollowupStep(step)) return 'Choisis le rendez-vous de suivi.';

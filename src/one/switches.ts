@@ -71,6 +71,11 @@ export const SWITCHES = {
     off: 'Coupé : les cartes peuvent être demandées et vérifiées, mais aucun prix ne change.',
     default: false,
   },
+  staff_second_code_required: {
+    label: 'Second code obligatoire pour le back-office et les guichets',
+    off: 'Coupé : le second code reste conseillé ; un compte qui n’en a pas peut encore ouvrir le back-office ou son guichet.',
+    default: false,
+  },
   regional_deposit_sales: {
     label: 'Dépôt physique en région (Côte d’Ivoire) : devis envoyés aux clients et acceptation',
     off: 'Coupé : l’équipe prépare devis, correspondants et missions, mais aucun devis n’est envoyé ni accepté.',

@@ -84,6 +84,16 @@ export async function secondStepMissing(db: Db, userId: string, sessionId: strin
   return !session.data;
 }
 
+/** C01.01 : vrai quand l'interrupteur exige un second code et que ce compte n'en a aucun d'actif.
+ *  Une lecture ratée lève SecondStepUnavailable : l'accès est refusé, jamais accordé. */
+export async function staffSecondCodeMissing(db: Db, userId: string): Promise<boolean> {
+  const { switchOn } = await import('./switches.server');
+  if (!(await switchOn(db, 'staff_second_code_required'))) return false;
+  const { data, error } = await db.from('auth_factors').select('id').eq('user_id', userId).eq('status', 'active').limit(1);
+  if (error) { console.error('staff second code lookup failed'); throw new SecondStepUnavailable(); }
+  return !data?.length;
+}
+
 /** Pseudonymised security journal: no code, no full number, no message content. */
 export async function securityEvent(db: Db, e: { userId?: string | null; subject?: string; event: string; result: 'ok' | 'refused' | 'failed'; error?: string; flags?: Record<string, unknown> }) {
   const { error } = await db.from('auth_security_events').insert({ user_id: e.userId ?? null, subject_hash: e.subject ? (await sha256Hex(`subject:${e.subject}`)).slice(0, 32) : null, event: e.event.slice(0, 40), result: e.result, error_category: e.error?.slice(0, 60) ?? null, flags: e.flags ?? {} });

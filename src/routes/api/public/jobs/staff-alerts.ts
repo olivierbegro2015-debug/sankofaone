@@ -12,7 +12,11 @@ export const Route = createFileRoute('/api/public/jobs/staff-alerts')({
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
         const { runStaffAlertSweep } = await import('@/one/staffAlerts.server');
         try {
-          return Response.json({ success: true, ...(await runStaffAlertSweep(supabaseAdmin)) });
+          const sweep = await runStaffAlertSweep(supabaseAdmin);
+          // C11.03 : tâche confiée sans accusé depuis 10 minutes → le suppléant est prévenu (une panne ici ne bloque pas les alertes).
+          const { runOpsEscalations } = await import('@/one/opsQueue.server');
+          const esc = await runOpsEscalations(supabaseAdmin).catch(e => { console.error('ops escalations', (e as Error).message); return { escalated: -1 }; });
+          return Response.json({ success: true, ...sweep, ...esc });
         } catch (e) {
           console.error('staff alerts', (e as Error).message);
           return Response.json({ success: false }, { status: 500 });

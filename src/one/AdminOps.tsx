@@ -59,10 +59,11 @@ export function AdminOps({ onOpen }: { onOpen: (item: { kind: OpsKind; key: stri
           <button type="button" className="ops-title" onClick={() => onOpen(i)}>{i.title}</button>
           <span className="ops-reason">{L(i.reason)}</span>
           <span className="ops-meta"><Clock size={13} aria-hidden />{i.late ? L('En retard depuis le') : L('À traiter avant le')} {when(i.dueAt)}
-            {' · '}{i.assigneeName ? `${L('Responsable')} : ${i.assigneeName}` : L('Sans responsable')}{i.backupName ? ` · ${L('Suppléant')} : ${i.backupName}` : ''}</span>
+            {' · '}{i.assigneeName ? `${L('Responsable')} : ${i.assigneeName}` : L('Sans responsable')}{i.backupName ? ` · ${L('Suppléant')} : ${i.backupName}` : ''}{i.assignee && !i.acked ? ` · ${L('Pas encore vu par le responsable')}` : ''}</span>
         </div>
         <div className="ops-actions">
           <button type="button" className="c5-btn secondary small" aria-expanded={open?.key === i.key && open.mode === 'assign'} onClick={() => setOpen(o => o?.key === i.key && o.mode === 'assign' ? null : { key: i.key, mode: 'assign' })}><UserPlus size={14} />{i.assignee ? L('Réattribuer') : L('Attribuer')}</button>
+          {i.assignee === v.me && !i.acked && <button type="button" className="c5-btn small" onClick={() => { void request('/v2/admin/ops/ack', { method: 'POST', body: JSON.stringify({ key: i.key }) }).then(load, e => setErr(e instanceof Error ? e.message : L('Réessaie.'))); }}>{L('J’ai vu')}</button>}
           {i.history > 0 && <button type="button" className="c5-btn secondary small" aria-expanded={open?.key === i.key && open.mode === 'history'} onClick={() => setOpen(o => o?.key === i.key && o.mode === 'history' ? null : { key: i.key, mode: 'history' })}><History size={14} />{L('Historique')} ({i.history})</button>}
         </div>
         {open?.key === i.key && open.mode === 'assign' && <AssignForm item={i} team={v.team} me={v.me} onDone={() => { setOpen(null); load(); }} />}

@@ -16,8 +16,21 @@ export const SECURITY_FAILURES_MIN = 3;
 
 export interface OpsSource { key: string; kind: OpsKind; country: string | null; title: string; reason: string; since: string }
 export interface OpsAssignment { itemKey: string; assignee: string; backup: string | null; dueAt: string; note: string; createdBy: string; createdAt: string }
-export interface OpsItem extends OpsSource { assignee: string | null; backup: string | null; dueAt: string; late: boolean; tab: string; history: number }
+export interface OpsItem extends OpsSource { assignee: string | null; backup: string | null; dueAt: string; late: boolean; tab: string; history: number; acked: boolean }
 export interface OpsFilter { kind?: OpsKind | null; view?: 'all' | 'mine' | 'unassigned' | 'late'; country?: string | null; page?: number }
+
+/** C11.03 : sans accusé du responsable 10 minutes après qu'une tâche lui a été confiée, le suppléant est prévenu. */
+export const OPS_ESCALATE_MS = 10 * 60_000;
+export const OPS_ACK_NOTE = 'Pris en charge';
+/** Accusé : la dernière ligne de l'historique a été écrite par le responsable lui-même (il s'est désigné ou a répondu « J'ai vu »). */
+export const assignmentAcked = (a: Pick<OpsAssignment, 'assignee' | 'createdBy'>) => a.assignee === a.createdBy;
+/** Tâches à signaler au suppléant : confiées par quelqu'un d'autre, avec un suppléant, sans accusé depuis 10 minutes (et moins de 24 h). */
+export function opsEscalations(rows: OpsAssignment[], now: number): OpsAssignment[] {
+  return [...latestAssignments(rows).values()].map(v => v.last).filter(a => {
+    const age = now - Date.parse(a.createdAt);
+    return Boolean(a.backup) && a.backup !== a.assignee && !assignmentAcked(a) && age >= OPS_ESCALATE_MS && age < 24 * 3600_000;
+  });
+}
 
 /** Latest assignment per item (assignments are an append-only history). */
 export function latestAssignments(rows: OpsAssignment[]): Map<string, { last: OpsAssignment; count: number }> {
@@ -42,7 +55,7 @@ export function opsItems(sources: OpsSource[], assignments: OpsAssignment[], now
     const dueAt = a?.last.dueAt ?? new Date(Date.parse(s.since) + OPS_SLA_HOURS[s.kind] * 3600_000).toISOString();
     const keep = (u: string | null | undefined) => u && canHold(u, s.country) ? u : null;
     const owner = keep(a?.last.assignee), backup = keep(a?.last.backup);
-    return { ...s, assignee: owner ?? backup, backup: owner ? backup : null, dueAt, late: Date.parse(dueAt) < now, tab: OPS_TAB[s.kind], history: a?.count ?? 0 };
+    return { ...s, assignee: owner ?? backup, backup: owner ? backup : null, dueAt, late: Date.parse(dueAt) < now, tab: OPS_TAB[s.kind], history: a?.count ?? 0, acked: Boolean(a && owner && assignmentAcked(a.last)) };
   }).sort((x, y) => Number(y.late) - Number(x.late) || x.dueAt.localeCompare(y.dueAt) || x.key.localeCompare(y.key));
 }
 
@@ -93,13 +106,15 @@ export function assignmentError(input: { assignee: string; backup: string | null
 }
 
 /** Sign-in anomalies: accounts with at least SECURITY_FAILURES_MIN failed/refused attempts in the window. */
-export function securityAnomalies(events: { userId: string | null; result: string; createdAt: string }[]): { userId: string; failures: number; last: string; first: string }[] {
-  const m = new Map<string, { failures: number; last: string; first: string }>();
+export function securityAnomalies(events: { userId: string | null; result: string; createdAt: string; event?: string | null }[]): { userId: string; failures: number; last: string; first: string; burst: boolean }[] {
+  const m = new Map<string, { failures: number; last: string; first: string; burst: boolean }>();
   for (const e of events) {
     if (!e.userId || (e.result !== 'failed' && e.result !== 'refused')) continue;
-    const cur = m.get(e.userId) ?? { failures: 0, last: e.createdAt, first: e.createdAt };
-    cur.failures++; if (e.createdAt > cur.last) cur.last = e.createdAt; if (e.createdAt < cur.first) cur.first = e.createdAt;
+    const cur = m.get(e.userId) ?? { failures: 0, last: e.createdAt, first: e.createdAt, burst: false };
+    // Un refus pour téléchargements en rafale (C11.02) est une anomalie à lui seul ; il ne compte pas comme échec de connexion.
+    if (e.event === 'download_burst') cur.burst = true; else cur.failures++;
+    if (e.createdAt > cur.last) cur.last = e.createdAt; if (e.createdAt < cur.first) cur.first = e.createdAt;
     m.set(e.userId, cur);
   }
-  return [...m.entries()].filter(([, v]) => v.failures >= SECURITY_FAILURES_MIN).map(([userId, v]) => ({ userId, ...v }));
+  return [...m.entries()].filter(([, v]) => v.burst || v.failures >= SECURITY_FAILURES_MIN).map(([userId, v]) => ({ userId, ...v }));
 }

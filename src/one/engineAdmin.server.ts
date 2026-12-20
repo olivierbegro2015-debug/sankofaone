@@ -324,6 +324,11 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
       const o = object(body);
       if (typeof o.enabled !== 'boolean') fail(400, 'INVALID_INPUT', 'Indique si la fonction est ouverte ou coupée.');
       const note = text(o.note, 'Raison', 300);
+      if (parts[2] === 'staff_second_code_required' && o.enabled) {
+        // Celui qui rend le second code obligatoire doit en avoir un : sinon il fermerait le back-office à tout le monde, lui compris.
+        const mine = await q(db.from('auth_factors').select('id').eq('user_id', actor.id).eq('status', 'active').limit(1)) as Row[];
+        if (!mine.length) fail(409, 'SECOND_CODE_REQUIRED', 'Active d’abord ton propre second code dans « Aide / paramètres » : sans lui, tu ne pourrais plus rouvrir le back-office.');
+      }
       const stamp = now();
       await q(db.from('feature_switch_events').insert({ key: parts[2], enabled: o.enabled, note, actor_id: actor.id, created_at: stamp }));
       await q(db.from('feature_switches').upsert({ key: parts[2], enabled: o.enabled, note, updated_by: actor.id, updated_at: stamp }, { onConflict: 'key' }));
@@ -658,6 +663,18 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
       const notify = [input.assignee, input.backup].filter((u): u is string => !!u && u !== actor.id);
       if (notify.length) await notifyUsers(db, notify, { title: 'Une tâche t’est confiée', body: `${item!.title} — ${item!.reason}. À traiter avant le ${due} (UTC).` });
     } catch (e) { console.error('ops notify', (e as Error).message); }
+    return { ok: true };
+  }
+  if (parts[1] === 'ops' && parts[2] === 'ack' && method === 'POST') {
+    // C11.03 : « J'ai vu » — le responsable accuse réception ; la ligne s'ajoute à l'historique, rien n'est modifié.
+    const key = text(object(body).key, 'Élément', 120);
+    const { items } = await loadOps();
+    const item = items.find(i => i.key === key);
+    if (!item) fail(404, 'NOT_FOUND', 'Élément introuvable dans ton périmètre.');
+    if (item!.assignee !== actor.id) fail(403, 'FORBIDDEN', 'Seul le responsable de la tâche peut répondre « J’ai vu ».');
+    if (item!.acked) return { ok: true };
+    const { OPS_ACK_NOTE } = await import('./opsQueue');
+    await q(db.from('ops_assignments').insert({ item_key: key, item_kind: item!.kind, country: item!.country, assignee: actor.id, backup: item!.backup, due_at: item!.dueAt, note: OPS_ACK_NOTE, created_by: actor.id }));
     return { ok: true };
   }
   if (parts[1] === 'review' && parts[2] === 'queue' && method === 'GET') {

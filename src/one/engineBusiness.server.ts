@@ -97,6 +97,18 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     return businessFor(id);
   }
   const business = await businessFor(parts[1]!);
+  /** C11.02 : 20 téléchargements en 5 minutes par la même personne arrêtent les suivants et l'export ; l'équipe est prévenue. */
+  const burstGuard = async () => {
+    const { burstReached, burstWindowStart, burstAlertKey, DOWNLOAD_BURST_EVENT, DOWNLOAD_BURST_MAX } = await import('./downloadBurst');
+    const at = Date.now();
+    const r = await db.from('audit').select('id', { count: 'exact', head: true }).eq('business_id', business.id).eq('actor', actor.name).eq('action', 'DOCUMENT_DOWNLOADED').gte('created_at', burstWindowStart(at));
+    if (r.error) fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.');
+    if (!burstReached(r.count ?? 0)) return;
+    const [{ securityEvent }, { alertStaffNow }] = await Promise.all([import('./authOtp.server'), import('./staffAlerts.server')]);
+    await securityEvent(db, { userId: actor.id, event: DOWNLOAD_BURST_EVENT, result: 'refused' });
+    await alertStaffNow(db, { key: burstAlertKey(actor.id, at), title: 'Téléchargements en rafale : exports suspendus', body: `${DOWNLOAD_BURST_MAX} documents téléchargés en 5 minutes dans une même entreprise. Les téléchargements suivants sont refusés pendant quelques minutes. À vérifier dans « À faire », rubrique Connexions.`, country: business.country ?? null });
+    fail(429, 'DOWNLOAD_BURST', 'Trop de téléchargements en peu de temps. Attends quelques minutes ; l’équipe est prévenue.');
+  };
   const bid = business.id;
   const [, , a, b2, c] = parts;
   if (a === 'formalizations' && b2 && c === 'procedures') {
@@ -404,6 +416,7 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
   }
   if (a === 'export' && method === 'GET') {
     owner(business);
+    await burstGuard();
     const exportedAt = now();
     await audit(bid, 'EVIDENCE_MANIFEST_EXPORTED', bid);
     const canJournal = await (await import('./engineRecords.server')).journalReadable(ctx, bid);
@@ -639,6 +652,7 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
   if (a === 'documents' && b2 && c === 'download' && method === 'GET') {
     const row = await q(db.from('documents').select('*').eq('id', b2).eq('business_id', bid).maybeSingle()) as Row | null;
     if (!row) fail(404, 'NOT_FOUND', 'Document introuvable dans cette entreprise.');
+    await burstGuard();
     const dl = await db.storage.from('documents').download(row!.storage_path);
     if (dl.error || !dl.data) fail(500, 'INTERNAL_ERROR', 'Le document n’est pas disponible.');
     const bytes = new Uint8Array(await dl.data!.arrayBuffer());

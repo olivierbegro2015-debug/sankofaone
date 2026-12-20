@@ -5,7 +5,8 @@ import { adminScope } from './adminScope';
 import { BUCKET_LABEL, classify } from './operatorQueue';
 import { jobHealth, type JobState, type MonitoredJob } from './dossierDocuments';
 import { dossierReference } from './v5/track';
-import { coversItem, dossierSince, securityAnomalies, type OpsAssignment, type OpsSource } from './opsQueue';
+import { coversItem, dossierSince, opsEscalations, securityAnomalies, type OpsAssignment, type OpsSource } from './opsQueue';
+import { notifyUsers } from './notify.server';
 import type { AdminScope } from './dossierDocuments.server';
 
 type Db = SupabaseClient<any>;
@@ -23,7 +24,7 @@ export async function opsSources(db: Db, scope: AdminScope, now = Date.now()): P
     scoped(db.from('document_generation_jobs').select('id, record_id, state, started_at, finished_at, updated_at, created_at, businesses!inner(country, name)').gte('created_at', since30), scope, 'businesses.country').order('created_at', { ascending: false }).limit(LIMIT),
     db.from('payments').select('id, product, amount, currency, status, created_at, updated_at, businesses(country, name)').in('status', ['PENDING', 'FAILED']).gte('created_at', since30).order('created_at', { ascending: false }).limit(LIMIT),
     scoped(db.from('expert_appointments').select('id, country, profession, topic, status, created_at').eq('status', 'REQUESTED'), scope, 'country').order('created_at').limit(LIMIT),
-    db.from('auth_security_events').select('user_id, result, created_at').in('result', ['failed', 'refused']).gte('created_at', new Date(now - 24 * H).toISOString()).limit(LIMIT),
+    db.from('auth_security_events').select('user_id, result, event, created_at').in('result', ['failed', 'refused']).gte('created_at', new Date(now - 24 * H).toISOString()).limit(LIMIT),
   ] as PromiseLike<any>[]);
   const recRows = ok<Row[]>(recs), jobRows = ok<Row[]>(jobs), payRows = ok<Row[]>(pays), apptRows = ok<Row[]>(appts), evRows = ok<Row[]>(events);
   const truncated = [recRows, jobRows, payRows, apptRows, evRows].some(r => r.length >= LIMIT);
@@ -47,7 +48,7 @@ export async function opsSources(db: Db, scope: AdminScope, now = Date.now()): P
     out.push({ key: `payment:${p.id}`, kind: 'payment', country, title: [p.product, `${Number(p.amount).toLocaleString('fr-FR')} ${!p.currency || p.currency === 'XOF' || p.currency === 'XAF' ? 'FCFA' : p.currency}`, p.businesses?.name].filter(Boolean).join(' · '), reason: p.status === 'PENDING' ? 'Paiement en attente depuis plus de 2 h' : 'Paiement échoué : aider le client', since: p.status === 'PENDING' ? p.created_at : (p.updated_at ?? p.created_at) });
   }
   for (const a of apptRows) out.push({ key: `appointment:${a.id}`, kind: 'appointment', country: a.country ?? null, title: `${a.profession} · ${String(a.topic ?? '').slice(0, 60)}`, reason: 'Aucun expert n’a encore accepté', since: a.created_at });
-  const anomalies = securityAnomalies(evRows.map(e => ({ userId: e.user_id, result: e.result, createdAt: e.created_at })));
+  const anomalies = securityAnomalies(evRows.map(e => ({ userId: e.user_id, result: e.result, createdAt: e.created_at, event: e.event })));
   if (anomalies.length) {
     const ids = anomalies.map(a => a.userId);
     const [members, profiles] = await Promise.all([
@@ -60,7 +61,7 @@ export async function opsSources(db: Db, scope: AdminScope, now = Date.now()): P
     for (const a of anomalies) {
       const country = countryOf.get(a.userId) ?? null;
       if (!coversItem(scope, country)) continue;
-      out.push({ key: `security:${a.userId}:${a.first.slice(0, 10)}`, kind: 'security', country, title: nameOf.get(a.userId) || 'Compte sans nom', reason: `${a.failures} échecs de connexion en 24 h`, since: a.last });
+      out.push({ key: `security:${a.userId}:${a.first.slice(0, 10)}`, kind: 'security', country, title: nameOf.get(a.userId) || 'Compte sans nom', reason: a.burst ? 'Téléchargements en rafale (20 en 5 minutes) : téléchargements suspendus' : `${a.failures} échecs de connexion en 24 h`, since: a.last });
     }
   }
   return { sources: out, truncated };
@@ -79,4 +80,22 @@ export async function opsTeam(db: Db): Promise<{ userId: string; name: string; s
   const [scopes, profiles] = await Promise.all([db.from('admin_scopes').select('user_id, scope').in('user_id', admins), db.from('profiles').select('id, name, email').in('id', admins)]);
   const sc = ok<Row[]>(scopes), pr = ok<Row[]>(profiles);
   return admins.map(id => { const p = pr.find(x => x.id === id); return { userId: id, name: String(p?.name || p?.email || 'Administrateur'), scope: adminScope(sc.filter(s => s.user_id === id).map(s => String(s.scope))) }; });
+}
+
+/** C11.03 (toutes les 5 min) : prévient le suppléant d'une tâche confiée depuis 10 minutes sans accusé du responsable.
+ *  Une seule fois par attribution (clé de déduplication) ; seuls les administrateurs encore en fonction sont prévenus. */
+export async function runOpsEscalations(db: Db, now = Date.now()): Promise<{ escalated: number }> {
+  const recent = ok<Row[]>(await db.from('ops_assignments').select('item_key').gte('created_at', new Date(now - 24 * H).toISOString()).limit(LIMIT));
+  const keys = [...new Set(recent.map(r => r.item_key as string))];
+  if (!keys.length) return { escalated: 0 };
+  const due = opsEscalations(await opsAssignments(db, keys), now);
+  if (!due.length) return { escalated: 0 };
+  const admins = new Set(ok<Row[]>(await db.from('user_roles').select('user_id').eq('role', 'admin')).map(r => r.user_id as string));
+  let escalated = 0;
+  for (const a of due) {
+    if (!a.backup || !admins.has(a.backup)) continue;
+    const sent = await notifyUsers(db as never, [a.backup], { title: 'Tâche sans réponse : à toi de la prendre', body: `Le responsable n’a pas répondu depuis 10 minutes. ${a.note}`.slice(0, 400), dedupeKey: `ops-escalate:${a.itemKey}:${a.createdAt}` });
+    escalated += sent.length;
+  }
+  return { escalated };
 }
