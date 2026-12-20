@@ -4,22 +4,34 @@ import { FLOW_SLA_DAYS, type FlowStatus } from './flow';
 
 const DAY = 86_400_000;
 export const FOLLOWUP_STEPS = [
-  { id: 'D7', days: 7, label: 'J+7 : il a bien ses documents et son compte', hint: 'Vérifier qu’il a reçu ses documents et qu’il ouvre son compte SANKOFA ONE.' },
-  { id: 'D30', days: 30, label: 'Mois 1 : premières factures et comptes', hint: 'L’aider à faire ses premières factures et à noter ses recettes et dépenses.' },
-  { id: 'M3', days: 90, label: 'Mois 3 : déclarations', hint: 'Vérifier ses déclarations fiscales et sociales auprès des administrations.' },
-  { id: 'M6', days: 180, label: 'Mois 6 : point sur l’activité', hint: 'Parler de l’activité, des besoins de financement, de formation ou de marchés.' },
-  { id: 'M12', days: 365, label: 'Mois 12 : bilan de la première année', hint: 'Faire le bilan de l’année et proposer la suite (sans abonnement imposé).' },
+  { id: 'D7', days: 7, months: 0, label: 'J+7 : il a bien ses documents et son compte', hint: 'Vérifier qu’il a reçu ses documents et qu’il ouvre son compte SANKOFA ONE.' },
+  { id: 'D30', days: 0, months: 1, label: 'Mois 1 : premières factures et comptes', hint: 'L’aider à faire ses premières factures et à noter ses recettes et dépenses.' },
+  { id: 'M3', days: 0, months: 3, label: 'Mois 3 : déclarations', hint: 'Vérifier ses déclarations fiscales et sociales auprès des administrations.' },
+  { id: 'M6', days: 0, months: 6, label: 'Mois 6 : point sur l’activité', hint: 'Parler de l’activité, des besoins de financement, de formation ou de marchés.' },
+  { id: 'M12', days: 0, months: 12, label: 'Mois 12 : bilan de la première année', hint: 'Faire le bilan de l’année et proposer la suite (sans abonnement imposé).' },
 ] as const;
 export type FollowupStepId = (typeof FOLLOWUP_STEPS)[number]['id'];
 export const isFollowupStep = (v: unknown): v is FollowupStepId => FOLLOWUP_STEPS.some(s => s.id === v);
 export type FollowupItem = { id: FollowupStepId; label: string; hint: string; dueAt: string; doneAt: string | null; state: 'DONE' | 'LATE' | 'DUE' | 'UPCOMING' };
+
+/**
+ * Échéance en mois calendaires (cahier GUDE-PME du 19 décembre 2026, SV-02 et T17) : même jour du mois, ou le
+ * dernier jour du mois quand il n'existe pas (31 janvier + 3 mois = 30 avril). Heure d'Abidjan = UTC.
+ */
+export function addCalendarMonths(start: number, months: number): number {
+  const d = new Date(start);
+  const first = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, 1, d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds());
+  const t = new Date(first);
+  const lastDay = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  return first + (Math.min(d.getUTCDate(), lastDay) - 1) * DAY;
+}
 
 /** The 12-month plan from the follow-up start. A check-in is DUE from its date, LATE 14 days after. */
 export function followupPlan(startedAt: string | null, done: Partial<Record<FollowupStepId, string>>, now: number): FollowupItem[] {
   if (!startedAt) return [];
   const start = Date.parse(startedAt);
   return FOLLOWUP_STEPS.map(s => {
-    const due = start + s.days * DAY;
+    const due = s.months ? addCalendarMonths(start, s.months) : start + s.days * DAY;
     const doneAt = done[s.id] ?? null;
     const state = doneAt ? 'DONE' : now >= due + 14 * DAY ? 'LATE' : now >= due ? 'DUE' : 'UPCOMING';
     return { id: s.id, label: s.label, hint: s.hint, dueAt: new Date(due).toISOString(), doneAt, state };

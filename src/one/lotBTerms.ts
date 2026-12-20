@@ -96,4 +96,7 @@ addTranslations({
   "Mon stock": ["My stock", "O meu stock", "Mi stock", "مخزوني"],
   "Prochaine action": ["Next action", "Próxima ação", "Próxima acción", "الإجراء التالي"],
   "à écrire": ["to be written", "por escrever", "por escribir", "لم يُكتب بعد"],
+  "Écran verrouillé": ["Screen locked", "Ecrã bloqueado", "Pantalla bloqueada", "الشاشة مقفلة"],
+  "Personne n’a touché l’écran depuis 15 minutes. Pour protéger les dossiers, reconnecte-toi.": ["Nobody has touched the screen for 15 minutes. To protect the files, sign in again.", "Ninguém tocou no ecrã há 15 minutos. Para proteger os processos, volta a entrar.", "Nadie ha tocado la pantalla desde hace 15 minutos. Para proteger los expedientes, vuelve a entrar.", "لم يلمس أحد الشاشة منذ 15 دقيقة. لحماية الملفات، سجّل الدخول من جديد."],
+  "Me reconnecter": ["Sign in again", "Voltar a entrar", "Volver a entrar", "تسجيل الدخول من جديد"],
 });

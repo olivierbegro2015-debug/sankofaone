@@ -59,3 +59,4 @@
 - 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
 - Partner features: partnerServices.ts (no fake API).
 - PNRI: CI only; /transition 7-step path, rules informalPath.ts; calculators /outils-informel.
+- Idle lock (15 min without a human gesture, rules in src/one/idleLock.ts, screen IdleLock.tsx mounted in OneApp for admins, reviewers, desk agents and approved partners): the server drops the session's second-step proof (idleLock.functions.ts) or the device session is closed with scope 'local', never a global sign-out. Why: shared posts must lock without logging the account out of its other devices.

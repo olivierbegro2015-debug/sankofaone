@@ -1,4 +1,4 @@
-import { HIDDEN_AMOUNT, useHideAmounts } from './amountPrivacy';
+import { HIDDEN_AMOUNT, closeComparison, useHideAmounts } from './amountPrivacy';
 import { AmountToggle } from './AmountToggle';
 import { setUnsaved } from './unsavedWork';
 // Gérer · Carnet de la journée (cahier du 17 déc. 2026, GER) : vendu, reçu, reste à recevoir, caisse, clôture.
@@ -65,6 +65,8 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
   const got = Number(form.cash || 0) + Number(form.mobile || 0) + Number(form.bank || 0);
   const due = sold - got;
   const counted = Number(form.amount || 0);
+  // Montants masqués : le montant attendu et l'écart chiffré restent cachés, le sens de l'écart reste dit.
+  const closing = closeComparison(counted, s.balances.CASH, hide);
 
   function toInput(m: Mode): OpInput {
     const head = { clientRef: ref, kind: m, opDate: form.opDate, amount: Number(form.amount || 0), label: form.label.trim() };
@@ -172,7 +174,7 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
         <p className="cn-hint">{L('L’argent change de place, il reste à toi : ce n’est ni une vente ni une dépense.')}</p></>}
       {mode === 'CLOSE' && <>
         {amountField('Argent compté dans la caisse')}
-        <p className="cn-rest" aria-live="polite">{L('Attendu d’après le carnet')} : <b>{live(s.balances.CASH)}</b>{form.amount !== '' && counted !== s.balances.CASH && <> · <strong className="cn-due">{counted < s.balances.CASH ? L('Il manque') : L('Il y a en plus')} {live(Math.abs(counted - s.balances.CASH))}</strong></>}{form.amount !== '' && counted === s.balances.CASH && <> · {L('Le compte est bon.')}</>}</p>
+        <p className="cn-rest" aria-live="polite">{L('Attendu d’après le carnet')} : <b>{plain(s.balances.CASH)}</b>{form.amount !== '' && closing.verdict !== 'OK' && <> · <strong className="cn-due">{closing.gap === null ? L(closing.verdict === 'SHORT' ? 'Il manque de l’argent par rapport au carnet.' : 'Il y a plus d’argent que dans le carnet.') : <>{closing.verdict === 'SHORT' ? L('Il manque') : L('Il y a en plus')} {live(closing.gap)}</>}</strong></>}{form.amount !== '' && closing.verdict === 'OK' && <> · {L('Le compte est bon.')}</>}</p>
         {form.amount !== '' && counted !== s.balances.CASH && <label>{L('Explique l’écart si tu le connais (facultatif)')}<input value={form.reason} maxLength={300} onChange={e => set({ reason: e.target.value })} /></label>}
         <p className="cn-hint">{L('Après la clôture, cette journée ne peut plus être changée. L’écart est noté, aucune dépense n’est créée à ta place.')}</p>
       </>}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PIECE_MAX_BYTES, pieceFileError, piecePreviewable, quarterTurn } from '@/one/v5/pieceUpload';
 import { byUrgency, dueLabel } from '@/one/dueLabel';
-import { HIDDEN_AMOUNT, maskAmount } from '@/one/amountPrivacy';
+import { HIDDEN_AMOUNT, closeComparison, maskAmount } from '@/one/amountPrivacy';
 import { zoneLabel } from '@/one/appointments';
 import { pendingPieceReturns, pieceReturnsFrom } from '@/one/staffReview';
 import { WORKFLOW_FIELDS } from '@/one/compliance';
@@ -77,5 +77,34 @@ describe('DOS-02 — motifs par papier', () => {
   });
   it('le client ne peut pas écrire lui-même la liste des papiers à refaire', () => {
     expect(WORKFLOW_FIELDS).toContain('reviewPieces');
+  });
+});
+
+describe('clôture de journée avec montants masqués', () => {
+  it('compare toujours, mais ne rend pas l’écart chiffré quand les montants sont masqués', () => {
+    expect(closeComparison(18_000, 20_000, false)).toEqual({ verdict: 'SHORT', gap: 2_000 });
+    expect(closeComparison(18_000, 20_000, true)).toEqual({ verdict: 'SHORT', gap: null });
+    expect(closeComparison(21_500, 20_000, true)).toEqual({ verdict: 'OVER', gap: null });
+    expect(closeComparison(20_000, 20_000, true)).toEqual({ verdict: 'OK', gap: null });
+  });
+});
+
+describe('C01.02 — verrou après 15 minutes sans geste humain', () => {
+  it('concerne l’équipe, le relecteur, les agents de guichet et les partenaires approuvés, pas les clients', async () => {
+    const { idleLockApplies } = await import('@/one/idleLock');
+    expect(idleLockApplies({ isAdmin: true })).toBe(true);
+    expect(idleLockApplies({ desk: 'AGENT' })).toBe(true);
+    expect(idleLockApplies({ reviewer: { countries: ['CI'], rights: ['rules'] } })).toBe(true);
+    expect(idleLockApplies({ isPartner: true, partnerStatus: 'APPROVED' })).toBe(true);
+    expect(idleLockApplies({ isPartner: true, partnerStatus: 'PENDING' })).toBe(false);
+    expect(idleLockApplies({})).toBe(false);
+    expect(idleLockApplies(null)).toBe(false);
+  });
+  it('se ferme à 15 minutes, pas avant', async () => {
+    const { IDLE_LOCK_MS, idleExpired } = await import('@/one/idleLock');
+    expect(IDLE_LOCK_MS).toBe(15 * 60_000);
+    expect(idleExpired(0, 14 * 60_000 + 59_000)).toBe(false);
+    expect(idleExpired(0, 15 * 60_000)).toBe(true);
+    expect(idleExpired(0, 16 * 60_000)).toBe(true);
   });
 });

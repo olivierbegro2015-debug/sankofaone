@@ -11,7 +11,7 @@ import { SECTORS } from './census';
 import { flowLabel } from './flow';
 import {
   LEVEL_LABEL, NEVER_SHARED, PURPOSE_LABEL, RECIPIENT_KIND_LABEL, SHARE_FIELD_LABEL, SHARING_VERSION, STATE_LABEL,
-  agreementError, agreementState, aggregateTable, consentGranted, consentStepError, consentText, individualTable, sharingAllowed, transitionError,
+  HIDDEN_COUNT, SMALL_COUNT, agreementError, agreementState, aggregateTable, consentGranted, consentStepError, consentText, individualTable, sharingAllowed, transitionError,
   type AgreementStatus, type Level, type Purpose, type ShareField, type ShareRow,
 } from './sharing';
 import type { Member } from './institution.server';
@@ -153,7 +153,7 @@ async function exportFile(ctx: DeskCtx, desk: AgencyDesk, a: Row) {
     count = t.lines.length;
   } else {
     const t = aggregateTable(rows, label);
-    csv = toCsv(['Indicateur', 'Détail', 'Nombre'], [[head[0]!, '', ''], [head[1]!, '', ''], ['Les nombres entre 1 et 4 sont masqués (« < 5 »).', '', ''], ...t]);
+    csv = toCsv(['Indicateur', 'Détail', 'Nombre'], [[head[0]!, '', ''], [head[1]!, '', ''], [`Les nombres entre 1 et ${SMALL_COUNT - 1} sont masqués (« < ${SMALL_COUNT} »), ainsi que ceux qui permettraient de les retrouver (« ${HIDDEN_COUNT} »).`, '', ''], ...t]);
     count = t.length;
   }
   await ctx.q(ctx.db.from('desk_sharing_exports').insert({ application_id: desk.applicationId, agreement_id: a.id, level: ag.level, fields: ag.fields, row_count: count, actor_user_id: ctx.actor.id }));

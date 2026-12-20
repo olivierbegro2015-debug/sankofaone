@@ -100,3 +100,8 @@
 - [x] 20 déc. : menu « Partenaires » (plus « Devenir partenaire ») ; parcours Carte Jeunes dans Partenaires (CI, réservé aux jeunes : réponse d’Olivier du 20 déc.) ; 50 % limités à création, abonnements, modification ; coffre « Prendre une photo » ; matrices v5. Non publié.
 - [x] 20 déc. 22:19 : rappels identiques regroupés (ECH-04), délai de rupture du stock sur estimation (STO-05), mots du capital expliqués (SEC-02) ; matrices v6. Non réessayé dans le navigateur, non publié.
 - [x] 20 déc. 22:24 : prochaine action par prospect (DEV-04) ; délai de rupture et prospects affichés dans le registre (la carte précédente n'était pas affichée) ; essai navigateur 1280/360 ; matrices v7. Non publié.
+
+- [x] Cahiers du 19 décembre : états des lieux des trois cahiers (Fichiers, dossier cahiers-19dec) ; clôture avec montants masqués ; moins de 10 masqué dans les fichiers partagés ; suivi en mois du calendrier.
+- [ ] Cahier cybersécurité, tous les lots (demande « tout » du 20 déc.) : C01 verrou 15 min + second code obligatoire agents/admins ; puis C11 (seuil 20 téléchargements, escalade, fiche d'incident), C02–C04, C06, C07 (rapprochement J+1, remboursement à deux), C08–C10, C12 (24 h confirmées).
+- [ ] Cahier GUDE-PME : passeport de préformalisation (PP-01/02), reçu d'autorisation (PP-03), relances J+7/J+14/J+21 (SV-02), cinq statuts d'activité (SV-01), observatoire (8 indicateurs), mode démonstration avec filigrane ; prix du pilote jamais activés sans validation.
+- [ ] Cahier préformalisation 16 États OHADA : fiches par guichet et voie (PF01), bordereau papier et garde des originaux (PF06), préparation et retour du portail officiel (PF07), tâches restantes (PF07.04) ; voies E et A en simulation seulement.

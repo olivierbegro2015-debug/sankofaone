@@ -4,7 +4,8 @@
 // Browser-safe rules, shared by the desk screens, the server and the tests.
 export const SHARING_VERSION = 'partage-2026.11-v1';
 export const MAX_AGREEMENT_DAYS = 730;
-export const SMALL_COUNT = 5;
+// Cahiers du 19 décembre 2026 (cybersécurité C10.04, GUDE-PME observatoire) : moins de dix personnes = masqué.
+export const SMALL_COUNT = 10;
 
 export const RECIPIENT_KINDS = ['FUNDER', 'PROGRAMME', 'PARTNER', 'OTHER'] as const;
 export type RecipientKind = (typeof RECIPIENT_KINDS)[number];
@@ -99,19 +100,38 @@ export function consentStepError(o: { grant: boolean; current: boolean; personSa
 export type ShareRow = { id: string; reference: string; firstName: string; lastName: string; commune: string; city: string; sector: string; trade: string; step: string; aid: number };
 
 const masked = (n: number, k = SMALL_COUNT) => (n > 0 && n < k ? `< ${k}` : String(n));
-/** Figures of the campaign by step, sector and commune; any count between 1 and 4 is masked. */
+/** Shown in place of a count that would let a masked one be worked out from the total. */
+export const HIDDEN_COUNT = 'Masqué';
+/**
+ * One breakdown of a known total. Counts from 1 to k-1 are masked; when a single count is masked, the smallest
+ * remaining one is hidden too, otherwise « total − the others » would give the masked count back
+ * (cahier cybersécurité C10.04, cahier GUDE-PME T20 : aucun effectif déductible).
+ */
+export function maskBreakdown(cells: readonly [string, number][], k = SMALL_COUNT): [string, string][] {
+  const small = (n: number) => n > 0 && n < k;
+  const hiddenOnes = cells.filter(([, n]) => small(n)).length;
+  let extra = -1;
+  if (hiddenOnes === 1) {
+    let min = Infinity;
+    cells.forEach(([, n], i) => { if (n > 0 && !small(n) && n < min) { min = n; extra = i; } });
+  }
+  return cells.map(([name, n], i) => [name, i === extra ? HIDDEN_COUNT : masked(n, k)]);
+}
+/** Figures of the campaign by step, sector and commune; any count between 1 and 9 is masked, and no masked count can be deduced. */
 export function aggregateTable(rows: readonly ShareRow[], label: { step: (s: string) => string; sector: (s: string) => string }, k = SMALL_COUNT): string[][] {
   const out: string[][] = [['Entrepreneurs recensés', 'Total', masked(rows.length, k)]];
   const group = (title: string, key: (r: ShareRow) => string) => {
     const m = new Map<string, number>();
     for (const r of rows) m.set(key(r) || 'Non renseigné', (m.get(key(r) || 'Non renseigné') ?? 0) + 1);
-    for (const [name, n] of [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) out.push([title, name, masked(n, k)]);
+    const cells = [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    for (const [name, shown] of maskBreakdown(cells, k)) out.push([title, name, shown]);
   };
   group('Étape', r => label.step(r.step));
   group('Secteur', r => label.sector(r.sector));
   group('Commune', r => r.commune);
   const helped = rows.filter(r => r.aid > 0).length;
-  out.push(['Aide accordée', 'Bénéficiaires', masked(helped, k)]);
+  const [aid] = maskBreakdown([['Bénéficiaires', helped], ['Sans aide', rows.length - helped]], k);
+  out.push(['Aide accordée', 'Bénéficiaires', aid?.[1] ?? masked(helped, k)]);
   return out;
 }
 

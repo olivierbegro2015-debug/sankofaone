@@ -39,6 +39,8 @@ addTranslations({
   'Attendu d’après le carnet': ['Expected from the cashbook', 'Previsto pelo caderno', 'Previsto según el cuaderno', 'المتوقع حسب الدفتر'],
   'Il manque': ['Short by', 'Falta', 'Falta', 'ينقص'],
   'Il y a en plus': ['Extra', 'A mais', 'De más', 'يوجد مبلغ زائد'],
+  'Il manque de l’argent par rapport au carnet.': ['There is less money than the notebook says.', 'Há menos dinheiro do que o caderno indica.', 'Hay menos dinero del que indica el cuaderno.', 'المال أقل مما في الدفتر.'],
+  'Il y a plus d’argent que dans le carnet.': ['There is more money than the notebook says.', 'Há mais dinheiro do que o caderno indica.', 'Hay más dinero del que indica el cuaderno.', 'المال أكثر مما في الدفتر.'],
   'Le compte est bon.': ['It all adds up.', 'As contas batem certo.', 'Las cuentas cuadran.', 'الحساب صحيح.'],
   'Explique l’écart si tu le connais (facultatif)': ['Explain the difference if you know why (optional)', 'Explica a diferença se souberes a razão (opcional)', 'Explica la diferencia si sabes por qué (opcional)', 'وضّح الفرق إن كنت تعرف سببه (اختياري)'],
   'Après la clôture, cette journée ne peut plus être changée. L’écart est noté, aucune dépense n’est créée à ta place.': ['Once closed, this day can\'t be changed. The difference is recorded, no expense is added for you.', 'Depois de fechares o dia, já não o podes alterar. A diferença fica registada, nenhuma despesa é criada por ti.', 'Tras cerrar el día, ya no puedes cambiarlo. La diferencia se anota, no se crea ningún gasto por ti.', 'بعد إغلاق اليوم، لا يمكنك تعديله. يُسجّل الفرق، ولا يُضاف أي مصروف نيابةً عنك.'],

@@ -26,3 +26,14 @@ export function useHideAmounts(): boolean {
 
 /** Texte montré à la place d'un montant ; la monnaie reste lisible. */
 export const maskAmount = (text: string, hidden: boolean, unit = '') => hidden ? `${HIDDEN_AMOUNT}${unit ? ` ${unit}` : ''}` : text;
+
+export type CloseVerdict = 'OK' | 'SHORT' | 'OVER';
+/**
+ * Clôture de journée : la comparaison se fait toujours, mais montants masqués, l'écart chiffré n'est pas rendu
+ * (argent compté + écart = montant attendu : le montrer reviendrait à montrer le montant masqué).
+ */
+export function closeComparison(counted: number, expected: number, hidden: boolean): { verdict: CloseVerdict; gap: number | null } {
+  const diff = counted - expected;
+  const verdict: CloseVerdict = diff === 0 ? 'OK' : diff < 0 ? 'SHORT' : 'OVER';
+  return { verdict, gap: hidden || diff === 0 ? null : Math.abs(diff) };
+}

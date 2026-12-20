@@ -18,9 +18,9 @@ describe('recensement : envoi simultané et petits groupes', () => {
     expect(chain.update).toHaveBeenCalledTimes(1);
     expect(chain.eq).toHaveBeenCalledWith('user_id', 'test');
   });
-  it('les groupes sexe/âge de moins de 5 personnes ne sont jamais affichés seuls', () => {
-    const d = maskDemographics({ consented: 15, bySex: [['Femme', 12], ['Homme', 3]], byAge: [['18 à 24 ans', 2], ['25 à 34 ans', 4], ['35 à 44 ans', 9]], sexUnanswered: 0, ageUnanswered: 0 });
-    expect(d.bySex).toEqual([['Femme', 12]]);
-    expect(d.byAge).toEqual([['35 à 44 ans', 9], ['Autres (petits groupes)', 6]]);
+  it('les groupes sexe/âge de moins de 10 personnes ne sont jamais affichés seuls', () => {
+    const d = maskDemographics({ consented: 27, bySex: [['Femme', 20], ['Homme', 7]], byAge: [['18 à 24 ans', 4], ['25 à 34 ans', 8], ['35 à 44 ans', 15]], sexUnanswered: 0, ageUnanswered: 0 });
+    expect(d.bySex).toEqual([['Femme', 20]]);
+    expect(d.byAge).toEqual([['35 à 44 ans', 15], ['Autres (petits groupes)', 12]]);
   });
 });

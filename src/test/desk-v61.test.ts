@@ -147,11 +147,16 @@ describe('tableau de bord', () => {
   it('montants : part de l’agence à régler et payé par les entrepreneurs', () => { expect(k.amounts.agencyEngaged).toBe(20_000); expect(k.amounts.entrepreneurPaid).toBe(5_000); });
 });
 
-import { followupCheckError, followupPlan, riskAlerts, type RiskRow } from '@/one/desk/followup';
+import { addCalendarMonths, followupCheckError, followupPlan, riskAlerts, type RiskRow } from '@/one/desk/followup';
 describe('accompagnement 12 mois et alertes', () => {
   const start = '2026-01-01T00:00:00Z';
   const at = (d: string) => Date.parse(d);
-  it('5 rendez-vous de J+7 au mois 12', () => expect(followupPlan(start, {}, at(start)).map(p => p.dueAt.slice(0, 10))).toEqual(['2026-01-08', '2026-01-31', '2026-04-01', '2026-06-30', '2027-01-01']));
+  it('5 rendez-vous de J+7 au mois 12', () => expect(followupPlan(start, {}, at(start)).map(p => p.dueAt.slice(0, 10))).toEqual(['2026-01-08', '2026-02-01', '2026-04-01', '2026-07-01', '2027-01-01']));
+  it('compte en mois du calendrier : une formalisation du 31 janvier donne un mois 3 au 30 avril', () => {
+    const plan = followupPlan('2027-01-31T09:00:00Z', {}, at('2027-01-31T09:00:00Z'));
+    expect(plan.map(p => p.dueAt.slice(0, 10))).toEqual(['2027-02-07', '2027-02-28', '2027-04-30', '2027-07-31', '2028-01-31']);
+    expect(new Date(addCalendarMonths(at('2028-02-29T00:00:00Z'), 12)).toISOString().slice(0, 10)).toBe('2029-02-28');
+  });
   it('un rendez-vous est en retard 14 jours après sa date', () => {
     expect(followupPlan(start, {}, at('2026-01-21T00:00:00Z'))[0]!.state).toBe('DUE');
     expect(followupPlan(start, {}, at('2026-01-23T00:00:00Z'))[0]!.state).toBe('LATE');

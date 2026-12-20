@@ -10,7 +10,8 @@ describe('fiches individuelles du recensement', () => {
     for (const r of DESK_ROLES.filter(r => r !== 'NATIONAL_ADMIN')) expect(censusSeesIndividuals(r)).toBe(false);
     expect(censusSeesIndividuals(null)).toBe(false);
   });
-  it('regroupe les groupes de moins de 5 personnes', () => {
+  it('regroupe les groupes de moins de 10 personnes', () => {
     expect(maskSmallGroups([['Abobo', 12], ['Yopougon', 2], ['Bouaké', 1]])).toEqual([['Abobo', 12], ['Autres (petits groupes)', 3]]);
+    expect(maskSmallGroups([['Abobo', 12], ['Yopougon', 7]])).toEqual([['Abobo', 12], ['Autres (petits groupes)', 7]]);
   });
 });

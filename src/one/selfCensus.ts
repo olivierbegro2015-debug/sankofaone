@@ -143,7 +143,8 @@ export function waCensusAnswer(c: WaCensus, input: string): { census: WaCensus |
 export const CENSUS_INDIVIDUAL_ROLES = ['OWNER', 'NATIONAL_ADMIN', 'ADMIN'] as const;
 export const censusSeesIndividuals = (role: string | null) => role !== null && (CENSUS_INDIVIDUAL_ROLES as readonly string[]).includes(role);
 /** Groups below this size are merged into « Autres » so nobody can be recognised from a total. */
-export const CENSUS_MIN_GROUP = 5;
+// Cahier cybersécurité du 19 décembre 2026 (C10.04) : moins de dix personnes = jamais montré seul.
+export const CENSUS_MIN_GROUP = 10;
 export function maskSmallGroups(rows: [string, number][], min = CENSUS_MIN_GROUP): [string, number][] {
   const kept = rows.filter(([, n]) => n >= min), small = rows.filter(([, n]) => n < min).reduce((t, [, n]) => t + n, 0);
   return small ? [...kept, ['Autres (petits groupes)', small]] : kept;
