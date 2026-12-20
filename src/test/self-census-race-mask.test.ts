@@ -20,7 +20,7 @@ describe('recensement : envoi simultané et petits groupes', () => {
   });
   it('les groupes sexe/âge de moins de 10 personnes ne sont jamais affichés seuls', () => {
     const d = maskDemographics({ consented: 27, bySex: [['Femme', 20], ['Homme', 7]], byAge: [['18 à 24 ans', 4], ['25 à 34 ans', 8], ['35 à 44 ans', 15]], sexUnanswered: 0, ageUnanswered: 0 });
-    expect(d.bySex).toEqual([['Femme', 20]]);
+    expect(d.bySex).toEqual([]); // 27 accords affichés à côté : montrer 20 redonnerait 7
     expect(d.byAge).toEqual([['35 à 44 ans', 15], ['Autres (petits groupes)', 12]]);
   });
 });

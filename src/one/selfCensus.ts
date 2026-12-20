@@ -152,6 +152,14 @@ export function maskSmallGroups(rows: [string, number][], min = CENSUS_MIN_GROUP
 
 /** Sex and age totals for desks: groups under CENSUS_MIN_GROUP are merged, and a merged remainder that is still too small is dropped, so no single person can be recognised. */
 export function maskDemographics<T extends { bySex: [string, number][]; byAge: [string, number][] }>(d: T): T {
-  const strict = (rows: [string, number][]) => maskSmallGroups(rows).filter(([k, n]) => k !== 'Autres (petits groupes)' || n >= CENSUS_MIN_GROUP);
+  // Le total des accords est affiché à côté : quand un reste trop petit est retiré, la plus petite ligne gardée
+  // l'est aussi, sinon « total − lignes montrées » redonnerait le petit groupe.
+  const strict = (rows: [string, number][]) => {
+    const merged = maskSmallGroups(rows);
+    const kept = merged.filter(([k, n]) => k !== 'Autres (petits groupes)' || n >= CENSUS_MIN_GROUP);
+    if (kept.length === merged.length || !kept.length) return kept;
+    const least = kept.reduce((m, r) => (r[1] < m[1] ? r : m));
+    return kept.filter(r => r !== least);
+  };
   return { ...d, bySex: strict(d.bySex), byAge: strict(d.byAge) };
 }

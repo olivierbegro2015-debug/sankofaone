@@ -58,7 +58,12 @@ describe('accords de partage des campagnes', () => {
     expect(commune('Cocody')).toBe('Masqué'); // sinon 30 − 12 − 11 redonnerait 7
     expect(commune('Adjamé')).toBe('12');
     expect(t.find(r => r[0] === 'Aide accordée')?.[2]).toBe('0');
-    expect(maskBreakdown([['A', 12], ['B', 4], ['C', 3]])).toEqual([['A', '12'], ['B', '< 10'], ['C', '< 10']]);
+    // Deux petits groupes qui se trahiraient par le total (14 − 12 = 2 → 1 et 1) : tout est caché, sans dire lequel est petit.
+    expect(maskBreakdown([['A', 12], ['B', 1], ['C', 1]])).toEqual([['A', 'Masqué'], ['B', 'Masqué'], ['C', 'Masqué']]);
+    // 12, 10, 1 : cacher 10 seul redonnerait 1.
+    expect(maskBreakdown([['A', 12], ['B', 10], ['C', 1]])).toEqual([['A', 'Masqué'], ['B', 'Masqué'], ['C', 'Masqué']]);
+    expect(maskBreakdown([['A', 40], ['B', 25], ['C', 9]])).toEqual([['A', '40'], ['B', 'Masqué'], ['C', '< 10']]);
+    expect(maskBreakdown([['A', 12], ['B', 11], ['C', 0]])).toEqual([['A', '12'], ['B', '11'], ['C', '0']]);
   });
 
 

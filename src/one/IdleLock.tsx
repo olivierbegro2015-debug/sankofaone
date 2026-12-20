@@ -24,7 +24,7 @@ export function IdleLock({ enabled, limitMs: wanted = IDLE_LOCK_MS }: { enabled:
       if (!idleExpired(readLastHuman(last.current), Date.now(), limitMs)) return;
       setLocked(true);
       // Le serveur retire d'abord la preuve du second code ; sans second code, le compte est déconnecté.
-      void lock().then(r => { if (!r.secondCode) return supabase.auth.signOut({ scope: 'local' }); return undefined; }).catch(() => supabase.auth.signOut({ scope: 'local' })).catch(() => {});
+      void lock().then(r => { if (!r.ok || !r.secondCode) return supabase.auth.signOut({ scope: 'local' }); return undefined; }).catch(() => supabase.auth.signOut({ scope: 'local' })).catch(() => {});
     };
     HUMAN_EVENTS.forEach(e => addEventListener(e, human, { passive: true, capture: true }));
     const timer = setInterval(check, Math.min(30_000, Math.max(1_000, limitMs / 4)));
