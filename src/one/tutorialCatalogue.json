@@ -970,14 +970,14 @@
       "id": "partner",
       "group": "funding",
       "labels": [
-        "Devenir partenaire",
-        "Become a partner",
-        "Tornar-se parceiro",
-        "Ser socio",
-        "كن شريكا"
+        "Partenaires",
+        "Partners",
+        "Parceiros",
+        "Socios",
+        "الشركاء"
       ],
       "steps": [
-        "Ouvre Devenir partenaire et choisis ton pays et ton métier.",
+        "Ouvre Partenaires et choisis ton pays et ton métier.",
         "Renseigne le cabinet, l’inscription professionnelle et les justificatifs.",
         "Envoie la candidature ; l’accès attend la vérification et la convention requises."
       ],

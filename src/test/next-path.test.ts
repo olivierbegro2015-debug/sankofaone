@@ -43,3 +43,11 @@ describe('return to the partner journey after sign-up', () => {
     } finally { if (real) Object.defineProperty(globalThis, 'localStorage', real); else delete (globalThis as { localStorage?: unknown }).localStorage; }
   });
 });
+
+describe('Carte Jeunes path return address', () => {
+  it('accepts only the exact address', () => {
+    expect(isSafeNext('/partenaires?carte=1')).toBe(true);
+    expect(isSafeNext('/partenaires?carte=1&next=https://evil.example')).toBe(false);
+    expect(isSafeNext('/partenaires?carte=2')).toBe(false);
+  });
+});

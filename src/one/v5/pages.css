@@ -325,3 +325,13 @@ aside .c5-link.active:hover { background: var(--c5-cta); }
 .path-help { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; margin: 18px 0; font-size: .95rem; }
 .path-help a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .path .pnri-nav { justify-content: flex-start; }
+
+/* Partenaires · parcours Carte Jeunes */
+.yc-path { margin-bottom: 18px; }
+.yc-path .c5-panel-title { display: flex; align-items: center; gap: 8px; }
+.yc-path-steps { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.yc-path-steps li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--c5-line); border-radius: 12px; font-size: 13.5px; font-weight: 700; color: var(--c5-muted); }
+.yc-path-steps li span { flex: 0 0 auto; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--c5-line); font-size: 12px; }
+.yc-path-steps li.now { color: var(--c5-ink); border-color: var(--c5-a2); }
+.yc-path-steps li.now span, .yc-path-steps li.done span { background: var(--c5-a2); color: #fff; }
+@media (max-width: 560px) { .yc-path-steps { grid-template-columns: 1fr; } }

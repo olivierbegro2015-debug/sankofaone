@@ -31,7 +31,7 @@ export function DossierCards({ records, legalForm, documents, businessId, onRefr
           <p className="c5-eyebrow">{L('Ce que je dois faire maintenant')}</p>
           <strong>{L(next.title)}</strong>
           <span className="c5-td-sub">{next.id === 'fix' ? `${L('L’équipe demande :')} ${String(r.data['reviewNote'] ?? '').trim().slice(0, 300)}` : L(next.reason)}</span>
-          {next.target === 'wait' ? <span className="c5-dossier-wait"><Clock3 size={16} aria-hidden />{L('Tu seras prévenu à chaque étape.')}</span>
+          {next.target === 'wait' ? <span className="c5-dossier-wait"><Clock3 size={16} aria-hidden />{L('Tu seras prévenu à chaque étape.')}{day(r.updatedAt) && <> · {L('depuis le')} {day(r.updatedAt)}</>}</span>
             : <button type="button" className="c5-btn" onClick={act}>{L(next.title)}<ArrowRight size={16} /></button>}
         </div>
         <button type="button" className="c5-btn small secondary" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : r.id)}>{expanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}{L(expanded ? 'Masquer le suivi' : 'Voir le suivi détaillé')}</button>

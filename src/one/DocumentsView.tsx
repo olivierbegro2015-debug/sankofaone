@@ -3,7 +3,7 @@ import { DOC_STATUS_HELP, DOC_STATUS_LABEL, depositDocumentIds, documentStatus, 
 import { DocumentTrace } from './DocumentTrace';
 import { useRef, useState } from 'react';
 import './uxLotCTerms';
-import { QrCode, BadgeCheck, CheckCircle2, Download, FileSignature, LoaderCircle, MoreHorizontal, PenLine, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X } from 'lucide-react';
+import { QrCode, BadgeCheck, CheckCircle2, Download, FileSignature, LoaderCircle, MoreHorizontal, PenLine, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X, Camera } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { request } from './api';
 import type { Business, DocumentItem, RecordItem } from './types';
@@ -48,6 +48,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
   const [uploading, setUploading] = useState(false);
   const recognize = useServerFn(recognizeDocument);
   const smartInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
   // Document read automatically: name and category are proposed, the person checks them before anything is stored.
   const [proposal, setProposal] = useState<{ mimeType: string; b64: string; name: string; category: string; found: string } | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
@@ -174,8 +175,11 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
         <div className="dv-add">
           <label className="dv-add-cat"><span>{L('Classer dans')}</span><select id="document-category" value={uploadCategory} onChange={event => setUploadCategory(event.target.value)} disabled={uploading}>{CATEGORIES.map(value => <option key={value} value={value}>{L(value)}</option>)}</select></label>
           <button type="button" className="c5-btn" onClick={pick} disabled={uploading}>{uploading ? <LoaderCircle size={16} className="one-r-spin" /> : <UploadCloud size={16} />}{uploading ? L('Envoi…') : L('Ajouter un document')}</button>
+          <button type="button" className="c5-btn secondary" onClick={() => cameraInput.current?.click()} disabled={uploading}><Camera size={16} />{L('Prendre une photo')}</button>
           <button type="button" className="c5-btn secondary" onClick={() => smartInput.current?.click()} disabled={uploading}><ScanLine size={16} />{L('Reconnaître et classer')}</button>
         </div>
+        <p className="dv-formats">{L('Photo (JPEG ou PNG), PDF ou texte, 5 Mo maximum. Cadre les quatre coins, sans reflet.')}</p>
+        <input ref={cameraInput} type="file" accept="image/jpeg,image/png" capture="environment" className="aux-visually-hidden" onChange={event => { void upload(event.target.files?.[0]); event.target.value = ''; }} aria-label={L('Prendre une photo du document')} disabled={uploading} />
         <input ref={smartInput} type="file" accept=".pdf,.png,.jpg,.jpeg" className="aux-visually-hidden" onChange={event => void recognizeFile(event.target.files?.[0])} aria-label={L('Importer un document à reconnaître')} disabled={uploading} />
         <input ref={input} type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" className="aux-visually-hidden" onChange={event => void upload(event.target.files?.[0])} aria-label={L('Importer un document')} disabled={uploading} />
       </div>

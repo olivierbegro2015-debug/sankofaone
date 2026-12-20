@@ -1,6 +1,6 @@
 // Return to a public journey (partner application, OSC, batch/claim links) after signing in or confirming the
 // e-mail address. Closed list: never an open redirect.
-const SAFE_NEXT = ['/partenaires', '/osc'];
+const SAFE_NEXT = ['/partenaires', '/partenaires?carte=1', '/osc'];
 const KEY = 'sankofa.next';
 const MAX_AGE_MS = 3 * 24 * 3600 * 1000;
 // Exact internal destinations only: WhatsApp opens the existing authenticated tools, not an arbitrary redirect.

@@ -17,10 +17,11 @@ import { CountrySearchSelect } from '@/one/CountrySearchSelect';
 import { clearRememberedNext } from '@/one/nextPath';
 import '@/one/v5/digitalTerms';
 import '@/one/testModeTerms';
+import { YouthCardPath } from '@/one/YouthCardPath';
 
 export const Route = createFileRoute('/partenaires')({
   head: () => ({ meta: [
-    { title: 'Devenir partenaire · SANKOFA ONE' },
+    { title: 'Partenaires · SANKOFA ONE' },
     { name: 'description', content: 'Notaires, avocats, experts-comptables, banques, fintechs, éditeurs de logiciels, agences de voyages, FENACCI, UCCI, courtiers et marketplaces : rejoins SANKOFA ONE en 5 étapes guidées.' },
     { property: 'og:title', content: 'Deviens partenaire de SANKOFA ONE' },
     { property: 'og:description', content: 'Parcours partenaire guidé : compte, profession, cabinet, envoi, vérification par Legalis Africa.' },
@@ -77,7 +78,7 @@ const BENEFITS = [
   'Une visibilité auprès des entrepreneurs de 54 pays africains',
 ];
 
-// Former storage key of the preset profession: removed so an old choice can no longer hijack « Devenir partenaire ».
+// Former storage key of the preset profession: removed so an old choice can no longer hijack « Partenaires ».
 const LEGACY_PRESET_KEY = 'sankofa.partnerProfession';
 
 type TestRun = { saved: false; contract: { title: string; lang: string; basis: string; version: string }; file: { contentBase64: string; mimeType: string; name: string } };
@@ -103,10 +104,13 @@ function Partners() {
   const [testRun, setTestRun] = useState<TestRun | null>(null);
   // Back from the account-creation test (?compte=1): the account step counts as done.
   const [accountTested, setAccountTested] = useState(false);
+  // « Parcours Carte Jeunes » : opened directly by /partenaires?carte=1 (return address after sign-in).
+  const [youthOpen, setYouthOpen] = useState(false);
   useEffect(() => {
     const qs = new URLSearchParams(window.location.search);
     setTestMode(qs.get('test') === '1');
     setAccountTested(qs.get('compte') === '1');
+    setYouthOpen(qs.get('carte') === '1');
     const p = qs.get('profession');
     try { localStorage.removeItem(LEGACY_PRESET_KEY); } catch { /* storage unavailable */ }
     if (p && PROFESSION_LABELS[p]) { const v = p; setPreset(v); setD(x => x.profession ? x : { ...x, profession: v, country: CI_ONLY_PROFESSIONS.includes(v) ? 'CI' : x.country }); }
@@ -164,6 +168,8 @@ function Partners() {
       </>}
       <div className="v31-hero-actions"><a href={mail} className="v31-cta secondary"><Mail size={18} />{L('Nous écrire')}</a><a href={COMPANY.whatsapp} target="_blank" rel="noreferrer" className="v31-cta secondary"><MessageCircle size={18} />WhatsApp</a></div>
     </section>
+
+    {!agencyFlow && !testMode && (country.toUpperCase() === 'CI' || youthOpen) && <YouthCardPath signedIn={signedIn} startOpen={youthOpen} />}
 
     <section className="c5-express" aria-labelledby="pt-flow">
       <p className="c5-eyebrow">{L('Parcours partenaire')} · {Math.min(step, 4) + 1}/5</p>
@@ -236,7 +242,7 @@ function Partners() {
           <p className="pg-check ok" style={{ fontSize: 16, fontWeight: 800 }}>{app.status === 'APPROVED' ? <BadgeCheck size={22} /> : app.status === 'PENDING' ? <Clock3 size={22} /> : <XCircle size={22} />}
             {app.status === 'APPROVED' ? L('Accès partenaire actif') : app.status === 'PENDING' ? L('Candidature en cours de vérification') : L('Candidature non retenue')}</p>
           <p className="c5-note">{titleFor(app.profession, app.country)} · {app.organization} · {countryName(app.country)}</p>
-          <p className="c5-note">{app.status === 'APPROVED' ? L('Retrouve tes clients, rendez-vous et prestations dans ton espace partenaire, depuis « Devenir partenaire » dans le menu.') : app.status === 'PENDING' ? L('Legalis Africa vérifie ton inscription à l’ordre ou ton agrément. Tu es activé dès la validation, puis une convention fixe ton rôle et la confidentialité.') : (app.reviewNote || L('Contacte Legalis Africa pour en savoir plus.'))}</p>
+          <p className="c5-note">{app.status === 'APPROVED' ? L('Retrouve tes clients, rendez-vous et prestations dans ton espace partenaire, depuis « Partenaires » dans le menu.') : app.status === 'PENDING' ? L('Legalis Africa vérifie ton inscription à l’ordre ou ton agrément. Tu es activé dès la validation, puis une convention fixe ton rôle et la confidentialité.') : (app.reviewNote || L('Contacte Legalis Africa pour en savoir plus.'))}</p>
           <div className="c5-actions"><a className="c5-btn" href="/?espace=1#partner">{L('Ouvrir mon espace partenaire')} →</a>{app.status !== 'APPROVED' && <button className="c5-btn secondary" onClick={() => { setD({ profession: app.profession, organization: app.organization, country: app.country, registrationNumber: app.registrationNumber, phone: app.phone, message: app.message ?? '' }); setCertified(false); setApp(null); setStep(1); }}>{L('Modifier ma candidature')}</button>}</div>
         </> : null}
       </div>

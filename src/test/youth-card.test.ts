@@ -89,3 +89,13 @@ describe('Carte Jeunes : paiement en attente plus d’une heure', () => {
     expect(sql).toMatch(/pay\.status IN \('CANCELLED','REFUND_DUE'\)[\s\S]*?status='REFUND_DUE'[\s\S]*?RETURN true;/);
   });
 });
+
+describe('Carte Jeunes · décision du 20 déc. 2026', () => {
+  it('remise seulement sur création, abonnements et modification ; jamais sur les autres paiements', async () => {
+    const { youthDiscount, YOUTH_PRODUCTS } = await import('@/one/youthCard');
+    expect([...YOUTH_PRODUCTS].sort()).toEqual(['FORMALISATION', 'MODIFICATION', 'PME', 'PME_AN', 'TPE', 'TPE_AN']);
+    expect(youthDiscount(20000, 'FORMALISATION')).toBe(10000);
+    expect(youthDiscount(150000, 'PME_AN')).toBe(75000);
+    for (const other of ['UPGRADE', 'EF_SMT', 'EF_SN', 'BOOKING', 'REGIONAL_P1']) expect(youthDiscount(75000, other)).toBe(0);
+  });
+});

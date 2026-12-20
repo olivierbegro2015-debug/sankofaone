@@ -1,3 +1,4 @@
+import '@/one/v5/homeSectionsTerms';
 import { useLangRefresh } from '@/one/useUiLang';
 import '@/one/apiTerms';
 import { createFileRoute } from '@tanstack/react-router';
@@ -63,7 +64,7 @@ function DevelopersPage() {
     </section>
     <section className="c5-panel">
       <h2 className="c5-panel-title">{L('Obtenir un accès')}</h2>
-      <p className="c5-note">{L('Les cabinets (notaires, avocats, comptables, courtiers) commencent par la page partenaires. Banques, assurances, opérateurs de paiement et administrations : écris à l’équipe Legalis Africa pour préparer la convention.')} <a href="/partenaires">{L('Devenir partenaire')}</a></p>
+      <p className="c5-note">{L('Les cabinets (notaires, avocats, comptables, courtiers) commencent par la page partenaires. Banques, assurances, opérateurs de paiement et administrations : écris à l’équipe Legalis Africa pour préparer la convention.')} <a href="/partenaires">{L('Partenaires')}</a></p>
     </section>
   </PublicShell>;
 }

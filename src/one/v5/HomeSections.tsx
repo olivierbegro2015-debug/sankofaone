@@ -71,7 +71,7 @@ export function PartnersBand() {
   return <section className="home-partners" aria-labelledby="home-partners">
     <span className="v31-block-icon"><Handshake size={18} /></span>
     <div><h2 id="home-partners">{L('Nos partenaires')}</h2><p>{L('Notaires, avocats, comptables, banques, agences et réseaux d’entrepreneurs vérifiés par Legalis Africa.')}</p></div>
-    <a className="c5-btn small" href="/partenaires">{L('Devenir partenaire')} →</a>
+    <a className="c5-btn small" href="/partenaires">{L('Partenaires')} →</a>
   </section>;
 }
 

@@ -28,13 +28,14 @@ import { isPrivateNav, isPublicNav } from './navAccess';
 import { rememberCountryChoice } from '../countryChoice';
 import '../tutorialTerms';
 import '../offersTerms';
+import './homeSectionsTerms';
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'partner' | 'settings';
 /** Pages reached from the left menu by direct link (public pages, also open to signed-in users). */
 export type C5Page = 'osc' | 'partners' | 'founder' | 'digital' | 'tutorials' | 'offers' | 'none';
 const PAGE_LINKS: { id: Exclude<C5Page, 'none'>; label: string; href: '/partenaires' | '/guichet-numerique' | '/olivier-begro' | '/tutoriels' | '/offres'; icon: typeof Home }[] = [
-  { id: 'partners', label: 'Devenir partenaire', href: '/partenaires', icon: Handshake },
+  { id: 'partners', label: 'Partenaires', href: '/partenaires', icon: Handshake },
   { id: 'digital', label: 'Guichet numérique', href: '/guichet-numerique', icon: Landmark },
   { id: 'founder', label: 'Le concepteur', href: '/olivier-begro', icon: UserRound },
   { id: 'offers', label: 'Nos offres', href: '/offres', icon: BadgeCheck },
@@ -133,7 +134,7 @@ interface ShellProps {
   children: ReactNode;
   staff?: boolean;
   partner?: boolean;
-  /** Partner application status of the signed-in user: the « Devenir partenaire » entry then opens the partner space. */
+  /** Partner application status of the signed-in user: the « Partenaires » entry then opens the partner space. */
   partnerStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
   signedIn?: boolean | undefined;
   documentsCount?: number | undefined;
@@ -238,7 +239,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         {items.map(n => { const locked = !isSignedIn && isPrivateNav(n.id); return <button key={n.id} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined} aria-label={locked ? `${n.label} · ${L('Connecte-toi pour ouvrir')}` : undefined} onClick={() => go(n.id)}><n.icon size={17} />{n.label}{n.id === 'dossiers' && documentsCount ? <span className="c5-count">{documentsCount}</span> : null}{locked && <Lock size={13} className="c5-lock" aria-hidden />}</button>; }).flatMap((el, i) => items[i]?.id === 'home' ? [el, offersLink] : [el])}
         <div className="c5-side-sep" aria-hidden />
         </>}
-        {/* One « Devenir partenaire » entry: the guided page before applying, the partner space once an application exists. */}
+        {/* One « Partenaires » entry: the guided page before applying, the partner space once an application exists. */}
         {!partnerOnly ? null : offersLink}
         {PAGE_LINKS.filter(n => n.id !== 'offers').map(n => n.id === 'partners' && (partner || partnerStatus)
           ? <button key={n.id} className={`c5-link ${active === 'partner' ? 'active' : ''}`} aria-current={active === 'partner' ? 'page' : undefined} onClick={() => go('partner')}><n.icon size={17} />{L(n.label)}<span className="c5-count">{L(partner || partnerStatus === 'APPROVED' ? 'Actif' : partnerStatus === 'PENDING' ? 'En attente' : 'À revoir')}</span></button>

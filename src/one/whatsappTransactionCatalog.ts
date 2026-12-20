@@ -44,7 +44,7 @@ export const WA_FEATURES: readonly WaFeature[] = [
   { id: 'tax-portals', section: 'business', labels: ['e-Impôts et portails fiscaux (CI)', 'e-Impôts and tax portals (CI)', 'e-Impôts e portais fiscais (CI)', 'e-Impôts y portales fiscales (CI)', 'e-Impôts والبوابات الضريبية (CI)'], destination: 'manage', public: true },
   { id: 'financing', section: 'funding', labels: ['Dossier de financement', 'Funding application', 'Processo de financiamento', 'Expediente de financiación', 'ملف التمويل'], destination: 'grow' },
   { id: 'opportunities', section: 'funding', labels: ['Opportunités et trajectoire', 'Opportunities and trajectory', 'Oportunidades e trajetória', 'Oportunidades y trayectoria', 'الفرص والمسار'], destination: 'grow' },
-  { id: 'partner', section: 'funding', labels: ['Devenir partenaire', 'Become a partner', 'Tornar-se parceiro', 'Ser socio', 'كن شريكا'], destination: '/partenaires', public: true },
+  { id: 'partner', section: 'funding', labels: ['Partenaires', 'Partners', 'Parceiros', 'Socios', 'الشركاء'], destination: '/partenaires', public: true },
   { id: 'experts', section: 'help', labels: ['Rendez-vous avec un expert', 'Expert appointment', 'Marcar com um especialista', 'Cita con un experto', 'موعد مع خبير'], destination: 'support' },
   { id: 'connections', section: 'help', labels: ['Applications connectées', 'Connected applications', 'Aplicações conectadas', 'Aplicaciones conectadas', 'التطبيقات المرتبطة'], destination: 'settings' },
   { id: 'dossiers', section: 'formalization', labels: ['Mes dossiers', 'My files', 'Os meus processos', 'Mis expedientes', 'ملفاتي'], destination: 'create' },

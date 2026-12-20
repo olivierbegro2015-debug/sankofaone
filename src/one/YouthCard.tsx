@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BadgeCheck, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { request } from './api';
@@ -13,7 +13,7 @@ type ClientInfo = { available: boolean; status: YouthStatus; cardLast4: string |
 const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
 /** Client side (Paramètres, Côte d'Ivoire): ask for a check, see the status and the advantages. */
-export function ClientYouthCard() {
+export function ClientYouthCard({ emptyNote = null, onStatus }: { emptyNote?: ReactNode; onStatus?: (status: YouthStatus | null) => void } = {}) {
   const [info, setInfo] = useState<ClientInfo | null>(null);
   const [failed, setFailed] = useState(false);
   const [card, setCard] = useState('');
@@ -23,8 +23,10 @@ export function ClientYouthCard() {
   const [msg, setMsg] = useState('');
   const load = () => { setFailed(false); request<ClientInfo>('/v2/youth-card', { fresh: true }).then(setInfo).catch(e => { reportLoadError(e); setFailed(true); }); };
   useEffect(load, []);
+  useEffect(() => { if (info) onStatus?.(info.available ? info.status : null); }, [info]); // eslint-disable-line react-hooks/exhaustive-deps
   if (failed) return <section className="aux-panel aux-padded one-settings-card"><h3>{L('Carte Jeune')}</h3><p role="alert">{L('Ton statut Carte Jeune n’a pas pu être chargé.')}</p><Button variant="outline" onClick={load}>{L('Réessayer')}</Button></section>;
-  if (!info || !info.available) return null;
+  if (!info) return null;
+  if (!info.available) return <>{emptyNote}</>;
   const send = async () => {
     const err = cardNumberError(card);
     if (err) { setMsg(L(err)); return; }
