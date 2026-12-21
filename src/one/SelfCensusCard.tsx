@@ -1,3 +1,4 @@
+import './lotBTerms';
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
@@ -5,7 +6,7 @@ import { ClipboardCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { L } from './appI18n';
 import './censusTerms';
-import { AGE_BANDS, DEMOGRAPHICS_CONSENT_TEXT, SEX_CHOICES, INCOME_BANDS, SINCE_CHOICES, normalizeSelfCensus, orientSelfCensus, selfCensusError } from './selfCensus';
+import { AGE_BANDS, DEMOGRAPHICS_CONSENT_TEXT, SEX_CHOICES, INCOME_BANDS, SINCE_CHOICES, UNKNOWN_NOTE, normalizeSelfCensus, orientSelfCensus, selfCensusError } from './selfCensus';
 import { loadSelfCensus, submitSelfCensus, type SelfCensusView } from './selfCensus.functions';
 
 /** PNRI step 1 « Secteur informel » : the entrepreneur censuses their own activity (CI only). */
@@ -84,7 +85,7 @@ export function SelfCensusCard({ demo }: { demo?: boolean } = {}) {
           <div><dt>{L('Ce que je gagne à peu près')}</dt><dd>{label(INCOME_BANDS, v.income)}</dd></div>
           <div><dt>{L('Personnes qui m’aident')}</dt><dd>{v.helpers}</dd></div>
         </dl>
-        {v.activity.length >= 2 && <p className="pnri-census-path"><strong>{L('Chemin proposé')} :</strong> {L(o.labels[0] ?? '')}. {L(o.note)}</p>}
+        {v.activity.length >= 2 && <p className="pnri-census-path"><strong>{L('Chemin proposé')} :</strong> {L(o.labels[0] ?? '')}. {L(o.note)}{o.toClarify && <> {L(UNKNOWN_NOTE)}</>}</p>}
       </div>}
       <div className="pnri-nav">
         {step > 0 && <Button type="button" variant="outline" className="h-auto" onClick={() => { setMsg(''); setStep(step - 1); }}>{L('Retour')}</Button>}

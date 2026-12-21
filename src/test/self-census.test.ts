@@ -85,3 +85,24 @@ describe('questions démographiques facultatives', () => {
     expect(age.done?.sex).toBe(''); expect(age.done?.ageBand).toBe('');
   });
 });
+
+import { INCOME_BANDS as BANDS, SINCE_CHOICES as SINCE, UNKNOWN_NOTE, waCensusAnswer as wa, selfCensusError as censusErr } from '@/one/selfCensus';
+describe('« Je ne sais pas » au recensement (GUDE UX-03, PF02.02)', () => {
+  it('est proposé pour l’ancienneté et le revenu, et accepté', () => {
+    expect(SINCE.at(-1)).toEqual({ id: 'UNKNOWN', label: 'Je ne sais pas' });
+    expect(BANDS.at(-1)).toEqual({ id: 'UNKNOWN', label: 'Je ne sais pas' });
+    expect(censusErr(normalizeSelfCensus({ ...base, since: 'UNKNOWN', income: 'UNKNOWN' }))).toBe('');
+  });
+  it('ne devine rien : pas de statut d’entreprenant d’office, réponse à préciser', () => {
+    const o = orientSelfCensus(normalizeSelfCensus({ ...base, income: 'UNKNOWN' }));
+    expect(o.toClarify).toBe(true);
+    expect(o.paths[0]).not.toBe('ENTREPRENANT');
+    expect(orientSelfCensus(normalizeSelfCensus(base)).toClarify).toBe(false);
+  });
+  it('WhatsApp : 4 puis 5 valent « Je ne sais pas » et la réponse finale le dit', () => {
+    let c = { i: 0, values: { firstName: 'Awa', activity: 'vente de pagnes', commune: 'Abobo' } as Record<string, unknown> };
+    let last = '';
+    for (const a of ['4', '5', '0', '1', '1', '2', '2', '2']) { const r = wa(c, a); last = r.reply; if (r.census) c = r.census; if (r.done) { expect(r.done.since).toBe('UNKNOWN'); expect(r.done.income).toBe('UNKNOWN'); } }
+    expect(last).toContain(UNKNOWN_NOTE);
+  });
+});

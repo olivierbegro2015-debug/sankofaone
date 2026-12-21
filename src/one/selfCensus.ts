@@ -8,11 +8,15 @@ export const INCOME_BANDS = [
   { id: 'B50_150', label: 'De 50 000 à 150 000 FCFA par mois' },
   { id: 'B150_500', label: 'De 150 000 à 500 000 FCFA par mois' },
   { id: 'GT500', label: 'Plus de 500 000 FCFA par mois' },
+  { id: 'UNKNOWN', label: 'Je ne sais pas' },
 ] as const;
 export type IncomeBand = (typeof INCOME_BANDS)[number]['id'];
 export const SINCE_CHOICES = [
   { id: 'LT1', label: 'Moins d’un an' }, { id: 'Y1_3', label: 'De 1 à 3 ans' }, { id: 'GT3', label: 'Plus de 3 ans' },
+  { id: 'UNKNOWN', label: 'Je ne sais pas' },
 ] as const;
+/** « Je ne sais pas » : réponse acceptée, jamais devinée ; elle demande une précision avec un conseiller. */
+export const UNKNOWN_ANSWER = 'UNKNOWN';
 export type Since = (typeof SINCE_CHOICES)[number]['id'];
 export const SEX_CHOICES = [{ id: 'FEMALE', label: 'Femme' }, { id: 'MALE', label: 'Homme' }, { id: 'OTHER', label: 'Autre' }] as const;
 export const AGE_BANDS = [
@@ -37,7 +41,7 @@ export type SelfCensusInput = {
   consentInfo: boolean; consentReminders: boolean; consentShare: boolean;
   consentDemographics: boolean; sex: string; ageBand: string;
 };
-export type SelfCensusOrientation = { paths: OrientationPath[]; labels: string[]; regulated: boolean; note: string };
+export type SelfCensusOrientation = { paths: OrientationPath[]; labels: string[]; regulated: boolean; note: string; toClarify: boolean };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '').replace(/[<>*_~`]/g, '').replace(/\s+/g, ' ').trim();
 const category = (v: unknown) => typeof v === 'string' ? v.trim() : '';
@@ -69,6 +73,7 @@ export function selfCensusError(v: SelfCensusInput): string {
   return '';
 }
 
+export const UNKNOWN_NOTE = 'Tu as répondu « Je ne sais pas » : ce chemin est proposé sans cette information, tu pourras la préciser avec un conseiller.';
 /** Deterministic orientation for an existing informal activity (proposal only). */
 export function orientSelfCensus(v: SelfCensusInput): SelfCensusOrientation {
   const regulated = regulatedTrade(v.activity, '');
@@ -77,11 +82,14 @@ export function orientSelfCensus(v: SelfCensusInput): SelfCensusOrientation {
   if (small) paths = ['ENTREPRENANT', ...paths];
   if (regulated) paths = ['AUTHORITY', ...paths.filter(p => p !== 'AUTHORITY')];
   paths = [...new Set(paths)];
-  const note = regulated ? 'Ton métier demande souvent un agrément : vérifie-le auprès de l’autorité compétente avant de créer.'
+  // « Je ne sais pas » sur le revenu : pas de statut d’entreprenant proposé d’office, la réponse reste à préciser.
+  const toClarify = v.income === UNKNOWN_ANSWER || v.since === UNKNOWN_ANSWER;
+  const base = regulated ? 'Ton métier demande souvent un agrément : vérifie-le auprès de l’autorité compétente avant de créer.'
     : !v.hasIdCard ? 'Prépare ta CNI : c’est la seule pièce obligatoire pour créer ton entreprise.'
     : small ? 'Le statut d’entreprenant est gratuit sur e-Entreprenant ; tu pourras créer une entreprise plus tard.'
     : 'Tu peux préparer ton dossier de création ici ; l’équipe le vérifie avant tout dépôt.';
-  return { paths, labels: paths.map(p => PATH_LABELS[p]), regulated, note };
+  const note = base;
+  return { paths, labels: paths.map(p => PATH_LABELS[p]), regulated, note, toClarify };
 }
 
 /** Automatic follow-up: at most 3 reminders, 7, 21 and 45 days after the census, only with a clear yes. */
@@ -97,8 +105,8 @@ export function reminderDue(row: { consentReminders: boolean; status: string; cr
 export type WaCensus = { i: number; values: Record<string, unknown> };
 const YES = /^(1|OUI|YES|O)$/, NO = /^(2|NON|NO|N)$/;
 export const WA_CENSUS_QUESTIONS = [
-  'Depuis quand exerces-tu ?\n1 · Moins d’un an\n2 · De 1 à 3 ans\n3 · Plus de 3 ans',
-  'Combien gagnes-tu à peu près par mois ?\n1 · Moins de 50 000 FCFA\n2 · 50 000 à 150 000\n3 · 150 000 à 500 000\n4 · Plus de 500 000',
+  'Depuis quand exerces-tu ?\n1 · Moins d’un an\n2 · De 1 à 3 ans\n3 · Plus de 3 ans\n4 · Je ne sais pas',
+  'Combien gagnes-tu à peu près par mois ?\n1 · Moins de 50 000 FCFA\n2 · 50 000 à 150 000\n3 · 150 000 à 500 000\n4 · Plus de 500 000\n5 · Je ne sais pas',
   'Combien de personnes t’aident dans ton activité ? (0 si tu es seul)',
   'As-tu une CNI valide ? 1 · Oui  2 · Non',
   'Tes réponses servent seulement à t’orienter vers la bonne démarche et à compter les activités informelles (chiffres globaux). Tu es d’accord ? 1 · Oui  2 · Non',
@@ -115,8 +123,8 @@ export function waCensusAnswer(c: WaCensus, input: string): { census: WaCensus |
   const v = c.values;
   const yn = () => (YES.test(w) ? true : NO.test(w) ? false : null);
   switch (c.i) {
-    case 0: { const m = { '1': 'LT1', '2': 'Y1_3', '3': 'GT3' }[w]; if (!m) return { census: c, reply: 'Réponds 1, 2 ou 3.' }; v['since'] = m; break; }
-    case 1: { const m = { '1': 'LT50', '2': 'B50_150', '3': 'B150_500', '4': 'GT500' }[w]; if (!m) return { census: c, reply: 'Réponds 1, 2, 3 ou 4.' }; v['income'] = m; break; }
+    case 0: { const m = { '1': 'LT1', '2': 'Y1_3', '3': 'GT3', '4': 'UNKNOWN' }[w]; if (!m) return { census: c, reply: 'Réponds 1, 2, 3 ou 4.' }; v['since'] = m; break; }
+    case 1: { const m = { '1': 'LT50', '2': 'B50_150', '3': 'B150_500', '4': 'GT500', '5': 'UNKNOWN' }[w]; if (!m) return { census: c, reply: 'Réponds 1, 2, 3, 4 ou 5.' }; v['income'] = m; break; }
     case 2: { const n = Number(w.replace(/[^\d]/g, '')); if (!/\d/.test(w) || n > 500) return { census: c, reply: 'Écris seulement un nombre (0 si tu es seul).' }; v['helpers'] = n; break; }
     case 8: { if (!/^[1-4]$/.test(w)) return { census: c, reply: 'Réponds 1, 2, 3 ou 4.' }; v['sex'] = w === '4' ? '' : SEX_CHOICES[Number(w) - 1]?.id ?? ''; break; }
     case 9: { if (!/^[1-7]$/.test(w)) return { census: c, reply: 'Réponds de 1 à 7.' }; v['ageBand'] = w === '7' ? '' : AGE_BANDS[Number(w) - 1]?.id ?? ''; break; }
@@ -136,7 +144,7 @@ export function waCensusAnswer(c: WaCensus, input: string): { census: WaCensus |
   const err = selfCensusError(input2);
   if (err) return { census: null, reply: `${err} Écris RECENSER pour recommencer.` };
   const o = orientSelfCensus(input2);
-  return { census: null, done: input2, reply: `Ton activité est recensée ✅ (auto-déclaration, ce n’est pas une immatriculation).\nChemin proposé : ${o.labels[0]}.\n${o.note}\n\nSUIVANT pour continuer le parcours.` };
+  return { census: null, done: input2, reply: `Ton activité est recensée ✅ (auto-déclaration, ce n’est pas une immatriculation).\nChemin proposé : ${o.labels[0]}.\n${o.note}${o.toClarify ? `\n${UNKNOWN_NOTE}` : ''}\n\nSUIVANT pour continuer le parcours.` };
 }
 
 /** Self-census rows carry no region or site, so named rows go only to people who manage the whole desk; every other role sees totals. */
