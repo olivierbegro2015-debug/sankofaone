@@ -10,7 +10,7 @@ import { FEATURES } from './featureFlags';
 import { ENTREPRENANT_FORM, ENTREPRENANT_SUMMARY_VERSION, summaryPayload } from './entrepreneurStatus';
 import { redirectOnlyEntreprenant } from './eEntreprenant';
 import { notifyUsers } from './notify.server';
-import { dossierChecks } from './compliance';
+import { dossierChecks, pieceChanged } from './compliance';
 import { seatInputKey, seatPlanBlockers } from './seatPlan';
 import type { Business, RecordItem, ResourceKind } from './types';
 import type { PayRow } from './payments';
@@ -406,6 +406,8 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     if (current.status === 'IN_REVIEW' && o.data !== undefined) fail(409, 'IMMUTABLE', 'Repasse en brouillon avant de modifier cet élément.');
     const title = o.title === undefined ? current.title : text(o.title, 'Titre', 160);
     const fields = o.data === undefined ? current.data : validateData(kind, o.data, current.data, business.country);
+    // PF05.03 : après un papier ajouté ou remplacé, l’ancienne confirmation ne vaut plus ; l’envoi doit la redonner.
+    if (kind === 'formalizations' && o.data !== undefined && pieceChanged(current.data, data(o.data)) && data(o.data)['mandate'] !== true) fields['mandate'] = false;
     await assertLinks(bid, fields);
     const status = nextStatus;
     if (isRevocation) { owner(business); fields['consentRevokedAt'] = now(); }

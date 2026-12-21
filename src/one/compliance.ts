@@ -91,3 +91,7 @@ export function evidenceError(status: string, action: string, input: Record<stri
   if (action === 'OFFICIAL_PROOF_RECORDED' && input['authenticityConfirmed'] !== true) return 'La vérification auprès de l’autorité émettrice est obligatoire.';
   return '';
 }
+/** PF05.03 : un papier ajouté ou remplacé (champ « …DocumentId ») demande une nouvelle confirmation avant l’envoi. */
+export function pieceChanged(previous: Record<string, unknown>, incoming: Record<string, unknown>): boolean {
+  return Object.keys(incoming).some(k => k.endsWith('DocumentId') && Boolean(incoming[k]) && incoming[k] !== previous[k]);
+}

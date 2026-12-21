@@ -185,3 +185,37 @@ describe('UX-06 « Je ne l’ai pas encore » par papier', () => {
     expect(() => validateData('formalizations', { piecesLater: 'DROP,x' }, {}, 'CI')).toThrow();
   });
 });
+
+import { pieceChanged } from '@/one/compliance';
+import { compileDict, translateWith } from '@/one/domTranslate';
+import uiEn from '@/one/i18n/ui.en.json';
+import uiAr from '@/one/i18n/ui.ar.json';
+import { L, setAppLang } from '@/one/appI18n';
+import '@/one/lotBTerms';
+
+describe('PF05.03 nouvelle confirmation après un papier ajouté', () => {
+  it('un papier ajouté ou remplacé compte, le reste non', () => {
+    expect(pieceChanged({ identityDocumentId: 'a' }, { seatDocumentId: 'b' })).toBe(true);
+    expect(pieceChanged({ identityDocumentId: 'a' }, { identityDocumentId: 'c' })).toBe(true);
+    expect(pieceChanged({ identityDocumentId: 'a' }, { identityDocumentId: 'a', companyName: 'X' })).toBe(false);
+    expect(pieceChanged({}, { companyName: 'X', piecesLater: 'seatDocumentId' })).toBe(false);
+  });
+});
+
+describe('traductions des textes du 21 décembre', () => {
+  it('écart du capital traduit avec ses nombres', () => {
+    const msg = assocError([{ name: 'Awa', contribution: 500_000 }, { name: 'Koffi', contribution: 300_000 }] as never, 1_000_000, 10_000, 'SARL')!;
+    const en = translateWith(compileDict(uiEn as never), msg);
+    expect(en).toMatch(/^Contributions \(800.000 FCFA\) must equal the capital \(1.000.000 FCFA\)\. 200.000 FCFA is missing\.$/);
+    expect(translateWith(compileDict(uiAr as never), msg)).toContain('200');
+  });
+  it('registre et papiers traduits', () => {
+    setAppLang('en');
+    try {
+      expect(L('Qui la reçoit')).toBe('Who receives it');
+      expect(L(REGISTER_TERRITORIES.EU)).toBe('European Union (Ireland)');
+      for (const v of [...Object.values(REGISTER_RECIPIENTS), ...Object.values(REGISTER_TERRITORIES)]) expect(L(v), v).not.toBe('');
+      expect(L('Je ne l’ai pas encore')).toBe('I don’t have it yet');
+    } finally { setAppLang('fr'); }
+  });
+});

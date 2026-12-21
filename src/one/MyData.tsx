@@ -1,3 +1,4 @@
+import './lotBTerms';
 // « Mes données » (Mon compte): what is kept, optional consents, JSON export and account deletion.
 import '@/one/lot12Terms';
 import { useEffect, useState } from 'react';
