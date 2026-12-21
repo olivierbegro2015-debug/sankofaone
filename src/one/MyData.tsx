@@ -5,7 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { Download, FileLock2, ListChecks, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { L, appLocale } from './appI18n';
-import { CONSENTS, DATA_REGISTER } from './privacy';
+import { CONSENTS, DATA_REGISTER, REGISTER_RECIPIENTS, REGISTER_TERRITORIES } from './privacy';
 import { exportMyData, myDataSummary, setConsent } from './privacy.functions';
 import { DELETE_CONFIRMATION, deleteMyAccount } from './account.functions';
 
@@ -70,9 +70,9 @@ export function MyDataPanel() {
 
     <div className="aux-panel aux-padded">
       <div className="aux-section-title"><FileLock2 size={20} /><h3>{L('Ce que SANKOFA ONE garde')}</h3></div>
-      <table className="c5-usage"><thead><tr><th>{L('Données')}</th><th>{L('Pourquoi')}</th><th>{L('Durée')}</th></tr></thead><tbody>
-        {DATA_REGISTER.map(r => <tr key={r.data}><td>{L(r.data)}</td><td>{L(r.purpose)}</td><td>{L(r.retention)}</td></tr>)}
-      </tbody></table>
+      <div style={{ overflowX: 'auto' }}><table className="c5-usage"><thead><tr><th>{L('Données')}</th><th>{L('Pourquoi')}</th><th>{L('Durée')}</th><th>{L('Qui la reçoit')}</th><th>{L('Où')}</th></tr></thead><tbody>
+        {DATA_REGISTER.map(r => <tr key={r.data}><td>{L(r.data)}</td><td>{L(r.purpose)}</td><td>{L(r.retention)}</td><td>{r.recipients.map(x => L(REGISTER_RECIPIENTS[x])).join(' ; ')}</td><td>{L(REGISTER_TERRITORIES[r.territory])}</td></tr>)}
+      </tbody></table></div>
       <p className="c5-note"><Link to="/confidentialite">{L('Lire la politique de confidentialité')}</Link></p>
     </div>
 

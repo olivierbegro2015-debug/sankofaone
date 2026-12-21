@@ -121,7 +121,7 @@ describe('PF04.01 écart chiffré entre apports et capital', () => {
   });
 });
 
-import { DATA_REGISTER, PRIVACY_VERSION } from '@/one/privacy';
+import { DATA_REGISTER, PRIVACY_VERSION, PROCESSORS, REGISTER_RECIPIENTS, REGISTER_TERRITORIES, registerRecipients } from '@/one/privacy';
 
 describe('C03.01 / SEC-04 registre des données complet', () => {
   it('chaque ligne dit la donnée, la finalité, la base et la durée', () => {
@@ -132,10 +132,56 @@ describe('C03.01 / SEC-04 registre des données complet', () => {
       }
     }
   });
+  it('chaque ligne dit qui la reçoit et où', () => {
+    for (const line of DATA_REGISTER) {
+      expect(line.recipients.length, line.data).toBeGreaterThan(0);
+      for (const r of line.recipients) expect(REGISTER_RECIPIENTS[r], line.data).toBeTruthy();
+      expect(REGISTER_TERRITORIES[line.territory], line.data).toBeTruthy();
+      expect(registerRecipients(line).length).toBeGreaterThan(5);
+      // ce qui reste sur l’appareil n’a pas d’autre destinataire, et inversement
+      expect(line.recipients.includes('DEVICE')).toBe(line.territory === 'DEVICE');
+      if (line.recipients.includes('DEVICE')) expect(line.recipients).toEqual(['DEVICE']);
+    }
+  });
+  it('les destinataires nommés sont les prestataires publiés', () => {
+    const names = PROCESSORS.map(p => p.name).join(' | ');
+    for (const n of ['Lovable Cloud', 'Lovable AI Gateway', 'Meta', 'JoonaPay', 'CinetPay']) {
+      expect(names).toContain(n);
+      expect(Object.values(REGISTER_RECIPIENTS).join(' | ')).toContain(n);
+    }
+  });
+  it('les paiements vont au prestataire de paiement, les questions à l’IA au fournisseur d’IA', () => {
+    expect(DATA_REGISTER.find(r => r.data === 'Paiements')?.recipients).toContain('PAY');
+    expect(DATA_REGISTER.find(r => r.data.startsWith('Questions posées'))?.recipients).toEqual(['AI']);
+  });
   it('aucune donnée n’apparaît deux fois', () => {
     expect(new Set(DATA_REGISTER.map(l => l.data)).size).toBe(DATA_REGISTER.length);
   });
   it('la notice porte une version datée, rattachée à chaque choix', () => {
     expect(PRIVACY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+import { parsePiecesLater, piecesLaterError, togglePieceLater } from '@/one/v5/express';
+import { validateData } from '@/one/engineBase.server';
+
+describe('UX-06 « Je ne l’ai pas encore » par papier', () => {
+  it('ajoute puis retire un papier', () => {
+    const one = togglePieceLater('', 'residenceDocumentId');
+    expect(parsePiecesLater(one)).toEqual(['residenceDocumentId']);
+    const two = togglePieceLater(one, 'identityDocumentId');
+    expect(parsePiecesLater(two)).toEqual(['residenceDocumentId', 'identityDocumentId']);
+    expect(togglePieceLater(two, 'residenceDocumentId')).toBe('identityDocumentId');
+  });
+  it('refuse autre chose qu’une liste de papiers', () => {
+    expect(piecesLaterError('identityDocumentId,seatDocumentId')).toBeNull();
+    expect(piecesLaterError('')).toBeNull();
+    expect(piecesLaterError('status')).not.toBeNull();
+    expect(piecesLaterError('identityDocumentId,identityDocumentId')).not.toBeNull();
+    expect(piecesLaterError(['identityDocumentId'])).not.toBeNull();
+  });
+  it('le serveur accepte le choix et refuse une valeur fabriquée', () => {
+    expect(validateData('formalizations', { piecesLater: 'residenceDocumentId' }, {}, 'CI')['piecesLater']).toBe('residenceDocumentId');
+    expect(() => validateData('formalizations', { piecesLater: 'DROP,x' }, {}, 'CI')).toThrow();
   });
 });

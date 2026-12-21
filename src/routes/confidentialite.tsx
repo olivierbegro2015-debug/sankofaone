@@ -2,7 +2,7 @@ import '@/one/lot12Terms';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { LegalPage } from '@/one/LegalPage';
 import { COMPANY } from '@/one/legal';
-import { DATA_REGISTER, PROCESSORS, PRIVACY_UPDATED } from '@/one/privacy';
+import { DATA_REGISTER, PROCESSORS, PRIVACY_UPDATED, REGISTER_TERRITORIES, registerRecipients } from '@/one/privacy';
 import '@/one/legalPagesTerms';
 import { usePublicCountry } from '@/one/v5/PublicShell';
 import { OHADA_STATES } from '@/one/legalStructures';
@@ -28,8 +28,8 @@ function Privacy() {
     <p>Les données sont traitées selon la loi ivoirienne n° 2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel, sous le contrôle de l’ARTCI. Lorsque tu utilises SANKOFA ONE depuis un autre pays, la loi de protection des données de ce pays s’applique aussi lorsqu’elle existe.</p>
 
     <h2>3. Données gardées, pourquoi et combien de temps</h2>
-    <div className="pg-table-wrap"><table className="c5-usage"><thead><tr><th>Données</th><th>Pourquoi</th><th>Base</th><th>Durée</th></tr></thead><tbody>
-      {DATA_REGISTER.map(r0 => { const r = ohada ? r0 : { ...r0, retention: r0.retention.replace(/ \(OHADA, AUDCIF art\. 24\)/, '') }; return <tr key={r.data}><td>{r.data}</td><td>{r.purpose}</td><td>{r.basis}</td><td>{r.retention}</td></tr>; })}
+    <div className="pg-table-wrap"><table className="c5-usage"><thead><tr><th>Données</th><th>Pourquoi</th><th>Base</th><th>Durée</th><th>Qui la reçoit</th><th>Où</th></tr></thead><tbody>
+      {DATA_REGISTER.map(r0 => { const r = ohada ? r0 : { ...r0, retention: r0.retention.replace(/ \(OHADA, AUDCIF art\. 24\)/, '') }; return <tr key={r.data}><td>{r.data}</td><td>{r.purpose}</td><td>{r.basis}</td><td>{r.retention}</td><td>{registerRecipients(r)}</td><td>{REGISTER_TERRITORIES[r.territory]}</td></tr>; })}
     </tbody></table></div>
     <p>SANKOFA ONE ne vend pas tes données et ne s’en sert pas pour de la publicité ciblée.</p>
 
@@ -44,7 +44,7 @@ function Privacy() {
 
     <h2>6. Prestataires</h2>
     <ul>{PROCESSORS.map(p => <li key={p.name}><b>{p.name}</b> : {p.role}.</li>)}</ul>
-    <p>Certains serveurs peuvent se trouver hors d’Afrique. Ces prestataires ne reçoivent que ce qui est nécessaire à leur tâche.</p>
+    <p>La base de données et les fichiers sont hébergés dans l’Union européenne (Irlande). Certains serveurs des prestataires peuvent se trouver hors d’Afrique. Ces prestataires ne reçoivent que ce qui est nécessaire à leur tâche.</p>
 
     <h2>7. Sécurité</h2>
     <p>Accès contrôlés côté serveur selon l’entreprise et le rôle, codes de connexion par WhatsApp ou e-mail, documents et journaux d’actions non modifiables, codes stockés uniquement sous forme d’empreinte.</p>

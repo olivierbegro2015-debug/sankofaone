@@ -14,6 +14,24 @@ export const PIECE_BADGE: Record<PieceStatus, string> = {
   PROVIDED: 'Reçue', TO_PROVIDE: 'À ajouter', TO_CONFIRM: 'À vérifier', SANKOFA: 'On s’en occupe',
 };
 
+/** « Je ne l’ai pas encore » : papiers que le client dit ne pas avoir pour l’instant (liste de clés séparées par des virgules). */
+export const PIECES_LATER_FIELD = 'piecesLater';
+const LATER_KEY = /^[a-z][A-Za-z]{2,40}DocumentId$/;
+export function parsePiecesLater(v: unknown): string[] {
+  if (typeof v !== 'string' || !v) return [];
+  return [...new Set(v.split(',').map(k => k.trim()).filter(k => LATER_KEY.test(k)))];
+}
+export function piecesLaterError(v: unknown): string | null {
+  if (v === undefined || v === '') return null;
+  if (typeof v !== 'string' || v.length > 600) return 'Liste des papiers à apporter plus tard invalide.';
+  const parts = v.split(',');
+  return parts.length <= 12 && parts.every(k => LATER_KEY.test(k)) && new Set(parts).size === parts.length ? null : 'Liste des papiers à apporter plus tard invalide.';
+}
+export function togglePieceLater(v: unknown, key: string): string {
+  const list = parsePiecesLater(v);
+  return (list.includes(key) ? list.filter(k => k !== key) : [...list, key]).join(',');
+}
+
 export const PROJECT_FIELDS = ['companyName', 'activity', 'address'] as const;
 const filled = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
 

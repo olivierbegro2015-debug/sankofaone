@@ -9,7 +9,7 @@ import { contractError, KORA_TEMPLATES } from './kora';
 import { referenceKey } from './v52/existingCompany';
 import { STRUCTURE_CODES } from './legalStructures';
 import { BIRTH_EXTRACT_FIELD, ENTREPRENANT_CLIENT_FIELDS, EVIDENCE_FIELDS, WORKFLOW_FIELDS } from './compliance';
-import { contactError } from './v5/express';
+import { contactError, piecesLaterError } from './v5/express';
 import { LEASE_FIELDS, SEAT_DOC_FIELDS, SEAT_FIELDS, seatFieldsError } from './seatPlan';
 import type { AuditItem, Business, Connector, DocumentItem, LedgerEntry, LedgerLine, RecordItem, ResourceKind } from './types';
 
@@ -68,7 +68,7 @@ export const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.
 
 export const KORA_KEYS = ['template', ...new Set(KORA_TEMPLATES.flatMap(t => t.fields.map(f => f.key)))];
 export const ALLOWED_FIELDS: Record<string, readonly string[]> = {
-  formalizations: ['companyName', 'legalForm', 'manager', 'contact', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, BIRTH_EXTRACT_FIELD, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city', 'associates', 'shareValue', ...LEASE_FIELDS, ...SEAT_FIELDS, ...SEAT_DOC_FIELDS, ...ENTREPRENANT_CLIENT_FIELDS],
+  formalizations: ['companyName', 'legalForm', 'manager', 'contact', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, BIRTH_EXTRACT_FIELD, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city', 'associates', 'shareValue', ...LEASE_FIELDS, ...SEAT_FIELDS, ...SEAT_DOC_FIELDS, ...ENTREPRENANT_CLIENT_FIELDS, 'piecesLater'],
   invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency', 'creditFor', ...FNE_FIELDS],
   contracts: KORA_KEYS,
   permits: ['sector', 'authority', 'source', 'expiryDate', 'notes'],
@@ -114,6 +114,7 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data, 
     const formErr = regulatedFormError(String(result['activity']), country, String(result['legalForm']));
     if (formErr) fail(400, 'REGULATED_FORM', formErr);
   }
+  if (kind === 'formalizations' && piecesLaterError(result['piecesLater'])) fail(400, 'INVALID_INPUT', piecesLaterError(result['piecesLater'])!);
   if (kind === 'formalizations' && result['capital'] !== undefined && String(result['capital']) !== '' && !/^\d{1,13}$/.test(String(result['capital']))) fail(400, 'INVALID_INPUT', 'Capital invalide.');
   if (kind === 'formalizations' && result['dfeRequested'] !== undefined && !['', 'oui', 'non'].includes(String(result['dfeRequested']))) fail(400, 'INVALID_INPUT', 'Choix DFE invalide.');
   if (kind === 'formalizations' && result['importExportRequested'] !== undefined && !['', 'oui', 'non'].includes(String(result['importExportRequested']))) fail(400, 'INVALID_INPUT', 'Choix code import-export invalide.');

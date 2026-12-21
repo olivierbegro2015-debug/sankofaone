@@ -42,7 +42,7 @@ import '../formalityTerms';
 import '../entreprenantTerms';
 import { ENTREPRENANT_FORM, isPhoneNumber, personalPhoneRequired, type Qualification } from '../entrepreneurStatus';
 import { documentsToSign } from '../signQueue';
-import { contactError, expressPieces, expressResumeStep, expressStepDirty, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
+import { contactError, expressPieces, parsePiecesLater, togglePieceLater, expressResumeStep, expressStepDirty, linkedDocument, PIECE_BADGE, submitBlockers, type PieceStatus } from './express';
 import { readFileBase64 } from '../fileBase64';
 import { trackUx } from '../funnelTrack';
 import { EXPRESS_STEP_EVENTS, frictionHigh } from '../recovery';
@@ -96,6 +96,7 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
   const legalForm = str('legalForm', business.legalForm);
   const pieces = expressPieces(business.country, legalForm, data, documents);
   const opt = (k: string) => options[k] ?? str(k);
+  const later = parsePiecesLater(opt('piecesLater'));
   const furthest = Math.max(step, Math.min(3, expressResumeStep(record, documents)));
 
   async function run(task: () => Promise<void>) {
@@ -229,7 +230,8 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
       {step === 2 && record && <form onSubmit={saveDocuments}>
         <h2 className="c5-panel-title">{L('Mes papiers')}</h2>
         {redo.length > 0 && <div className="c5-note" role="status"><p><b>{L('L’équipe te demande de refaire :')}</b></p><ul>{redo.map(r => <li key={r.key}><b>{L(pieces.find(p => p.key === r.key)?.label ?? PIECE_RETURN_LABEL[r.key] ?? '')}</b> — {r.reason}</li>)}</ul><p><small>{L('Tes autres papiers restent tels quels.')}</small></p></div>}
-        <div className="c5-rows">{pieces.map(p => { const again = redo.find(r => r.key === p.key); return <div key={p.key} className="c5-row"><span>{L(p.label)}{p.detail && <small>{L(p.detail)}</small>}{p.key === 'identityDocumentId' && <small>{L(ent ? 'Obligatoire' : 'Seule pièce obligatoire')}</small>}{again && <small>{again.reason}</small>}</span>{again ? <span className="c5-badge warm">{L('À refaire')}</span> : <span className={`c5-badge ${BADGE_TONE[p.status]}`}>{p.status === 'PROVIDED' && <Check size={12} />}{L(PIECE_BADGE[p.status])}</span>}</div>; })}</div>
+        <div className="c5-rows">{pieces.map(p => { const again = redo.find(r => r.key === p.key); return <div key={p.key} className="c5-row"><span>{L(p.label)}{p.detail && <small>{L(p.detail)}</small>}{p.key === 'identityDocumentId' && <small>{L(ent ? 'Obligatoire' : 'Seule pièce obligatoire')}</small>}{again && <small>{again.reason}</small>}</span>{again ? <span className="c5-badge warm">{L('À refaire')}</span> : <span className={`c5-badge ${later.includes(p.key) && p.status !== 'PROVIDED' ? '' : BADGE_TONE[p.status]}`}>{p.status === 'PROVIDED' && <Check size={12} />}{L(later.includes(p.key) && p.status !== 'PROVIDED' ? 'Pas encore' : PIECE_BADGE[p.status])}</span>}{p.uploadable && p.status !== 'PROVIDED' && !again && <button type="button" className="c5-btn secondary small" disabled={busy} aria-pressed={later.includes(p.key)} onClick={() => setOptions(v => ({ ...v, piecesLater: togglePieceLater(opt('piecesLater'), p.key) }))}>{L(later.includes(p.key) ? 'Je l’ai maintenant' : 'Je ne l’ai pas encore')}</button>}</div>; })}</div>
+        {later.length > 0 && <p className="c5-note" role="status">{L(later.includes('identityDocumentId') ? 'Ton dossier est gardé. Tu pourras l’envoyer quand tu auras ta pièce d’identité.' : 'C’est noté. Ton dossier est gardé, tu peux continuer sans ce papier.')}</p>}
         <div className="c5-upload">
           <label className="c5-field">{L('Quel papier ?')}<select value={target} onChange={e => setTarget(e.target.value)} disabled={busy}>{pieces.filter(p => p.uploadable).map(p => <option key={p.key} value={p.key}>{L(p.label)}</option>)}</select></label>
           <p className="c5-note c5-span">{L('Photo (JPEG ou PNG) ou PDF, 5 Mo maximum. Pour une carte d’identité, envoie le recto et le verso. Cadre les quatre coins, sans reflet.')}</p>
