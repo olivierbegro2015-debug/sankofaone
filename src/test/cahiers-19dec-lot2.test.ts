@@ -86,3 +86,37 @@ describe('C06.03 et C08.01 — plafond de messages et code de liaison', () => {
     expect(LINK_CODE_TTL_MS).toBe(300_000);
   });
 });
+
+import { isLate as deskLate, workingDaysElapsed } from '@/one/desk/flow';
+import { associatesError as assocError, capitalGapText } from '@/one/associates';
+
+describe('BO-02 première revue en jours ouvrés, compteur suspendu', () => {
+  const row = (status: string, statusAt: string) => ({ status, statusAt, abandonedAt: null, path: 'FORMALIZE' });
+  it('un recensement du vendredi n’est pas en retard le lundi', () => {
+    // vendredi 18 déc. 2026 10:00 → lundi 21 déc. 2026 09:00 : moins d’un jour ouvré
+    expect(workingDaysElapsed(Date.parse('2026-12-18T10:00:00Z'), Date.parse('2026-12-21T09:00:00Z'))).toBeLessThan(1);
+    expect(deskLate(row('RECENSE', '2026-12-18T10:00:00Z'), Date.parse('2026-12-21T09:00:00Z'))).toBe(false);
+  });
+  it('au-delà de 2 jours ouvrés, la première revue est en retard', () => {
+    expect(deskLate(row('RECENSE', '2026-12-18T10:00:00Z'), Date.parse('2026-12-22T10:00:01Z'))).toBe(true);
+    expect(deskLate(row('DIAGNOSTIC', '2026-12-14T08:00:00Z'), Date.parse('2026-12-16T07:59:00Z'))).toBe(false);
+  });
+  it('le compteur du guichet est suspendu quand on attend l’entrepreneur', () => {
+    const later = Date.parse('2027-03-01T00:00:00Z');
+    expect(deskLate(row('PIECES_MANQUANTES', '2026-12-01T00:00:00Z'), later)).toBe(false);
+    expect(deskLate(row('COMPLEMENT_DEMANDE', '2026-12-01T00:00:00Z'), later)).toBe(false);
+    expect(deskLate(row('DOSSIER_COMPLET', '2026-12-01T00:00:00Z'), later)).toBe(true);
+  });
+});
+
+describe('PF04.01 écart chiffré entre apports et capital', () => {
+  it('dit combien il manque ou combien il y a en trop', () => {
+    expect(capitalGapText(800_000, 1_000_000)).toMatch(/^Il manque 200.000 FCFA\.$/);
+    expect(capitalGapText(1_250_000, 1_000_000)).toMatch(/^Il y a 250.000 FCFA en trop\.$/);
+    expect(capitalGapText(1_000_000, 1_000_000)).toBe('');
+  });
+  it('le message du dossier porte l’écart et ne corrige rien', () => {
+    const list = [{ name: 'Awa', contribution: 500_000 }, { name: 'Koffi', contribution: 300_000 }];
+    expect(assocError(list as never, 1_000_000, 10_000, 'SARL')).toMatch(/Il manque 200.000 FCFA\.$/);
+  });
+});

@@ -46,6 +46,12 @@ export function needsContributionAuditor(list: Associate[], capital: number, for
   return kinds.some(n => n > SARL_IN_KIND_SINGLE_LIMIT) || total > capital / 2;
 }
 
+/** Écart chiffré entre les apports et le capital, dit sans rien corriger à la place du client. */
+export function capitalGapText(total: number, capital: number): string {
+  const gap = capital - total;
+  if (gap === 0) return '';
+  return gap > 0 ? `Il manque ${gap.toLocaleString('fr-FR')} FCFA.` : `Il y a ${(-gap).toLocaleString('fr-FR')} FCFA en trop.`;
+}
 /** null si la répartition est cohérente ; sinon un message simple. */
 export function associatesError(list: Associate[], capital: number | undefined, shareValue: number | undefined, form: string): string | null {
   if (list.length < 2) return 'Ajoute au moins deux associés.';
@@ -55,7 +61,7 @@ export function associatesError(list: Associate[], capital: number | undefined, 
   if (list.some(a => inKindOf(a) > 0 && (a.inKindDescription ?? '').length < 3)) return 'Décris chaque bien apporté en nature.';
   if (!capital) return 'Indique d’abord le capital.';
   const total = list.reduce((s, a) => s + totalContribution(a), 0);
-  if (total !== capital) return `Les apports (${total.toLocaleString('fr-FR')} FCFA) doivent être égaux au capital (${capital.toLocaleString('fr-FR')} FCFA).`;
+  if (total !== capital) return `Les apports (${total.toLocaleString('fr-FR')} FCFA) doivent être égaux au capital (${capital.toLocaleString('fr-FR')} FCFA). ${capitalGapText(total, capital)}`;
   if (!shareValue || !Number.isSafeInteger(shareValue) || shareValue < 1) return 'Indique la valeur d’une part.';
   if (form === 'SARL' && shareValue < SARL_MIN_SHARE_VALUE) return `Une part de SARL vaut au moins ${SARL_MIN_SHARE_VALUE.toLocaleString('fr-FR')} FCFA.`;
   if (list.some(a => totalContribution(a) % shareValue !== 0)) return 'Chaque apport doit correspondre à un nombre entier de parts.';

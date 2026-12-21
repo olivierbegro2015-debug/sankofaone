@@ -111,3 +111,5 @@
 - [x] 20 déc. 23:00 : essai de restauration préparé (relevé témoin dans les Fichiers, scripts/restore-drill-controls.sql, procédure complétée) ; code de liaison WhatsApp à 5 min (C08.01) ; alerte à 80 % du plafond des codes WhatsApp (C06.03) ; traductions « J’ai vu » rangées au bon endroit.
 - [ ] Essai de restauration : à lancer par Olivier (export + base séparée) ; refaire le relevé témoin juste avant ; les nouvelles tables des trois cahiers attendent son résultat.
 - [x] 21 déc. 06:21 : au second renvoi, les motifs des papiers pas encore remplacés restent (décision d'Olivier) ; taux « points remplis » du dossier (PF04.04) ; relevé témoin refait à 06:23 UTC. Non essayé à l'écran, non publié.
+
+- [ ] Cahiers du 19 déc. : au 21 déc. cyber 15/27/2, GUDE 11/22/6, préformalisation 7/25/8. Essai de restauration : attend l'export lancé par Olivier depuis son écran, puis le chargement dans une base séparée ; tout ce qui demande une nouvelle table attend cet essai.

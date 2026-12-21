@@ -86,9 +86,31 @@ export const FLOW_SLA_DAYS: Partial<Record<FlowStatus, number>> = {
   RECENSE: 2, DIAGNOSTIC: 2, ORIENTATION_VALIDEE: 3, DOSSIER_OUVERT: 3, PIECES_MANQUANTES: 7, DOSSIER_COMPLET: 1, CONTROLE_JURIDIQUE: 1,
   ACTES_A_SIGNER: 3, PRET_A_DEPOT: 3, TRANSMIS: 15, EN_INSTRUCTION: 15, COMPLEMENT_DEMANDE: 7, IMMATRICULATION_CONFIRMEE: 7,
 };
+/** First review of a new entry: counted in working days (Monday to Friday; public holidays are not known here). */
+export const FIRST_REVIEW_STATUSES: readonly string[] = ['RECENSE', 'DIAGNOSTIC'];
+/** The desk is waiting for the entrepreneur: the desk's own delay counter is paused (risk alerts still follow these dossiers). */
+export const WAITING_ON_ENTREPRENEUR: readonly string[] = ['PIECES_MANQUANTES', 'COMPLEMENT_DEMANDE'];
+const DAY_MS = 86_400_000;
+/** Days elapsed between two instants, Saturdays and Sundays (UTC) left out. */
+export function workingDaysElapsed(from: number, now: number): number {
+  if (!Number.isFinite(from) || !Number.isFinite(now) || now <= from) return 0;
+  if (now - from > 400 * DAY_MS) return ((now - from) / DAY_MS) * 5 / 7;
+  let ms = 0;
+  for (let t = from; t < now;) {
+    const end = Math.min(Math.floor(t / DAY_MS) * DAY_MS + DAY_MS, now);
+    const dow = new Date(t).getUTCDay();
+    if (dow !== 0 && dow !== 6) ms += end - t;
+    t = end;
+  }
+  return ms / DAY_MS;
+}
 export function isLate(row: { status: string; statusAt: string; abandonedAt: string | null; path: string | null }, now: number): boolean {
   if (row.abandonedAt) return false;
   if (row.status === 'ORIENTATION_VALIDEE' && row.path !== 'FORMALIZE') return false;
+  if (WAITING_ON_ENTREPRENEUR.includes(row.status)) return false;
   const days = FLOW_SLA_DAYS[row.status as FlowStatus];
-  return days !== undefined && now - Date.parse(row.statusAt) > days * 86_400_000;
+  if (days === undefined) return false;
+  const since = Date.parse(row.statusAt);
+  if (FIRST_REVIEW_STATUSES.includes(row.status)) return workingDaysElapsed(since, now) > days;
+  return now - since > days * DAY_MS;
 }
