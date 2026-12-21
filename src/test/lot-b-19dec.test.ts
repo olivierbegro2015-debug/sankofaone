@@ -3,8 +3,8 @@ import { PIECE_MAX_BYTES, pieceFileError, piecePreviewable, quarterTurn } from '
 import { byUrgency, dueLabel } from '@/one/dueLabel';
 import { HIDDEN_AMOUNT, closeComparison, maskAmount } from '@/one/amountPrivacy';
 import { zoneLabel } from '@/one/appointments';
-import { pendingPieceReturns, pieceReturnsFrom } from '@/one/staffReview';
-import { WORKFLOW_FIELDS } from '@/one/compliance';
+import { mergePieceReturns, pendingPieceReturns, pieceReturnsFrom } from '@/one/staffReview';
+import { WORKFLOW_FIELDS, completeness } from '@/one/compliance';
 
 describe('PIE — papier choisi avant l’envoi', () => {
   it('accepte une photo ou un PDF jusqu’à 5 Mo et refuse le reste avec une phrase', () => {
@@ -77,6 +77,17 @@ describe('DOS-02 — motifs par papier', () => {
   });
   it('le client ne peut pas écrire lui-même la liste des papiers à refaire', () => {
     expect(WORKFLOW_FIELDS).toContain('reviewPieces');
+  });
+  it('gives the completeness rate and sends an empty list to review (PF04.04)', () => {
+    expect(completeness([{ ok: true }, { ok: true }, { ok: false }])).toEqual({ done: 2, total: 3, pct: 66, needsReview: false });
+    expect(completeness([{ ok: true }])).toMatchObject({ pct: 100 });
+    expect(completeness([])).toEqual({ done: 0, total: 0, pct: null, needsReview: true });
+  });
+  it('keeps earlier reasons on a second return while the paper was not replaced', () => {
+    const data = { identityDocumentId: 'd1', seatDocumentId: 'd2', reviewPieces: JSON.stringify([{ key: 'identityDocumentId', reason: 'Photo floue', documentId: 'd1' }, { key: 'seatDocumentId', reason: 'Bail non signé', documentId: 'd2' }]) };
+    expect(mergePieceReturns([], data).map(p => p.reason)).toEqual(['Photo floue', 'Bail non signé']);
+    expect(mergePieceReturns([{ key: 'seatDocumentId', reason: 'Date manquante', documentId: 'd2' }], data).map(p => p.reason)).toEqual(['Photo floue', 'Date manquante']);
+    expect(mergePieceReturns([], { ...data, identityDocumentId: 'd9' }).map(p => p.key)).toEqual(['seatDocumentId']);
   });
 });
 

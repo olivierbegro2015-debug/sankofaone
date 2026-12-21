@@ -69,3 +69,12 @@ export function pendingPieceReturns(data: Record<string, unknown>): PieceReturn[
   return list.filter((p): p is PieceReturn => Boolean(p) && typeof p === 'object' && typeof (p as PieceReturn).key === 'string' && typeof (p as PieceReturn).reason === 'string' && typeof (p as PieceReturn).documentId === 'string' && RETURNABLE_PIECES.includes((p as PieceReturn).key))
     .filter(p => (typeof data[p.key] === 'string' ? data[p.key] : '') === p.documentId);
 }
+
+/**
+ * Second renvoi (décision d'Olivier du 21 déc.) : un motif déjà écrit reste tant que le client n'a pas remplacé
+ * ce papier. Un nouveau motif sur le même papier remplace l'ancien ; un papier remplacé perd son ancien motif.
+ */
+export function mergePieceReturns(asked: PieceReturn[], data: Record<string, unknown>): PieceReturn[] {
+  const kept = pendingPieceReturns(data).filter(old => !asked.some(p => p.key === old.key));
+  return [...kept, ...asked];
+}

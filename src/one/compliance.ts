@@ -67,6 +67,14 @@ export function dossierChecks(business: Business, record: RecordItem, documents:
     ] : []),
   ];
 }
+/**
+ * Préformalisation PF04.04 : taux « points remplis / points applicables ».
+ * Rien d'applicable → pas de pourcentage inventé : le dossier part en relecture par l'équipe.
+ */
+export function completeness(checks: readonly { ok: boolean }[]): { done: number; total: number; pct: number | null; needsReview: boolean } {
+  const total = checks.length, done = checks.filter(c => c.ok).length;
+  return total === 0 ? { done: 0, total: 0, pct: null, needsReview: true } : { done, total, pct: Math.floor((done * 100) / total), needsReview: false };
+}
 export function formalizationNextAction(status: string, origin?: unknown) {
   // An already registered company: no deposit, the team checks the certificate then records the proof.
   if (origin === EXISTING_ORIGIN) return status === 'IN_REVIEW' ? 'OFFICIAL_PROOF_RECORDED' : null;

@@ -110,3 +110,4 @@
 - [ ] Restes des trois cahiers qui demandent de nouvelles tables (fiche d’incident C11.04, passeport de préformalisation, fiches par bureau des 16 pays, garde des originaux, rapprochement J+1, remboursement à deux) : après l’essai de restauration sur une copie.
 - [x] 20 déc. 23:00 : essai de restauration préparé (relevé témoin dans les Fichiers, scripts/restore-drill-controls.sql, procédure complétée) ; code de liaison WhatsApp à 5 min (C08.01) ; alerte à 80 % du plafond des codes WhatsApp (C06.03) ; traductions « J’ai vu » rangées au bon endroit.
 - [ ] Essai de restauration : à lancer par Olivier (export + base séparée) ; refaire le relevé témoin juste avant ; les nouvelles tables des trois cahiers attendent son résultat.
+- [x] 21 déc. 06:21 : au second renvoi, les motifs des papiers pas encore remplacés restent (décision d'Olivier) ; taux « points remplis » du dossier (PF04.04) ; relevé témoin refait à 06:23 UTC. Non essayé à l'écran, non publié.

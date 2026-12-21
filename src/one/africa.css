@@ -67,6 +67,7 @@
 .one-journey-stages li[aria-current] { color: var(--one-forest); border-color: var(--one-coral); font-weight: 700; }
 .one-journey-stages span { display: block; margin-bottom: 6px; }
 .one-journey-checks { list-style: none; padding: 0; display: grid; gap: 8px; margin: 16px 0; font-size: 12px; }
+.one-journey-rate { margin: 12px 0 0; font-size: 13px; }
 .one-journey-checks li { display: flex; gap: 8px; align-items: center; }
 .one-journey-checks svg { flex-shrink: 0; color: var(--one-forest); }
 .one-journey-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-block: 16px; }

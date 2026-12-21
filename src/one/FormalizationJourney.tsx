@@ -3,10 +3,11 @@ import { Check, Circle, Download, LockKeyhole } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { request } from './api';
 import { countryName } from './countries';
-import { dossierChecks, evidenceLabels, FORMALIZATION_STAGES, formalizationStageLabels, stageEstimate, submissionDelay, THIRD_PARTY_NOTE } from './compliance';
+import { completeness, dossierChecks, evidenceLabels, FORMALIZATION_STAGES, formalizationStageLabels, stageEstimate, submissionDelay, THIRD_PARTY_NOTE } from './compliance';
 import type { Business, DocumentItem, RecordItem } from './types';
 import { PartnerLinks } from './PartnerLinks';
 import { L, appLang } from './appI18n';
+import './lotBTerms';
 import { countryPack, NATIONAL_FORMALIZATION } from './countries';
 import { NationalRequirements } from './NationalRequirements';
 import { regulatedRequirements } from './regulatedActivities';
@@ -43,6 +44,7 @@ export function FormalizationJourney({ business, item, documents, onContinue }: 
       <p className="one-tracker-pct"><b>{Math.round((cur / (FORMALIZATION_STAGES.length - 1)) * 100)} %</b> {cur < FORMALIZATION_STAGES.length - 1 ? <>· {L("Prochaine étape")} : {L(formalizationStageLabels[FORMALIZATION_STAGES[cur + 1] ?? ""] ?? "")}</> : <>· {L("Dossier terminé")}</>}</p>
     </div>; })()}
     <p className="one-journey-note">{L("Contrôles de préparation SANKOFA ONE, non exhaustifs. Le droit OHADA commun ne remplace pas les exigences nationales, sectorielles ou liées à ton situation.")}</p>
+    {(() => { const c = completeness(checks); return <p className="one-journey-rate" role="status">{c.needsReview ? L('Aucun point à vérifier automatiquement : ton dossier sera relu par l’équipe.') : <>{L('Points remplis :')} <strong>{c.done} / {c.total}</strong> ({c.pct} %)</>}</p>; })()}
     <ul className="one-journey-checks">{checks.map(check => <li key={check.key}>{check.ok ? <Check size={16} /> : <Circle size={16} />}<span>{check.label}</span></li>)}</ul>
     <p>Monnaie du pays : {countryPack(business.country)?.currency}. Organisme : {NATIONAL_FORMALIZATION[business.country]?.authority}.</p>
     {(() => { const reqs = regulatedRequirements(String(item.data['activity'] ?? business.activity ?? ''), business.country, String(item.data['legalForm'] ?? business.legalForm ?? '')); return reqs.length > 0 && <section className="c5-national-req" aria-label={L('Pièces pour activité réglementée')}>

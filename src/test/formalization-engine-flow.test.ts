@@ -108,6 +108,13 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
     expect(returned.status).toBe('DRAFT');
     expect(JSON.parse(returned.data.reviewPieces)).toEqual([{ key: 'identityDocumentId', reason: 'Photo floue', documentId: docIds[0] }]);
     await expect(client.handle('PATCH', `${path}/${created.id}`, { data: { reviewPieces: [] } })).rejects.toMatchObject({ status: 400 });
+    // Second renvoi sans motif : le motif du papier non remplacé reste ; un papier remplacé perd le sien.
+    await client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW', data: { mandate: true } });
+    const again = await staff.handle('POST', '/v2/admin/review', { ...back, pieces: [{ key: 'seatDocumentId', reason: 'Bail non signé' }] }) as any;
+    expect(JSON.parse(again.data.reviewPieces)).toEqual([{ key: 'identityDocumentId', reason: 'Photo floue', documentId: docIds[0] }, { key: 'seatDocumentId', reason: 'Bail non signé', documentId: docIds[1] }]);
+    await client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW', data: { seatDocumentId: docIds[2] } });
+    const third = await staff.handle('POST', '/v2/admin/review', back) as any;
+    expect(JSON.parse(third.data.reviewPieces)).toEqual([{ key: 'identityDocumentId', reason: 'Photo floue', documentId: docIds[0] }]);
   });
   it('fills the documents as soon as the details and the ID card are in, then reuses them when the dossier is sent', async () => {
     const client = createEngine(database(false) as never, actor);

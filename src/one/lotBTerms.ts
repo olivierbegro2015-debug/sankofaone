@@ -99,4 +99,6 @@ addTranslations({
   "Écran verrouillé": ["Screen locked", "Ecrã bloqueado", "Pantalla bloqueada", "الشاشة مقفلة"],
   "Personne n’a touché l’écran depuis 15 minutes. Pour protéger les dossiers, reconnecte-toi.": ["Nobody has touched the screen for 15 minutes. To protect the files, sign in again.", "Ninguém tocou no ecrã há 15 minutos. Para proteger os processos, volta a entrar.", "Nadie ha tocado la pantalla desde hace 15 minutos. Para proteger los expedientes, vuelve a entrar.", "لم يلمس أحد الشاشة منذ 15 دقيقة. لحماية الملفات، سجّل الدخول من جديد."],
   "Me reconnecter": ["Sign in again", "Voltar a entrar", "Volver a entrar", "تسجيل الدخول من جديد"],
+  'Points remplis :': ['Points completed:', 'Pontos preenchidos:', 'Puntos completados:', 'النقاط المكتملة:'],
+  'Aucun point à vérifier automatiquement : ton dossier sera relu par l’équipe.': ['Nothing can be checked automatically: the team will review your file.', 'Nenhum ponto pode ser verificado automaticamente: a equipa vai rever o teu processo.', 'Ningún punto se puede comprobar automáticamente: el equipo revisará tu expediente.', 'لا توجد نقطة يمكن التحقق منها آليًا: سيراجع الفريق ملفك.'],
 });

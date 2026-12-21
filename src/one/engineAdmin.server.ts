@@ -873,10 +873,12 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const fields: Data = { ...current.data, reviewNote, reviewedBy: actor.name, reviewedAt: now(), reviewType: 'HUMAN', reviewedRevision: current.revision ?? 0, autoValidated: false };
     // Cahier du 17 décembre, DOS-02 : au renvoi, un motif par papier à refaire ; à la validation, plus aucun papier demandé.
     if (adminKind === 'formalizations') {
-      const { pieceReturnsFrom } = await import('./staffReview');
+      const { pieceReturnsFrom, mergePieceReturns } = await import('./staffReview');
       const asked = pieceReturnsFrom(action === 'DRAFT' ? o.pieces : undefined, current.data);
       if ('error' in asked) fail(400, 'INVALID_INPUT', asked.error);
-      fields['reviewPieces'] = asked.pieces.length ? JSON.stringify(asked.pieces) : ''; // record data holds text values only
+      // Second renvoi : les motifs des papiers pas encore remplacés restent (jamais à la validation).
+      const pieces = action === 'DRAFT' ? mergePieceReturns(asked.pieces, current.data) : asked.pieces;
+      fields['reviewPieces'] = pieces.length ? JSON.stringify(pieces) : ''; // record data holds text values only
     }
     if (adminKind === 'formalizations' && action === 'APPROVED') {
       const businessRow = await q(db.from('businesses').select('*').eq('id', adminBusinessId).single());
