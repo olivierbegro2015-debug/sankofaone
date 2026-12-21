@@ -120,3 +120,22 @@ describe('PF04.01 écart chiffré entre apports et capital', () => {
     expect(assocError(list as never, 1_000_000, 10_000, 'SARL')).toMatch(/Il manque 200.000 FCFA\.$/);
   });
 });
+
+import { DATA_REGISTER, PRIVACY_VERSION } from '@/one/privacy';
+
+describe('C03.01 / SEC-04 registre des données complet', () => {
+  it('chaque ligne dit la donnée, la finalité, la base et la durée', () => {
+    expect(DATA_REGISTER.length).toBeGreaterThan(0);
+    for (const line of DATA_REGISTER) {
+      for (const key of ['data', 'purpose', 'basis', 'retention'] as const) {
+        expect(line[key].trim().length, `${line.data} : ${key}`).toBeGreaterThanOrEqual(5);
+      }
+    }
+  });
+  it('aucune donnée n’apparaît deux fois', () => {
+    expect(new Set(DATA_REGISTER.map(l => l.data)).size).toBe(DATA_REGISTER.length);
+  });
+  it('la notice porte une version datée, rattachée à chaque choix', () => {
+    expect(PRIVACY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
