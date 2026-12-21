@@ -119,3 +119,7 @@
 - [x] 21 déc. 07:05 : case « J'accepte d'être rappelé à ce numéro » au recensement (site + WhatsApp) ; contact montré au guichet seulement avec ce oui.
 
 - [x] Rappels : attribution aux conseillers actifs, accès seulement aux tâches attribuées, échéance 24 h conservée à la réattribution, questions WhatsApp traduites EN/PT/ES/AR, numéro et accord au registre. 56 essais ciblés OK, écran testé avec appels simulés ; registre vu à 1280/360. Trois matrices v2 dans les Fichiers ; aucune attribution réelle ni message envoyé.
+
+- [x] 21 déc. 14:22, cahier du 17 décembre : « Prévoir ma caisse » à 7 et 30 jours dans le carnet (COP-04), « Dernier solde connu » daté (COP-02), baisse des recettes de 20 % sous le calcul de prêt (FIN-02), « Compter en cartons » dans la fiche d'un article (STO-01). Prévision et cartons essayés à l'écran (1280/360, données fictives) ; solde daté et scénario de baisse non vus à l'écran. Matrice v8, état inchangé 9/122/18/16.
+- [x] 21 déc. 14:22, cahier cybersécurité : inventaire des 58 réglages serveur (C05.02) dans les Fichiers ; calendrier de changement des clés à décider par Olivier. État des lieux v3.
+- [ ] Cahiers du 17 et du 19 décembre : non terminés. Restent surtout ce qui demande de nouvelles tables (après l'essai de restauration), des décisions d'Olivier (indice de maturité, prix du pilote, calendrier des clés) ou des essais de terrain.

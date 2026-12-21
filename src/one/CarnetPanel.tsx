@@ -1,5 +1,6 @@
 import { HIDDEN_AMOUNT, closeComparison, useHideAmounts } from './amountPrivacy';
 import { AmountToggle } from './AmountToggle';
+import { CashOutlook } from './CashOutlook';
 import { setUnsaved } from './unsavedWork';
 // Gérer · Carnet de la journée (cahier du 17 déc. 2026, GER) : vendu, reçu, reste à recevoir, caisse, clôture.
 // Every figure comes from the server; this screen only collects one operation at a time and shows the last durable state.
@@ -200,6 +201,8 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
       </div>}
     </li>)}</ul>}
     {s.totalCredit > 0 && <p className="cn-hint">{L('Reçu en trop, à rattacher à une vente')} : {plain(s.totalCredit)}</p>}
+
+    <CashOutlook available={ACCOUNTS.reduce((t, a) => t + s.balances[a], 0)} expectedIn={s.totalDue} unit={unit} hide={hide} />
 
     {s.lastClose && <p className="c5-note" role="status"><Lock size={15} aria-hidden /> {L('Dernière clôture')} : {dateText(s.lastClose.opDate)} · {L('compté')} {plain(s.lastClose.counted)} · {L('attendu')} {plain(s.lastClose.expected)}{s.lastClose.gap !== 0 && <> · <b>{s.lastClose.gap < 0 ? L('manque de') : L('excédent de')} {plain(Math.abs(s.lastClose.gap))}</b></>}</p>}
 

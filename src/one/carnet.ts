@@ -206,6 +206,8 @@ export const reminderMessage = (customer: string, due: string, business: string)
   `Bonjour ${customer}, il reste ${due} à régler à ${business}. Merci de me dire quand tu peux payer.`;
 
 /** 7 or 30 days ahead (COP-04): the careful view ignores money still owed; the other one adds it, kept apart. */
+/** COP-04 : horizons proposés pour la prévision de caisse. */
+export const OUTLOOK_DAYS = [7, 30] as const;
 export function cashOutlook(available: number, plannedOut: number, expectedIn: number) {
   const prudent = available - plannedOut;
   return { prudent, need: prudent < 0 ? -prudent : 0, withExpected: prudent + expectedIn, expectedIn };

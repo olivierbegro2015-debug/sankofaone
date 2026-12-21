@@ -12,6 +12,19 @@ export function stockSummary(rows: Row[]) {
   return { items, totalValue: items.reduce((s, i) => s + i.value, 0), low: items.filter(i => i.low) };
 }
 
+/**
+ * STO-01 : quantité en pièces à partir de cartons. 2 cartons de 12 − 7 pièces sorties = 17.
+ * Sans le nombre de pièces par carton, rien n'est converti : on le demande.
+ */
+export function packQuantity(i: { packs: number; perPack: number | null; loose?: number; out?: number }): { qty: number } | { error: string } {
+  const whole = (x: number | undefined) => (Number.isFinite(x) && (x as number) > 0 ? Math.floor(x as number) : 0);
+  const packs = whole(i.packs), loose = whole(i.loose), out = whole(i.out);
+  if (packs > 0 && (i.perPack === null || !Number.isFinite(i.perPack) || i.perPack < 1)) return { error: 'Écris combien de pièces il y a dans un carton.' };
+  const qty = packs * whole(i.perPack ?? 0) + loose - out;
+  if (qty < 0) return { error: 'Les pièces sorties dépassent ce qui est en stock.' };
+  return { qty };
+}
+
 /** STO-05 : délai indicatif avant rupture = quantité ÷ sorties par jour (30 ÷ 3 ≈ 10 jours). Sans sorties connues : null, on demande une estimation. */
 export function stockRunoutDays(qty: number, dailyOut: number): number | null {
   if (!Number.isFinite(qty) || !Number.isFinite(dailyOut) || qty < 0 || dailyOut <= 0) return null;

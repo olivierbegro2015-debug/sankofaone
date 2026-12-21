@@ -49,3 +49,5 @@
 .ins-invoices li .ins-remind{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .ins-remind a{font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--one-line);color:var(--one-vert);text-decoration:none}
 .ins-remind a:hover{background:var(--one-wash)}
+
+.ins-asof{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted-foreground)}

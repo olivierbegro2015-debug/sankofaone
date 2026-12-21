@@ -147,3 +147,33 @@ addTranslations({
   "Accepte d’être rappelé": ["Agrees to be called back", "Aceita ser contactado", "Acepta que le llamen", "يوافق على الاتصال به"],
   "N’a pas accepté d’être appelé : aucun numéro montré.": ["Did not agree to be called: no number shown.", "Não aceitou ser contactado: nenhum número mostrado.", "No aceptó que le llamen: no se muestra ningún número.", "لم يوافق على الاتصال به: لا يُعرض أي رقم."],
 });
+
+// Cahier du 17 déc. 2026 (21 déc.) : prévision de caisse, dernier solde connu, scénario de baisse, comptage en cartons. Traduction automatique à faire relire.
+addTranslations({
+  "Prévoir ma caisse": ["Plan my cash", "Prever a minha caixa", "Prever mi caja", "توقّع صندوقي"],
+  "Sur combien de jours ?": ["Over how many days?", "Em quantos dias?", "¿En cuántos días?", "على كم يوماً؟"],
+  "jours": ["days", "dias", "días", "أيام"],
+  "Ce que je dois payer d’ici là": ["What I must pay by then", "O que tenho de pagar até lá", "Lo que debo pagar hasta entonces", "ما يجب أن أدفعه حتى ذلك الحين"],
+  "Dans": ["In", "Em", "En", "خلال"],
+  "sans compter ce qu’on me doit": ["not counting what I am owed", "sem contar o que me devem", "sin contar lo que me deben", "دون احتساب ما يدين به الآخرون لي"],
+  "il me manquera": ["I will be short of", "vão faltar-me", "me faltarán", "سينقصني"],
+  "il me restera": ["I will have left", "vão sobrar-me", "me quedarán", "سيبقى لي"],
+  "Si mes clients me paient tout": ["If my customers pay me everything", "Se os meus clientes me pagarem tudo", "Si mis clientes me pagan todo", "إذا دفع لي زبائني كل شيء"],
+  "Estimation faite avec ce que tu as écrit ici. Rien n’est enregistré.": ["Estimate made with what you typed here. Nothing is saved.", "Estimativa feita com o que escreveste aqui. Nada é guardado.", "Estimación hecha con lo que has escrito aquí. No se guarda nada.", "تقدير مبني على ما كتبته هنا. لا يُحفظ شيء."],
+  "Dernier solde connu": ["Last known balance", "Último saldo conhecido", "Último saldo conocido", "آخر رصيد معروف"],
+  "dernière écriture validée": ["last validated entry", "último lançamento validado", "último asiento validado", "آخر قيد معتمد"],
+  "Aucune écriture validée : le solde n’est pas encore connu.": ["No validated entry: the balance is not known yet.", "Nenhum lançamento validado: o saldo ainda não é conhecido.", "Ningún asiento validado: el saldo aún no se conoce.", "لا يوجد قيد معتمد: الرصيد غير معروف بعد."],
+  "Chaque mois, après mes dépenses et la mensualité": ["Each month, after my expenses and the instalment", "Todos os meses, depois das minhas despesas e da prestação", "Cada mes, después de mis gastos y la cuota", "كل شهر، بعد مصاريفي والقسط"],
+  "il me manque": ["I am short of", "faltam-me", "me faltan", "ينقصني"],
+  "il me reste": ["I have left", "sobram-me", "me quedan", "يبقى لي"],
+  "Si mes recettes baissent de": ["If my income drops by", "Se as minhas receitas baixarem", "Si mis ingresos bajan un", "إذا انخفضت مداخيلي بنسبة"],
+  "Calcul fait sur la moyenne de mes 6 derniers mois. La baisse est une hypothèse, pas une prévision.": ["Calculated on the average of my last 6 months. The drop is an assumption, not a forecast.", "Cálculo feito sobre a média dos meus últimos 6 meses. A baixa é uma hipótese, não uma previsão.", "Cálculo hecho sobre la media de mis últimos 6 meses. La bajada es una hipótesis, no una previsión.", "حساب مبني على متوسط آخر 6 أشهر. الانخفاض فرضية وليس توقعاً."],
+  "Compter en cartons": ["Count in boxes", "Contar em caixas", "Contar en cajas", "العدّ بالصناديق"],
+  "Nombre de cartons": ["Number of boxes", "Número de caixas", "Número de cajas", "عدد الصناديق"],
+  "Pièces par carton": ["Pieces per box", "Peças por caixa", "Piezas por caja", "عدد القطع في الصندوق"],
+  "Pièces seules en plus": ["Extra single pieces", "Peças soltas a mais", "Piezas sueltas de más", "قطع منفردة إضافية"],
+  "Pièces déjà sorties": ["Pieces already taken out", "Peças já saídas", "Piezas ya salidas", "قطع خرجت من قبل"],
+  "Mettre ce total dans la quantité": ["Put this total in the quantity", "Pôr este total na quantidade", "Poner este total en la cantidad", "ضع هذا المجموع في الكمية"],
+  "Écris combien de pièces il y a dans un carton.": ["Write how many pieces are in one box.", "Escreve quantas peças há numa caixa.", "Escribe cuántas piezas hay en una caja.", "اكتب عدد القطع في الصندوق الواحد."],
+  "Les pièces sorties dépassent ce qui est en stock.": ["The pieces taken out are more than what is in stock.", "As peças saídas ultrapassam o que há em stock.", "Las piezas salidas superan lo que hay en stock.", "القطع الخارجة أكثر مما في المخزون."],
+});

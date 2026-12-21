@@ -106,6 +106,20 @@ export function repaymentCapacity(months: readonly { margin: number }[], loan?: 
   return { avgMargin, maxInstalment, instalment, affordable: instalment <= maxInstalment };
 }
 
+/**
+ * FIN-02 — what is left each month after costs and the instalment, and the same if income drops (default −20 %).
+ * 500 000 − 380 000 − 80 000 = 40 000 ; with −20 % income: 400 000 − 380 000 − 80 000 = −60 000 (a shortfall of 60 000).
+ * Costs and instalment are kept as they are: only income moves. A scenario, never a forecast.
+ */
+export const STRESS_DROP_PCT = 20;
+export function stressTest(income: number, costs: number, instalment: number, dropPct = STRESS_DROP_PCT) {
+  const n = (x: number) => (Number.isFinite(x) ? Math.max(0, Math.round(x)) : 0);
+  const drop = Math.min(100, Math.max(0, Number.isFinite(dropPct) ? dropPct : 0));
+  const left = n(income) - n(costs) - n(instalment);
+  const stressed = Math.round(n(income) * (100 - drop) / 100) - n(costs) - n(instalment);
+  return { left, stressed, shortfall: stressed < 0 ? -stressed : 0, dropPct: drop };
+}
+
 export type MaturityLevel = 1 | 2 | 3 | 4 | 5;
 export const MATURITY_LABELS: Record<MaturityLevel, string> = { 1: 'Je démarre', 2: 'Entreprise immatriculée', 3: 'Activité suivie', 4: 'Gestion organisée', 5: 'Prête à demander un financement' };
 /**

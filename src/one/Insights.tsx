@@ -130,6 +130,7 @@ export function TreasuryCard({ workspace }: { workspace: Workspace }) {
       <div className="ins-kpi"><small>{L('Encaissements attendus')}</small><strong>{wholeNumber(t.incoming)} <sub>FCFA</sub></strong></div>
       <div className="ins-kpi"><small>{L('Prévision')}</small><strong>{wholeNumber(t.forecast)} <sub>FCFA</sub></strong>{t.low && <em className="late">{L('Trésorerie basse')}</em>}</div>
     </div>
+    <p className="ins-asof" data-testid="treasury-asof">{t.asOf ? `${L('Dernier solde connu')} : ${new Intl.DateTimeFormat(appLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(t.asOf + 'T00:00:00Z'))} (${L('dernière écriture validée')}).` : L('Aucune écriture validée : le solde n’est pas encore connu.')}</p>
     <div className="ins-card"><header><div><h2>{L('Mouvements de trésorerie')}</h2><p>{L('Banque, Mobile Money et caisse, sur 6 mois')}</p></div></header>
       <div className="ins-bars">{t.months.map(m => <div key={m.month} title={`${m.month} · ${wholeNumber(m.net)} FCFA`}><span style={{ height: `${Math.max(3, (Math.abs(m.net) / max) * 100)}%`, opacity: m.net < 0 ? 0.45 : 1 }} /><small>{new Intl.DateTimeFormat(appLocale(), { month: 'narrow', timeZone: 'UTC' }).format(new Date(m.month + '-01T00:00:00Z'))}</small></div>)}</div>
     </div>

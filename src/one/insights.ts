@@ -171,7 +171,9 @@ export function treasury(journal: LedgerEntry[], records: RecordItem[], now = ne
   for (const e of posted) { const m = months.find(x => x.month === e.date.slice(0, 7)); if (m) m.net += cashMove(e); }
   const incoming = receivables(records, now).total;
   const forecast = balance + incoming;
-  return { balance, incoming, forecast, months, low: balance < 0 || forecast < 0 };
+  // COP-02 : le solde vaut à la date de la dernière écriture validée, jamais « à l'instant ».
+  const asOf = posted.reduce<string | null>((d, e) => (d === null || e.date > d ? e.date : d), null);
+  return { balance, incoming, forecast, months, low: balance < 0 || forecast < 0, asOf };
 }
 
 // ---- Registre légal : table de répartition du capital ----
