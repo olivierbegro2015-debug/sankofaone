@@ -27,6 +27,8 @@ def record(id,bid,status,note=''): return {'id':id,'businessId':bid,'kind':'form
 DOCS=[{'id':'doc-cni-1','name':'cni-essai.jpg','category':'Identité','mimeType':'image/jpeg','size':1000,'createdAt':'2026-12-18T10:00:00Z','version':1}]
 def reg(id,title,data): return {'id':id,'businessId':A,'kind':'registry','status':'OPEN','title':title,'revision':1,'createdAt':'2026-12-18T10:00:00Z','updatedAt':'2026-12-18T10:00:00Z','data':data}
 REG=[reg('as1','Awa ESSAI',{'entryType':'ASSOCIATE','name':'Awa ESSAI','shares':60,'role':'Gérante'}),reg('as2','Koffi ESSAI',{'entryType':'ASSOCIATE','name':'Koffi ESSAI','shares':40,'role':'Associé'}),reg('st1','Sac de riz ESSAI',{'entryType':'STOCK','name':'Sac de riz ESSAI','stockQty':30,'unitCost':1000,'minQty':5}),reg('pr1','Mariam ESSAI',{'entryType':'PROSPECT','name':'Mariam ESSAI','crmStage':'NEW','nextAction':'2026-12-01'})]
+REG.append(reg('pu1','Grossiste ESSAI',{'entryType':'PURCHASE','name':'Riz','supplier':'Grossiste ESSAI','purchaseAmount':65000,'purchaseStage':'RECEIVED','purchaseDue':'2026-12-22'}))
+REG.append(reg('pu2','Loyer ESSAI',{'entryType':'PURCHASE','name':'Loyer','supplier':'Loyer ESSAI','purchaseAmount':20000,'purchaseStage':'INVOICED','purchaseDue':'2027-01-10'}))
 async def main():
  async with async_playwright() as p:
   browser=await p.chromium.launch(headless=True)
@@ -63,7 +65,7 @@ async def main():
      entries=[{'id':'rec','operationDate':today,'recordedAt':today,'nature':'RESOURCE','counterpart':'Client','amount':20000,'currency':'XOF','payment':'CASH','label':'Vente','author':'Essai'},{'id':'dep','operationDate':today,'recordedAt':today,'nature':'USE','counterpart':'Fournisseur','amount':7000,'currency':'XOF','payment':'CASH','label':'Achat','author':'Essai'},{'id':'fix','operationDate':today,'recordedAt':today,'nature':'USE','counterpart':'Fournisseur','amount':-7000,'currency':'XOF','payment':'CASH','label':'Correction de : Achat','author':'Essai','correctsId':'dep'}]
      return await ok({'currency':'XOF','entries':entries,'totals':{'resourcesCash':20000,'resourcesOther':0,'uses':0,'net':20000}})
     if path.endswith('/carnet'):
-     return await ok({'currency':'XOF','today':'2026-12-19','state':{'balances':{'CASH':50000,'MOBILE':0,'BANK':0},'receivables':[{'key':'awa','customer':'Awa ESSAI','due':25000,'credit':0,'sales':[{'saleId':'s1','opDate':'2026-12-18','customer':'Awa ESSAI','label':'Vente','amount':25000,'due':25000}]}],'totalDue':25000,'totalCredit':0,'closedThrough':None,'lastClose':None},'day':{'sold':0,'received':0,'spent':0,'credit':0,'net':0,'count':0},'ops':[],'total':0,'canWrite':True})
+     return await ok({'currency':'XOF','today':'2026-12-19','state':{'balances':{'CASH':50000,'MOBILE':0,'BANK':0},'receivables':[{'key':'awa','customer':'Awa ESSAI','due':25000,'credit':0,'sales':[{'saleId':'s1','opDate':'2026-12-18','customer':'Awa ESSAI','label':'Vente','amount':25000,'due':25000}]}],'totalDue':25000,'totalCredit':0,'closedThrough':None,'lastClose':None},'day':{'sold':0,'received':0,'spent':0,'credit':0,'net':0,'count':0},'ops':[{'id':'o1','seq':1,'clientRef':'ref-essai-1','kind':'OPENING','opDate':'2026-12-19','recordedAt':'2026-12-19T09:15:00Z','currency':'XOF','amount':50000,'received':{},'account':'CASH','toAccount':None,'customer':'','allocations':[],'label':'','reason':'','cancelsId':None,'expected':None,'author':'Essai'}],'total':1,'canWrite':True})
     return await ok([])
    await context.route('**/*',intercept)
    try:
@@ -88,17 +90,25 @@ async def main():
     await dlg.get_by_role('button',name='Annuler',exact=True).click()
     await expect(dlg).to_have_count(0)
     await page.goto('http://localhost:8080/?espace=1#manage',wait_until='domcontentloaded')
+    carnet=page.get_by_role('region',name='Mon carnet du jour')
+    await expect(carnet.get_by_test_id('carnet-asof')).to_contain_text('Dernier solde connu : 19 décembre')
     box=page.get_by_test_id('cash-outlook')
-    await box.get_by_role('button',name='Prévoir ma caisse',exact=True).click()
-    await box.get_by_label(re.compile('Ce que je dois payer')).fill('65000')
+    await expect(box.get_by_role('heading',name='Prévoir ma caisse')).to_be_visible()
+    due=box.get_by_role('list',name='Mes échéances de caisse')
+    await expect(due.get_by_role('listitem')).to_have_count(1)
+    await expect(due).to_contain_text('Grossiste ESSAI')
     await expect(box.get_by_role('status')).to_contain_text('il me manquera 15')
     await expect(box.get_by_role('status')).to_contain_text('il me restera 10')
     await box.get_by_role('button',name='30 jours',exact=True).click()
-    await expect(box.get_by_role('status')).to_contain_text('Dans 30 jours')
-    await page.get_by_role('region',name='Mon carnet du jour').get_by_role('button',name='Masquer les montants',exact=True).click()
-    await expect(box.get_by_role('status')).to_contain_text('il me manquera •')
-    await expect(box.get_by_role('status')).not_to_contain_text('15')
-    await page.get_by_role('region',name='Mon carnet du jour').get_by_role('button',name='Afficher les montants',exact=True).click()
+    await expect(due.get_by_role('listitem')).to_have_count(2)
+    await expect(box.get_by_role('status')).to_contain_text('il me manquera 35')
+    await box.get_by_label(re.compile('Autre chose à payer')).fill('5000')
+    await expect(box.get_by_role('status')).to_contain_text('il me manquera 40')
+    await carnet.get_by_role('button',name='Masquer les montants',exact=True).click()
+    await expect(box.get_by_role('status')).to_contain_text('il me manquera ••••')
+    await expect(due).not_to_contain_text('65')
+    await carnet.get_by_role('button',name='Afficher les montants',exact=True).click()
+    await box.evaluate("e => e.scrollIntoView({ block: 'start' })")
     assert await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     await page.screenshot(path=f'/tmp/browser/c17/s-{width}.png')
     print('OK',width)

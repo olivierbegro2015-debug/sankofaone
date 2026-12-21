@@ -177,3 +177,20 @@ addTranslations({
   "Écris combien de pièces il y a dans un carton.": ["Write how many pieces are in one box.", "Escreve quantas peças há numa caixa.", "Escribe cuántas piezas hay en una caja.", "اكتب عدد القطع في الصندوق الواحد."],
   "Les pièces sorties dépassent ce qui est en stock.": ["The pieces taken out are more than what is in stock.", "As peças saídas ultrapassam o que há em stock.", "Las piezas salidas superan lo que hay en stock.", "القطع الخارجة أكثر مما في المخزون."],
 });
+
+// Échéances de caisse et solde daté du carnet (21 déc. 2026, 14:33). Traduction automatique à faire relire.
+addTranslations({
+  "Aucune échéance datée sur cette période.": ["No dated payment in this period.", "Nenhum vencimento datado neste período.", "Ningún vencimiento con fecha en este periodo.", "لا يوجد استحقاق مؤرخ في هذه الفترة."],
+  "Mes échéances de caisse": ["My cash due dates", "Os meus vencimentos de caixa", "Mis vencimientos de caja", "استحقاقات صندوقي"],
+  "à payer": ["to pay", "a pagar", "por pagar", "للدفع"],
+  "à recevoir": ["to receive", "a receber", "por cobrar", "للتحصيل"],
+  "en retard": ["late", "em atraso", "con retraso", "متأخر"],
+  "Autre chose à payer d’ici là": ["Anything else to pay by then", "Outra coisa a pagar até lá", "Otra cosa que pagar hasta entonces", "شيء آخر للدفع حتى ذلك الحين"],
+  "après ce que je dois payer": ["after what I must pay", "depois do que tenho de pagar", "después de lo que debo pagar", "بعد ما يجب أن أدفعه"],
+  "Avec mes factures attendues": ["With my expected invoices", "Com as minhas faturas esperadas", "Con mis facturas esperadas", "مع فواتيري المنتظرة"],
+  "Si mes clients du carnet me paient aussi": ["If my notebook customers pay me too", "Se os clientes do meu caderno também me pagarem", "Si los clientes de mi cuaderno también me pagan", "إذا دفع لي زبائن الدفتر أيضاً"],
+  "sans date": ["no date", "sem data", "sin fecha", "بلا تاريخ"],
+  "Les échéances viennent de tes achats fournisseurs et de tes factures. Rien n’est enregistré ici.": ["Due dates come from your supplier purchases and your invoices. Nothing is saved here.", "Os vencimentos vêm das tuas compras a fornecedores e das tuas faturas. Nada é guardado aqui.", "Los vencimientos vienen de tus compras a proveedores y de tus facturas. Aquí no se guarda nada.", "الاستحقاقات تأتي من مشترياتك من الموردين ومن فواتيرك. لا يُحفظ شيء هنا."],
+  "dernière opération enregistrée": ["last recorded operation", "última operação registada", "última operación registrada", "آخر عملية مسجلة"],
+  "Aucune opération enregistrée : le solde n’est pas encore connu.": ["No operation recorded: the balance is not known yet.", "Nenhuma operação registada: o saldo ainda não é conhecido.", "Ninguna operación registrada: el saldo aún no se conoce.", "لا توجد عملية مسجلة: الرصيد غير معروف بعد."],
+});

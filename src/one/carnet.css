@@ -61,6 +61,7 @@
 .cn-viewer-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .cn-viewer img { max-width: 100%; max-height: 70vh; justify-self: center; border-radius: 10px; border: 1px solid var(--c5-line); }
 
-.cn-outlook { display: grid; gap: 10px; margin-top: 14px; justify-items: start; }
-.cn-outlook > .c5-btn { min-height: 44px; }
+.cn-outlook { display: grid; gap: 10px; margin-top: 22px; }
 .cn-outlook .cn-reminder { width: 100%; }
+.cn-due-list small { display: block; }
+.cn-asof { margin-top: 8px; }

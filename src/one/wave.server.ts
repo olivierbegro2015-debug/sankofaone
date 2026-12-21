@@ -8,7 +8,9 @@ type Db = { from: (t: string) => any; rpc: (fn: string, args: Record<string, unk
 export function waveConfig(env: Record<string, string | undefined> = process.env) {
   const key = env['WAVE_API_KEY']?.trim(), secret = env['WAVE_WEBHOOK_SECRET']?.trim();
   if (!key || !secret) return null;
-  return { key, secret, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' } };
+  // Some Wave API keys require signed requests (Wave answers 401 missing-signature otherwise): optional third secret.
+  const signing = env['WAVE_SIGNING_SECRET']?.trim() || null;
+  return { key, secret, signing, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' } };
 }
 
 async function hmacHex(secret: string, data: string) {
@@ -17,6 +19,13 @@ async function hmacHex(secret: string, data: string) {
   return Array.from(sig, b => b.toString(16).padStart(2, '0')).join('');
 }
 const same = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+
+/** Outgoing request headers: adds Wave-Signature (t=<unix>,v1=HMAC-SHA256(secret, t + body)) when a signing secret is set. */
+export async function waveRequestHeaders(cfg: { headers: Record<string, string>; signing?: string | null }, body = '', nowMs = Date.now()): Promise<Record<string, string>> {
+  if (!cfg.signing) return cfg.headers;
+  const t = String(Math.floor(nowMs / 1000));
+  return { ...cfg.headers, 'Wave-Signature': `t=${t},v1=${await hmacHex(cfg.signing, t + body)}` };
+}
 
 /** HMAC-SHA256(secret, timestamp + raw body), compared in constant time, timestamp within 5 minutes. */
 export async function verifyWaveSignature(raw: string, header: string | null, secret: string, nowMs = Date.now()) {
@@ -38,9 +47,10 @@ export async function verifyWaveWebhook(raw: string, headers: { get(name: string
 }
 
 export async function waveInit(cfg: NonNullable<ReturnType<typeof waveConfig>>, p: { transactionId: string; amount: number; base: string; hash: string }, fetcher: typeof fetch = fetch) {
+  const payload = JSON.stringify({ amount: String(p.amount), currency: 'XOF', client_reference: p.transactionId, success_url: `${p.base}/?paiement=${p.transactionId}${p.hash}`, error_url: `${p.base}/?paiement=echec${p.hash}` });
   const res = await fetcher(`${WAVE_API}/checkout/sessions`, {
-    method: 'POST', headers: { ...cfg.headers, 'Idempotency-Key': p.transactionId }, signal: AbortSignal.timeout(10000),
-    body: JSON.stringify({ amount: String(p.amount), currency: 'XOF', client_reference: p.transactionId, success_url: `${p.base}/?paiement=${p.transactionId}${p.hash}`, error_url: `${p.base}/?paiement=echec${p.hash}` }),
+    method: 'POST', headers: { ...(await waveRequestHeaders(cfg, payload)), 'Idempotency-Key': p.transactionId }, signal: AbortSignal.timeout(10000),
+    body: payload,
   }).catch(() => null);
   const body = await res?.json().catch(() => null) as WaveSession | null;
   if (!res?.ok || !body?.id || !body.wave_launch_url?.startsWith('https://')) { console.error('wave init', res?.status); return null; }
@@ -58,7 +68,7 @@ export async function rememberWaveReference(db: Db, transactionId: string, init:
 /** Re-fetches the checkout session from Wave and finalizes with Wave's amount/currency/status only. */
 export async function applyWavePayment(db: Db, cfg: NonNullable<ReturnType<typeof waveConfig>>, sessionId: string, fetcher: typeof fetch = fetch) {
   if (!/^[A-Za-z0-9_-]{4,80}$/.test(sessionId)) return 'IGNORED' as const;
-  const check = await fetcher(`${WAVE_API}/checkout/sessions/${sessionId}`, { headers: cfg.headers, signal: AbortSignal.timeout(8000) }).catch(() => null);
+  const check = await fetcher(`${WAVE_API}/checkout/sessions/${sessionId}`, { headers: await waveRequestHeaders(cfg), signal: AbortSignal.timeout(8000) }).catch(() => null);
   const s = await check?.json().catch(() => null) as WaveSession | null;
   if (!check?.ok || !s) return 'CHECK_FAILED' as const;
   const tx = String(s.client_reference ?? '');

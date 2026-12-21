@@ -34,3 +34,42 @@ describe('cahier du 17 décembre — lot du 21 décembre', () => {
     expect(treasury([], []).asOf).toBeNull();
   });
 });
+
+import { cashDueItems, dueWithin } from '@/one/cashDue';
+import { lastKnownAt } from '@/one/CarnetPanel';
+import { waveConfig, waveRequestHeaders, verifyWaveSignature } from '@/one/wave.server';
+
+describe('échéances de caisse et solde daté (21 déc., 14:33)', () => {
+  const rec = (id: string, kind: string, status: string, data: Record<string, unknown>, createdAt = '2026-12-01T10:00:00Z') => ({ id, businessId: 'b', kind, status, title: id, revision: 1, createdAt, updatedAt: createdAt, data });
+  const records = [
+    rec('p1', 'registry', 'OPEN', { entryType: 'PURCHASE', supplier: 'Grossiste', purchaseAmount: 40_000, purchaseStage: 'RECEIVED', purchaseDue: '2026-12-24' }),
+    rec('p2', 'registry', 'OPEN', { entryType: 'PURCHASE', supplier: 'Loyer', purchaseAmount: 25_000, purchaseStage: 'INVOICED', purchaseDue: '2027-01-10' }),
+    rec('p3', 'registry', 'OPEN', { entryType: 'PURCHASE', supplier: 'Déjà payé', purchaseAmount: 9_000, purchaseStage: 'PAID', purchaseDue: '2026-12-22' }),
+    rec('p4', 'registry', 'OPEN', { entryType: 'PURCHASE', supplier: 'Sans date', purchaseAmount: 9_000, purchaseStage: 'ORDERED' }),
+    rec('p5', 'registry', 'OPEN', { entryType: 'PURCHASE', supplier: 'En retard', purchaseAmount: 5_000, purchaseStage: 'ORDERED', purchaseDue: '2026-12-10' }),
+  ] as never[];
+  it('ne garde que les achats datés et non payés, et classe par date', () => {
+    const items = cashDueItems(records, '2026-12-21');
+    expect(items.map(i => i.id)).toEqual(['p5', 'p1', 'p2']);
+    expect(items.every(i => i.dir === 'OUT')).toBe(true);
+  });
+  it('7 jours : le retard et le 24 déc. ; 30 jours : aussi le 10 janvier', () => {
+    const items = cashDueItems(records, '2026-12-21');
+    const w7 = dueWithin(items, '2026-12-21', 7), w30 = dueWithin(items, '2026-12-21', 30);
+    expect(w7.out).toBe(45_000); expect(w7.list.find(i => i.id === 'p5')?.late).toBe(true);
+    expect(w30.out).toBe(70_000); expect(w30.in).toBe(0);
+  });
+  it('le solde du carnet porte l’heure de la dernière opération', () => {
+    expect(lastKnownAt([{ recordedAt: '2026-12-20T09:00:00Z' }, { recordedAt: '2026-12-21T08:30:00Z' }])).toBe('2026-12-21T08:30:00Z');
+    expect(lastKnownAt([])).toBeNull();
+  });
+  it('Wave : les appels sont signés seulement si la clé de signature est mise', async () => {
+    const plain = waveConfig({ WAVE_API_KEY: 'k', WAVE_WEBHOOK_SECRET: 'w' })!;
+    expect(await waveRequestHeaders(plain, '{}')).not.toHaveProperty('Wave-Signature');
+    const signed = waveConfig({ WAVE_API_KEY: 'k', WAVE_WEBHOOK_SECRET: 'w', WAVE_SIGNING_SECRET: 's3cret' })!;
+    const now = Date.UTC(2026, 11, 21, 14, 40);
+    const h = await waveRequestHeaders(signed, '{"amount":"100"}', now);
+    expect(await verifyWaveSignature('{"amount":"100"}', h['Wave-Signature'] ?? null, 's3cret', now)).toBe(true);
+    expect(await verifyWaveSignature('{"amount":"999"}', h['Wave-Signature'] ?? null, 's3cret', now)).toBe(false);
+  });
+});

@@ -1,6 +1,8 @@
 import { HIDDEN_AMOUNT, closeComparison, useHideAmounts } from './amountPrivacy';
 import { AmountToggle } from './AmountToggle';
 import { CashOutlook } from './CashOutlook';
+import { cashDueItems } from './cashDue';
+import type { RecordItem } from './types';
 import { setUnsaved } from './unsavedWork';
 // Gérer · Carnet de la journée (cahier du 17 déc. 2026, GER) : vendu, reçu, reste à recevoir, caisse, clôture.
 // Every figure comes from the server; this screen only collects one operation at a time and shows the last durable state.
@@ -24,7 +26,14 @@ const blank = (today: string): Form => ({ amount: '', cash: '', mobile: '', bank
 const OTHER: Mode[] = ['OPENING', 'OWNER_IN', 'OWNER_OUT', 'TRANSFER'];
 const TITLE: Record<Mode, string> = { SALE: 'Enregistrer une vente', EXPENSE: 'Enregistrer une dépense', SETTLEMENT: 'Un client me paie', OPENING: 'Argent de départ', OWNER_IN: 'Versement personnel', OWNER_OUT: 'Retrait personnel', TRANSFER: 'Transfert', CLOSE: 'Clôturer ma journée' };
 
-export function CarnetPanel({ businessId, businessName }: { businessId: string; businessName: string }) {
+/** COP-02 : le solde affiché vaut à l'heure de la dernière opération enregistrée, jamais « à l'instant ». */
+export const lastKnownAt = (ops: readonly { recordedAt: string }[]) => ops.reduce<string | null>((d, o) => (d === null || o.recordedAt > d ? o.recordedAt : d), null);
+function LastKnown({ ops }: { ops: readonly CarnetOp[] }) {
+  const at = lastKnownAt(ops);
+  return <p className="cn-hint cn-asof" data-testid="carnet-asof">{at ? `${L('Dernier solde connu')} : ${new Date(at).toLocaleString(appLocale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} (${L('dernière opération enregistrée')}).` : L('Aucune opération enregistrée : le solde n’est pas encore connu.')}</p>;
+}
+
+export function CarnetPanel({ businessId, businessName, records = [] }: { businessId: string; businessName: string; records?: readonly RecordItem[] }) {
   const hide = useHideAmounts();
   const [view, setView] = useState<View | null>(null);
   const [blocked, setBlocked] = useState('');
@@ -135,6 +144,7 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
       {ACCOUNTS.map(a => <div key={a} className={s.balances[a] < 0 ? 'cn-neg' : ''}><dt>{L(ACCOUNT_LABEL[a])}</dt><dd>{money(s.balances[a])}</dd></div>)}
       <div><dt>{L('Dépensé aujourd’hui')}</dt><dd>{money(view.day.spent)}</dd></div>
     </dl>
+    <LastKnown ops={view.ops} />
     {ACCOUNTS.some(a => s.balances[a] < 0) && <p className="c5-note" role="status">{L('Un solde est en dessous de zéro : il manque sans doute une entrée d’argent ou ton argent de départ.')}</p>}
     {view.total === 0 && <p className="c5-note">{L('Commence par écrire l’argent que tu as déjà en caisse (« Autre mouvement » puis « Argent de départ »), puis note chaque vente.')}</p>}
     {notice && <p className="c5-note ok" role="status"><CheckCircle2 size={16} aria-hidden /> {notice}</p>}
@@ -202,7 +212,7 @@ export function CarnetPanel({ businessId, businessName }: { businessId: string; 
     </li>)}</ul>}
     {s.totalCredit > 0 && <p className="cn-hint">{L('Reçu en trop, à rattacher à une vente')} : {plain(s.totalCredit)}</p>}
 
-    <CashOutlook available={ACCOUNTS.reduce((t, a) => t + s.balances[a], 0)} expectedIn={s.totalDue} unit={unit} hide={hide} />
+    <CashOutlook available={ACCOUNTS.reduce((t, a) => t + s.balances[a], 0)} undatedIn={s.totalDue} due={cashDueItems(records, view.today)} today={view.today} unit={unit} hide={hide} />
 
     {s.lastClose && <p className="c5-note" role="status"><Lock size={15} aria-hidden /> {L('Dernière clôture')} : {dateText(s.lastClose.opDate)} · {L('compté')} {plain(s.lastClose.counted)} · {L('attendu')} {plain(s.lastClose.expected)}{s.lastClose.gap !== 0 && <> · <b>{s.lastClose.gap < 0 ? L('manque de') : L('excédent de')} {plain(Math.abs(s.lastClose.gap))}</b></>}</p>}
 
@@ -257,6 +267,7 @@ export function CarnetToday({ businessId, onOpen }: { businessId: string; onOpen
       <div><dt><Wallet size={18} aria-hidden /> {L('Ce que je peux utiliser aujourd’hui')}</dt><dd>{(hide ? HIDDEN_AMOUNT : wholeNumber(available))} <small>{unit}</small></dd><small>{L('Caisse')} {(hide ? HIDDEN_AMOUNT : wholeNumber(s.balances.CASH))} · {L('Mobile Money')} {(hide ? HIDDEN_AMOUNT : wholeNumber(s.balances.MOBILE))} · {L('Banque')} {(hide ? HIDDEN_AMOUNT : wholeNumber(s.balances.BANK))}</small></div>
       <div className={s.totalDue > 0 ? 'cn-due' : ''}><dt><HandCoins size={18} aria-hidden /> {L('Qui doit me payer ?')}</dt><dd>{hide ? HIDDEN_AMOUNT : wholeNumber(s.totalDue)} <small>{unit}</small></dd><small>{owing.length === 0 ? L('Personne ne te doit d’argent dans ce carnet.') : `${owing.length} ${L('client(s)')} · ${owing.slice(0, 2).map(r => r.customer).join(', ')}${owing.length > 2 ? '…' : ''}`}</small></div>
     </dl>
+    <LastKnown ops={view.ops} />
     <div className="cn-actions">{view.canWrite && <button type="button" className="c5-btn" onClick={onOpen}><ShoppingBag size={18} aria-hidden /> {L('Enregistrer une vente')}</button>}<button type="button" className="c5-btn secondary" onClick={onOpen}>{L('Voir ma journée')}</button></div>
   </section>;
 }
