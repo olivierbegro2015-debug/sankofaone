@@ -112,4 +112,4 @@
 - [ ] Essai de restauration : à lancer par Olivier (export + base séparée) ; refaire le relevé témoin juste avant ; les nouvelles tables des trois cahiers attendent son résultat.
 - [x] 21 déc. 06:21 : au second renvoi, les motifs des papiers pas encore remplacés restent (décision d'Olivier) ; taux « points remplis » du dossier (PF04.04) ; relevé témoin refait à 06:23 UTC. Non essayé à l'écran, non publié.
 
-- [ ] Cahiers du 19 déc. : au 21 déc. cyber 17/25/2, GUDE 12/21/6, préformalisation 7/25/8. Essai de restauration : attend l'export lancé par Olivier depuis son écran, puis le chargement dans une base séparée ; tout ce qui demande une nouvelle table attend cet essai.
+- [ ] Cahiers du 19 déc. : au 21 déc. cyber 17/25/2, GUDE 12/21/6, préformalisation 8/24/8. Essai de restauration : attend l'export lancé par Olivier depuis son écran, puis le chargement dans une base séparée ; tout ce qui demande une nouvelle table attend cet essai.

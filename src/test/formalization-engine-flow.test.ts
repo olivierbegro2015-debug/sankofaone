@@ -112,7 +112,9 @@ describe('Ivorian engine flow with explicitly fictional evidence', () => {
     await client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW', data: { mandate: true } });
     const again = await staff.handle('POST', '/v2/admin/review', { ...back, pieces: [{ key: 'seatDocumentId', reason: 'Bail non signé' }] }) as any;
     expect(JSON.parse(again.data.reviewPieces)).toEqual([{ key: 'identityDocumentId', reason: 'Photo floue', documentId: docIds[0] }, { key: 'seatDocumentId', reason: 'Bail non signé', documentId: docIds[1] }]);
-    await client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW', data: { seatDocumentId: docIds[2] } });
+    // PF05.03 : un papier remplacé demande une nouvelle confirmation avant l’envoi.
+    await expect(client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW', data: { seatDocumentId: docIds[2] } })).rejects.toMatchObject({ status: 409, code: 'CONFIRMATION_REQUIRED' });
+    await client.handle('PATCH', `${path}/${created.id}`, { status: 'IN_REVIEW', data: { seatDocumentId: docIds[2], mandate: true } });
     const third = await staff.handle('POST', '/v2/admin/review', back) as any;
     expect(JSON.parse(third.data.reviewPieces)).toEqual([{ key: 'identityDocumentId', reason: 'Photo floue', documentId: docIds[0] }]);
   });
