@@ -115,3 +115,5 @@
 - [ ] Cahiers du 19 déc. : au 21 déc. cyber 17/25/2, GUDE 12/21/6, préformalisation 8/24/8. Essai de restauration : attend l'export lancé par Olivier depuis son écran, puis le chargement dans une base séparée ; tout ce qui demande une nouvelle table attend cet essai.
 
 - [x] 21 déc. : « Je ne sais pas » pour personnes qui aident et CNI au recensement site/WhatsApp ; UNKNOWN conservé, accords inchangés, 33 tests du recensement OK ; récapitulatif vérifié à 1280/360 sans enregistrement réel. Trois matrices datées du 21 décembre mises à jour, classements inchangés.
+- [x] 21 déc. : tâche de rappel du guichet après « Je ne sais pas » (fiches partagées, « Rappel fait », revient si nouvelle réponse inconnue) ; 38 essais du recensement OK ; liste du guichet non vue à l'écran avec une vraie fiche.
+- [x] 21 déc. 07:05 : case « J'accepte d'être rappelé à ce numéro » au recensement (site + WhatsApp) ; contact montré au guichet seulement avec ce oui.

@@ -6,7 +6,7 @@ import { ClipboardCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { L } from './appI18n';
 import './censusTerms';
-import { AGE_BANDS, DEMOGRAPHICS_CONSENT_TEXT, SEX_CHOICES, INCOME_BANDS, SINCE_CHOICES, UNKNOWN_ANSWER, UNKNOWN_NOTE, normalizeSelfCensus, orientSelfCensus, selfCensusError } from './selfCensus';
+import { AGE_BANDS, DEMOGRAPHICS_CONSENT_TEXT, SEX_CHOICES, INCOME_BANDS, SINCE_CHOICES, UNKNOWN_ANSWER, UNKNOWN_NOTE, CALLBACK_SHARE_HINT, CALLBACK_CONSENT_TEXT, CALLBACK_PHONE_ERROR, normalizeSelfCensus, orientSelfCensus, selfCensusError } from './selfCensus';
 import { loadSelfCensus, submitSelfCensus, type SelfCensusView } from './selfCensus.functions';
 
 /** PNRI step 1 « Secteur informel » : the entrepreneur censuses their own activity (CI only). */
@@ -15,14 +15,14 @@ export function SelfCensusCard({ demo }: { demo?: boolean } = {}) {
   const load = useServerFn(loadSelfCensus), submit = useServerFn(submitSelfCensus);
   const [signedOut, setSignedOut] = useState(false);
   const [saved, setSaved] = useState<SelfCensusView>(null);
-  const [f, setF] = useState<Record<string, unknown>>({ firstName: '', activity: '', commune: '', since: '', income: '', helpers: 0, hasIdCard: false, consentInfo: false, consentReminders: false, consentShare: false, consentDemographics: false, sex: '', ageBand: '' });
+  const [f, setF] = useState<Record<string, unknown>>({ firstName: '', activity: '', commune: '', since: '', income: '', helpers: 0, hasIdCard: false, consentInfo: false, consentReminders: false, consentShare: false, consentDemographics: false, sex: '', ageBand: '', consentCallback: false, callbackPhone: '' });
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false); const [step, setStep] = useState(0);
   useEffect(() => { if (demo) return; void load().then(r => { setSaved(r); if (r) setF(v => ({ ...v, ...r.answers, commune: r.commune, consentInfo: true, consentReminders: r.consentReminders, consentShare: r.consentShare })); }).catch(() => setSignedOut(true)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const v = normalizeSelfCensus(f);
   const o = orientSelfCensus(v);
   const set = (k: string, val: unknown) => setF(x => ({ ...x, [k]: val }));
   const send = async () => {
-    const err = selfCensusError(v); if (err) { setMsg(L(err)); return; }
+    const err = selfCensusError(v) || (v.consentCallback && !v.callbackPhone ? CALLBACK_PHONE_ERROR : ''); if (err) { setMsg(L(err)); return; }
     if (demo) { setMsg(L('Ton activité est recensée. Ce n’est pas une immatriculation.')); return; }
     setBusy(true);
     try { const r = await submit({ data: v }); setMsg(r.ok ? L('Ton activité est recensée. Ce n’est pas une immatriculation.') : L(r.message ?? 'Enregistrement impossible. Réessaie.')); if (r.ok) setSaved(await load()); }
@@ -30,7 +30,7 @@ export function SelfCensusCard({ demo }: { demo?: boolean } = {}) {
   };
   const steps = ['Mon activité', 'Mes chiffres', 'Mon accord', 'Je vérifie'] as const;
   const stepError = (i: number) => {
-    const e = selfCensusError(v);
+    const e = selfCensusError(v) || (v.consentCallback && !v.callbackPhone ? CALLBACK_PHONE_ERROR : '');
     const at: Record<string, number> = { 'Écris ton prénom.': 0, 'Décris ton activité en quelques mots.': 0, 'Écris ta ville ou ta commune.': 0, 'Dis depuis quand tu exerces.': 1, 'Choisis ce que tu gagnes à peu près chaque mois.': 1, 'Indique combien de personnes t’aident (0 si tu es seul).': 1 };
     return e && (at[e] ?? 2) <= i ? e : '';
   };
@@ -76,6 +76,11 @@ export function SelfCensusCard({ demo }: { demo?: boolean } = {}) {
         </fieldset>
         {([['consentInfo', 'J’accepte que ces informations soient notées pour m’orienter et compter les activités informelles (chiffres globaux).'], ['consentReminders', 'Je veux recevoir jusqu’à 3 rappels pour avancer.'], ['consentShare', 'J’accepte que le guichet GUDE-PME voie ma fiche pour m’aider.']] as const).map(([k, t]) =>
           <label key={k} className="pnri-census-check"><input type="checkbox" checked={f[k] === true} onChange={e => set(k, e.target.checked)} /> <span>{L(t)}</span></label>)}
+        {f['consentShare'] === true && <>
+          <label className="pnri-census-check"><input type="checkbox" checked={f['consentCallback'] === true} onChange={e => set('consentCallback', e.target.checked)} /> <span>{L(CALLBACK_CONSENT_TEXT)}</span></label>
+          {f['consentCallback'] === true && <label className="pnri-q-t">{L('Numéro où me rappeler')}
+            <input type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={String(f['callbackPhone'] ?? '')} onChange={e => set('callbackPhone', e.target.value)} placeholder="+225 07 00 00 00 00" /></label>}
+        </>}
         <details className="pnri-optional" open={f['consentDemographics'] === true}>
           <summary>{L('Questions facultatives')}</summary>
           <label className="pnri-census-check"><input type="checkbox" checked={f['consentDemographics'] === true} onChange={e => { const yes = e.target.checked; setF(x => ({ ...x, consentDemographics: yes, ...(yes ? {} : { sex: '', ageBand: '' }) })); }} /> <span>{L(DEMOGRAPHICS_CONSENT_TEXT)}</span></label>
@@ -94,8 +99,9 @@ export function SelfCensusCard({ demo }: { demo?: boolean } = {}) {
           <div><dt>{L('Ce que je gagne à peu près')}</dt><dd>{label(INCOME_BANDS, v.income)}</dd></div>
           <div><dt>{L('Personnes qui m’aident')}</dt><dd>{v.helpers === UNKNOWN_ANSWER ? L('Je ne sais pas') : v.helpers}</dd></div>
           <div><dt>{L('J’ai une CNI valide')}</dt><dd>{L(v.hasIdCard === UNKNOWN_ANSWER ? 'Je ne sais pas' : v.hasIdCard ? 'Oui' : 'Non')}</dd></div>
+          <div><dt>{L('Être rappelé par le guichet')}</dt><dd>{v.consentCallback ? v.callbackPhone : L('Non')}</dd></div>
         </dl>
-        {v.activity.length >= 2 && <p className="pnri-census-path"><strong>{L('Chemin proposé')} :</strong> {L(o.labels[0] ?? '')}. {L(o.note)}{o.toClarify && <> {L(UNKNOWN_NOTE)}</>}</p>}
+        {v.activity.length >= 2 && <p className="pnri-census-path"><strong>{L('Chemin proposé')} :</strong> {L(o.labels[0] ?? '')}. {L(o.note)}{o.toClarify && <> {L(UNKNOWN_NOTE)}{!v.consentShare && <> {L(CALLBACK_SHARE_HINT)}</>}</>}</p>}
       </div>}
       <div className="pnri-nav">
         {step > 0 && <Button type="button" variant="outline" className="h-auto" onClick={() => { setMsg(''); setStep(step - 1); }}>{L('Retour')}</Button>}

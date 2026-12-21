@@ -17,7 +17,7 @@ describe('auto-recensement PNRI', () => {
   it('WhatsApp : parcours complet et refus d’accord', () => {
     let c: WaCensus | null = { i: 0, values: { firstName: 'Awa', activity: 'couture', commune: 'Yopougon' } };
     let last;
-    for (const a of ['2', '1', '0', '1', '1', '2', '1', '2']) { if (!c) throw new Error('Parcours terminé trop tôt'); last = waCensusAnswer(c, a); c = last.census; }
+    for (const a of ['2', '1', '0', '1', '1', '2', '1', '2', '2']) { if (!c) throw new Error('Parcours terminé trop tôt'); last = waCensusAnswer(c, a); c = last.census; }
     expect(last?.done?.consentShare).toBe(true);
     let d: WaCensus | null = { i: 4, values: {} };
     const no = waCensusAnswer(d, '2'); d = no.census;
@@ -141,5 +141,79 @@ describe('réponses inconnues : aides et CNI', () => {
   it('WhatsApp garde 3 comme nombre d’aides et refuse un nombre négatif ou ambigu', () => {
     expect(wa({ i: 2, values: {} }, '3').census?.values['helpers']).toBe(3);
     for (const a of ['-1', '1.5', '501', 'environ 2']) expect(wa({ i: 2, values: {} }, a).census?.i).toBe(2);
+  });
+});
+
+import { callbackTask, CALLBACK_SHARE_HINT } from '@/one/selfCensus';
+import { markCensusCallback } from '@/one/selfCensus.server';
+describe('tâche de rappel du guichet après « Je ne sais pas »', () => {
+  const row = { answers: { since: 'UNKNOWN', income: 'LT50', helpers: 0, hasIdCard: 'UNKNOWN' }, orientation: { toClarify: true }, consentShare: true, status: 'SELF_DECLARED' };
+  it('crée la tâche avec les questions à préciser, seulement si la personne a accepté le partage', () => {
+    expect(callbackTask(row)).toEqual(['Depuis quand', 'Carte d’identité']);
+    expect(callbackTask({ ...row, consentShare: false })).toBeNull();
+  });
+  it('aucune tâche sans réponse inconnue, une fois le rappel noté, ou quand la fiche a avancé', () => {
+    expect(callbackTask({ ...row, answers: { since: 'Y1_3', income: 'LT50', helpers: 0, hasIdCard: true } })).toBeNull();
+    expect(callbackTask({ ...row, orientation: { toClarify: true, callbackDoneAt: '2026-12-21T07:00:00Z' } })).toBeNull();
+    expect(callbackTask({ ...row, status: 'DESK_CONFIRMED' })).toBeNull();
+  });
+  it('sur WhatsApp, sans accord de partage, la personne lit comment être rappelée', () => {
+    const run = (share: string) => { let c: WaCensus | null = { i: 0, values: { firstName: 'Awa', activity: 'vente de pagnes', commune: 'Abobo' } }; let last = '';
+      for (const a of ['4', '1', '0', '1', '1', '2', share, '2']) { if (!c) throw new Error('Fin prématurée'); const r = wa(c, a); c = r.census; last = r.reply; }
+      return last; };
+    const last = run('2');
+    expect(run('1')).not.toContain(CALLBACK_SHARE_HINT);
+    expect(last).toContain(CALLBACK_SHARE_HINT);
+  });
+  const db = (data: unknown, updated = 1) => { const calls: unknown[] = []; const chain: any = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data, error: null }), update: (r: unknown) => { calls.push(r); return chain; }, then: (ok: (v: unknown) => void) => ok({ data: Array(updated).fill({ id: 'x' }), error: null }) }; return { db: { from: () => chain } as any, calls }; };
+  const stored = { id: 'x', answers: row.answers, orientation: { toClarify: true, labels: ['A'] }, consent_share: true, status: 'SELF_DECLARED', updated_at: 't' };
+  it('note le rappel avec la date et le conseiller, sans toucher au reste', async () => {
+    const f = db(stored);
+    expect(await markCensusCallback(f.db, 'x', 'agent', new Date('2026-12-21T07:00:00Z'))).toBe('OK');
+    expect(f.calls).toEqual([{ orientation: { toClarify: true, labels: ['A'], callbackDoneAt: '2026-12-21T07:00:00.000Z', callbackBy: 'agent' } }]);
+  });
+  it('refuse une fiche non partagée, absente, ou modifiée entre-temps', async () => {
+    const closed = db({ ...stored, consent_share: false });
+    expect(await markCensusCallback(closed.db, 'x', 'agent')).toBe('NO_TASK'); expect(closed.calls).toEqual([]);
+    expect(await markCensusCallback(db(null).db, 'x', 'agent')).toBe('NOT_FOUND');
+    expect(await markCensusCallback(db(stored, 0).db, 'x', 'agent')).toBe('CHANGED');
+  });
+});
+
+import { callbackContact, CALLBACK_PHONE_ERROR } from '@/one/selfCensus';
+import { saveSelfCensus as save } from '@/one/selfCensus.server';
+describe('accord séparé pour être rappelé', () => {
+  it('sans accord de partage, l’accord de rappel et le numéro sont écartés', () => {
+    const v = normalizeSelfCensus({ ...base, consentShare: false, consentCallback: true, callbackPhone: '+225 07 00 00 00 00' });
+    expect(v.consentCallback).toBe(false); expect(v.callbackPhone).toBe('');
+  });
+  it('le contact n’existe qu’avec le oui : numéro écrit, ou numéro WhatsApp de la conversation', () => {
+    const yes = normalizeSelfCensus({ ...base, consentShare: true, consentCallback: true, callbackPhone: '+225 07 00 00 00 00' });
+    expect(callbackContact(yes, null)).toBe('+2250700000000');
+    expect(callbackContact({ consentCallback: true, callbackPhone: '' }, '2250700000000')).toBe('+2250700000000');
+    expect(callbackContact({ consentCallback: false, callbackPhone: '' }, '2250700000000')).toBeNull();
+    expect(callbackContact({ consentCallback: true, callbackPhone: '' }, null)).toBeNull();
+    expect(censusErr(normalizeSelfCensus({ ...base, consentShare: true, consentCallback: true, callbackPhone: '123' }))).toBe(CALLBACK_PHONE_ERROR);
+  });
+  const db = () => { let stored: any = {}; const chain: any = { select: () => chain, eq: () => chain, is: () => chain, maybeSingle: async () => ({ data: null, error: null }), insert: async (r: unknown) => { stored = r; return { error: null }; } }; return { db: { from: () => chain } as any, row: () => stored }; };
+  it('le numéro est gardé avec la date du oui, et jamais sans le oui', async () => {
+    const a = db(); await save(a.db, { userId: 'u', waId: null }, normalizeSelfCensus({ ...base, consentShare: true, consentCallback: true, callbackPhone: '0700000000' }), 'WEB');
+    expect(a.row().answers).toMatchObject({ consentCallback: true, callbackPhone: '0700000000' }); expect(Number.isFinite(Date.parse(a.row().answers.callbackConsentAt))).toBe(true);
+    const b = db(); await save(b.db, { userId: 'u', waId: null }, normalizeSelfCensus({ ...base, consentShare: true }), 'WEB');
+    expect(b.row().answers).not.toHaveProperty('callbackPhone'); expect(b.row().answers).not.toHaveProperty('consentCallback');
+    const c = db(); await save(c.db, { userId: null, waId: '2250700000000' }, normalizeSelfCensus({ ...base, consentShare: true, consentCallback: true }), 'WHATSAPP');
+    expect(c.row().answers.callbackPhone).toBe('+2250700000000');
+    const linked = db(); await save(linked.db, { userId: 'u', waId: '2250700000000' }, normalizeSelfCensus({ ...base, consentShare: true, consentCallback: true }), 'WHATSAPP');
+    expect(linked.row().answers.callbackPhone).toBe('+2250700000000');
+    await expect(save(db().db, { userId: 'u', waId: null }, normalizeSelfCensus({ ...base, consentShare: true, consentCallback: true }), 'WEB')).rejects.toThrow(CALLBACK_PHONE_ERROR);
+  });
+  it('WhatsApp pose la question du rappel seulement après un oui au partage', () => {
+    const run = (share: string, extra: string[]) => { let c: WaCensus | null = { i: 0, values: { firstName: 'Awa', activity: 'vente de pagnes', commune: 'Abobo' } }; let r: ReturnType<typeof wa> | undefined;
+      for (const a of ['4', '1', '0', '1', '1', '2', share, '2', ...extra]) { if (!c) throw new Error('Fin prématurée'); r = wa(c, a); c = r.census; } return r; };
+    expect(run('2', [])?.done?.consentCallback).toBe(false);
+    expect(run('1', [])?.done).toBeUndefined();
+    expect(run('1', [])?.reply).toContain('rappelé sur ce numéro WhatsApp');
+    expect(run('1', ['1'])?.done?.consentCallback).toBe(true);
+    expect(run('1', ['2'])?.done?.consentCallback).toBe(false);
   });
 });

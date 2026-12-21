@@ -40,11 +40,23 @@ export type SelfCensusInput = {
   firstName: string; activity: string; commune: string; since: Since; income: IncomeBand; helpers: number | typeof UNKNOWN_ANSWER; hasIdCard: boolean | typeof UNKNOWN_ANSWER;
   consentInfo: boolean; consentReminders: boolean; consentShare: boolean;
   consentDemographics: boolean; sex: string; ageBand: string;
+  /** Accord séparé pour être rappelé ; n’existe qu’avec l’accord de partage. Sur WhatsApp le numéro est celui de la conversation. */
+  consentCallback: boolean; callbackPhone: string;
 };
 export type SelfCensusOrientation = { paths: OrientationPath[]; labels: string[]; regulated: boolean; note: string; toClarify: boolean };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '').replace(/[<>*_~`]/g, '').replace(/\s+/g, ' ').trim();
 const category = (v: unknown) => typeof v === 'string' ? v.trim() : '';
+
+const phone = (v: unknown) => { const t = typeof v === 'string' ? v.trim() : ''; return (t.startsWith('+') ? '+' : '') + t.replace(/\D/g, '').slice(0, 15); };
+export const CALLBACK_CONSENT_TEXT = 'J’accepte d’être rappelé à ce numéro par un conseiller du guichet.';
+export const CALLBACK_PHONE_ERROR = 'Écris le numéro où te rappeler (8 à 15 chiffres).';
+/** The number the desk may call: only with the separate yes; the typed number, else the WhatsApp number of the conversation. */
+export function callbackContact(v: Pick<SelfCensusInput, 'consentCallback' | 'callbackPhone'>, waId: string | null): string | null {
+  if (!v.consentCallback) return null;
+  const n = v.callbackPhone || (waId ? phone(waId.startsWith('+') ? waId : `+${waId}`) : '');
+  return n.replace(/\D/g, '').length >= 8 ? n : null;
+}
 
 /** Normalizes untrusted input (web form, WhatsApp state) into a SelfCensusInput; invalid values stay invalid for selfCensusError. */
 export function normalizeSelfCensus(o: Record<string, unknown>): SelfCensusInput {
@@ -58,6 +70,8 @@ export function normalizeSelfCensus(o: Record<string, unknown>): SelfCensusInput
     consentDemographics: o['consentDemographics'] === true,
     sex: o['consentDemographics'] === true ? category(o['sex']) : '',
     ageBand: o['consentDemographics'] === true ? category(o['ageBand']) : '',
+    consentCallback: o['consentShare'] === true && o['consentCallback'] === true,
+    callbackPhone: o['consentShare'] === true && o['consentCallback'] === true ? phone(o['callbackPhone']) : '',
   };
 }
 
@@ -71,6 +85,7 @@ export function selfCensusError(v: SelfCensusInput): string {
   if (!v.consentInfo) return 'Confirme que tu acceptes que ces informations soient notées pour t’orienter.';
   if (v.sex && !SEX_CHOICES.some(c => c.id === v.sex)) return 'Choisis un sexe proposé ou ne réponds pas.';
   if (v.ageBand && !AGE_BANDS.some(c => c.id === v.ageBand)) return 'Choisis une tranche d’âge proposée ou ne réponds pas.';
+  if (v.consentCallback && v.callbackPhone && v.callbackPhone.replace(/\D/g, '').length < 8) return CALLBACK_PHONE_ERROR;
   return '';
 }
 
@@ -116,6 +131,7 @@ export const WA_CENSUS_QUESTIONS = [
   `${DEMOGRAPHICS_CONSENT_TEXT}\n1 · Oui  2 · Non`,
   'Sexe (facultatif) :\n1 · Femme\n2 · Homme\n3 · Autre\n4 · Je préfère ne pas répondre',
   'Tranche d’âge (facultative) :\n1 · Moins de 18 ans\n2 · 18 à 24 ans\n3 · 25 à 34 ans\n4 · 35 à 44 ans\n5 · 45 à 59 ans\n6 · 60 ans et plus\n7 · Je préfère ne pas répondre',
+  'Si un conseiller du guichet doit te rappeler, acceptes-tu d’être rappelé sur ce numéro WhatsApp ?\n1 · Oui\n2 · Non',
 ] as const;
 
 /** One answer of the WhatsApp census. Returns the next question, an error, a refusal (done=false, cancelled) or a complete input. */
@@ -140,6 +156,7 @@ export function waCensusAnswer(c: WaCensus, input: string): { census: WaCensus |
     }
     case 8: { if (!/^[1-4]$/.test(w)) return { census: c, reply: 'Réponds 1, 2, 3 ou 4.' }; v['sex'] = w === '4' ? '' : SEX_CHOICES[Number(w) - 1]?.id ?? ''; break; }
     case 9: { if (!/^[1-7]$/.test(w)) return { census: c, reply: 'Réponds de 1 à 7.' }; v['ageBand'] = w === '7' ? '' : AGE_BANDS[Number(w) - 1]?.id ?? ''; break; }
+    case 10: { const b = yn(); if (b === null) return { census: c, reply: 'Réponds 1 (oui) ou 2 (non).' }; v['consentCallback'] = b; break; }
     default: {
       const b = yn(); if (b === null) return { census: c, reply: 'Réponds 1 (oui) ou 2 (non).' };
       const key = ['hasIdCard', 'consentInfo', 'consentReminders', 'consentShare', 'consentDemographics'][c.i - 3];
@@ -149,14 +166,28 @@ export function waCensusAnswer(c: WaCensus, input: string): { census: WaCensus |
       if (key === 'consentDemographics' && !b) { v['sex'] = ''; v['ageBand'] = ''; }
     }
   }
-  const next = { i: c.i === 7 && v['consentDemographics'] !== true ? WA_CENSUS_QUESTIONS.length : c.i + 1, values: v };
+  // Après les accords (ou les deux questions facultatives) : la question du rappel, seulement si la fiche est partagée.
+  const end = v['consentShare'] === true ? 10 : WA_CENSUS_QUESTIONS.length;
+  const next = { i: (c.i === 7 && v['consentDemographics'] !== true) || c.i === 9 ? end : c.i + 1, values: v };
   const question = WA_CENSUS_QUESTIONS[next.i];
   if (question) return { census: next, reply: question };
   const input2 = normalizeSelfCensus(v);
   const err = selfCensusError(input2);
   if (err) return { census: null, reply: `${err} Écris RECENSER pour recommencer.` };
   const o = orientSelfCensus(input2);
-  return { census: null, done: input2, reply: `Ton activité est recensée ✅ (auto-déclaration, ce n’est pas une immatriculation).\nChemin proposé : ${o.labels[0]}.\n${o.note}${o.toClarify ? `\n${UNKNOWN_NOTE}` : ''}\n\nSUIVANT pour continuer le parcours.` };
+  return { census: null, done: input2, reply: `Ton activité est recensée ✅ (auto-déclaration, ce n’est pas une immatriculation).\nChemin proposé : ${o.labels[0]}.\n${o.note}${o.toClarify ? `\n${UNKNOWN_NOTE}${input2.consentShare ? '' : `\n${CALLBACK_SHARE_HINT}`}` : ''}\n\nSUIVANT pour continuer le parcours.` };
+}
+
+/** Tâche de rappel du guichet : une fiche partagée avec au moins une réponse « Je ne sais pas », tant qu’aucun conseiller n’a noté le rappel. */
+export const CALLBACK_QUESTIONS = { since: 'Depuis quand', income: 'Ce que la personne gagne', helpers: 'Personnes qui l’aident', hasIdCard: 'Carte d’identité' } as const;
+export const CALLBACK_SHARE_HINT = 'Pour qu’un conseiller te rappelle, accepte que le guichet voie ta fiche.';
+export function unknownAnswers(answers: Record<string, unknown>): string[] {
+  return (Object.keys(CALLBACK_QUESTIONS) as (keyof typeof CALLBACK_QUESTIONS)[]).filter(k => answers[k] === UNKNOWN_ANSWER).map(k => CALLBACK_QUESTIONS[k]);
+}
+export function callbackTask(row: { answers: Record<string, unknown>; orientation: Record<string, unknown>; consentShare: boolean; status: string }): string[] | null {
+  if (!row.consentShare || row.status !== 'SELF_DECLARED' || row.orientation['callbackDoneAt']) return null;
+  const unknown = unknownAnswers(row.answers);
+  return unknown.length ? unknown : null;
 }
 
 /** Self-census rows carry no region or site, so named rows go only to people who manage the whole desk; every other role sees totals. */

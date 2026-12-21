@@ -1,6 +1,6 @@
 // Server-only: stores PNRI self-census rows (admin client, after the caller was checked) and runs the reminders.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { SELF_CENSUS_INFO_VERSION, normalizeSelfCensus, selfCensusError, orientSelfCensus, reminderDue, type SelfCensusInput } from './selfCensus';
+import { SELF_CENSUS_INFO_VERSION, normalizeSelfCensus, selfCensusError, orientSelfCensus, reminderDue, callbackTask, callbackContact, CALLBACK_PHONE_ERROR, type SelfCensusInput } from './selfCensus';
 
 type Db = SupabaseClient<any>;
 
@@ -26,9 +26,11 @@ export async function saveSelfCensus(db: Db, owner: { userId: string | null; waI
   const invalid = selfCensusError(v);
   if (invalid) throw new Error(invalid);
   if (!owner.userId && !owner.waId) throw new Error('Census owner required');
+  const contact = callbackContact(v, channel === 'WHATSAPP' ? owner.waId : null);
+  if (v.consentCallback && !contact) throw new Error(CALLBACK_PHONE_ERROR);
   const row = {
     user_id: owner.userId, wa_id: owner.userId ? null : owner.waId, country: 'CI', channel, commune: v.commune,
-    answers: { firstName: v.firstName, activity: v.activity, since: v.since, income: v.income, helpers: v.helpers, hasIdCard: v.hasIdCard },
+    answers: { firstName: v.firstName, activity: v.activity, since: v.since, income: v.income, helpers: v.helpers, hasIdCard: v.hasIdCard, ...(contact ? { consentCallback: true, callbackPhone: contact, callbackConsentAt: new Date().toISOString() } : {}) },
     orientation: orientSelfCensus(v), consent_info: v.consentInfo, consent_reminders: v.consentReminders, consent_share: v.consentShare,
     consent_demographics: v.consentDemographics,
     demographics_consented_at: v.consentDemographics ? new Date().toISOString() : null,
@@ -68,4 +70,17 @@ export async function runSelfCensusReminders(db: Db, now = new Date()) {
     sent++;
   }
   return { sent };
+}
+
+/** The desk notes that the person was called back: the task leaves the list; new « Je ne sais pas » answers open it again. */
+export async function markCensusCallback(db: Db, id: string, actorId: string, now = new Date()): Promise<'OK' | 'NOT_FOUND' | 'NO_TASK' | 'CHANGED'> {
+  const { data, error } = await db.from('informal_self_census').select('id,answers,orientation,consent_share,status,updated_at').eq('id', id).eq('country', 'CI').maybeSingle();
+  if (error) throw new Error(`self census callback read: ${error.code}`);
+  if (!data) return 'NOT_FOUND';
+  const orientation = (data.orientation ?? {}) as Record<string, unknown>;
+  if (!callbackTask({ answers: (data.answers ?? {}) as Record<string, unknown>, orientation, consentShare: data.consent_share, status: data.status })) return 'NO_TASK';
+  // Same updated_at required: answers sent again in the meantime are never marked as called back.
+  const res = await db.from('informal_self_census').update({ orientation: { ...orientation, callbackDoneAt: now.toISOString(), callbackBy: actorId } }).eq('id', id).eq('updated_at', data.updated_at).select('id');
+  if (res.error) throw new Error(`self census callback save: ${res.error.code}`);
+  return (res.data ?? []).length ? 'OK' : 'CHANGED';
 }
