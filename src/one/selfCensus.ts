@@ -37,7 +37,7 @@ export function censusDemographics(rows: { consent_demographics: boolean; sex: s
 }
 
 export type SelfCensusInput = {
-  firstName: string; activity: string; commune: string; since: Since; income: IncomeBand; helpers: number; hasIdCard: boolean;
+  firstName: string; activity: string; commune: string; since: Since; income: IncomeBand; helpers: number | typeof UNKNOWN_ANSWER; hasIdCard: boolean | typeof UNKNOWN_ANSWER;
   consentInfo: boolean; consentReminders: boolean; consentShare: boolean;
   consentDemographics: boolean; sex: string; ageBand: string;
 };
@@ -52,7 +52,8 @@ export function normalizeSelfCensus(o: Record<string, unknown>): SelfCensusInput
   return {
     firstName: str(o['firstName']).slice(0, 40), activity: str(o['activity']).slice(0, 80), commune: str(o['commune']).slice(0, 60),
     since: o['since'] as Since, income: o['income'] as IncomeBand,
-    helpers: Number.isFinite(helpers) ? Math.floor(helpers) : -1, hasIdCard: o['hasIdCard'] === true,
+    helpers: o['helpers'] === UNKNOWN_ANSWER ? UNKNOWN_ANSWER : Number.isFinite(helpers) ? Math.floor(helpers) : -1,
+    hasIdCard: o['hasIdCard'] === UNKNOWN_ANSWER ? UNKNOWN_ANSWER : o['hasIdCard'] === true,
     consentInfo: o['consentInfo'] === true, consentReminders: o['consentReminders'] === true, consentShare: o['consentShare'] === true,
     consentDemographics: o['consentDemographics'] === true,
     sex: o['consentDemographics'] === true ? category(o['sex']) : '',
@@ -66,7 +67,7 @@ export function selfCensusError(v: SelfCensusInput): string {
   if (v.commune.length < 2) return 'Écris ta ville ou ta commune.';
   if (!SINCE_CHOICES.some(c => c.id === v.since)) return 'Dis depuis quand tu exerces.';
   if (!INCOME_BANDS.some(c => c.id === v.income)) return 'Choisis ce que tu gagnes à peu près chaque mois.';
-  if (!(v.helpers >= 0 && v.helpers <= 500)) return 'Indique combien de personnes t’aident (0 si tu es seul).';
+  if (v.helpers !== UNKNOWN_ANSWER && !(v.helpers >= 0 && v.helpers <= 500)) return 'Indique combien de personnes t’aident (0 si tu es seul).';
   if (!v.consentInfo) return 'Confirme que tu acceptes que ces informations soient notées pour t’orienter.';
   if (v.sex && !SEX_CHOICES.some(c => c.id === v.sex)) return 'Choisis un sexe proposé ou ne réponds pas.';
   if (v.ageBand && !AGE_BANDS.some(c => c.id === v.ageBand)) return 'Choisis une tranche d’âge proposée ou ne réponds pas.';
@@ -78,14 +79,14 @@ export const UNKNOWN_NOTE = 'Tu as répondu « Je ne sais pas » : ce chemin est
 export function orientSelfCensus(v: SelfCensusInput): SelfCensusOrientation {
   const regulated = regulatedTrade(v.activity, '');
   let paths: OrientationPath[] = [...PATHS_FOR.INFORMAL];
-  const small = (v.income === 'LT50' || v.income === 'B50_150') && v.helpers <= 2;
+  const small = (v.income === 'LT50' || v.income === 'B50_150') && typeof v.helpers === 'number' && v.helpers <= 2;
   if (small) paths = ['ENTREPRENANT', ...paths];
   if (regulated) paths = ['AUTHORITY', ...paths.filter(p => p !== 'AUTHORITY')];
   paths = [...new Set(paths)];
   // « Je ne sais pas » sur le revenu : pas de statut d’entreprenant proposé d’office, la réponse reste à préciser.
-  const toClarify = v.income === UNKNOWN_ANSWER || v.since === UNKNOWN_ANSWER;
+  const toClarify = v.income === UNKNOWN_ANSWER || v.since === UNKNOWN_ANSWER || v.helpers === UNKNOWN_ANSWER || v.hasIdCard === UNKNOWN_ANSWER;
   const base = regulated ? 'Ton métier demande souvent un agrément : vérifie-le auprès de l’autorité compétente avant de créer.'
-    : !v.hasIdCard ? 'Prépare ta CNI : c’est la seule pièce obligatoire pour créer ton entreprise.'
+    : v.hasIdCard === false ? 'Prépare ta CNI : c’est la seule pièce obligatoire pour créer ton entreprise.'
     : small ? 'Le statut d’entreprenant est gratuit sur e-Entreprenant ; tu pourras créer une entreprise plus tard.'
     : 'Tu peux préparer ton dossier de création ici ; l’équipe le vérifie avant tout dépôt.';
   const note = base;
@@ -107,8 +108,8 @@ const YES = /^(1|OUI|YES|O)$/, NO = /^(2|NON|NO|N)$/;
 export const WA_CENSUS_QUESTIONS = [
   'Depuis quand exerces-tu ?\n1 · Moins d’un an\n2 · De 1 à 3 ans\n3 · Plus de 3 ans\n4 · Je ne sais pas',
   'Combien gagnes-tu à peu près par mois ?\n1 · Moins de 50 000 FCFA\n2 · 50 000 à 150 000\n3 · 150 000 à 500 000\n4 · Plus de 500 000\n5 · Je ne sais pas',
-  'Combien de personnes t’aident dans ton activité ? (0 si tu es seul)',
-  'As-tu une CNI valide ? 1 · Oui  2 · Non',
+  'Combien de personnes t’aident dans ton activité ? (0 si tu es seul)\nOu écris : Je ne sais pas',
+  'As-tu une CNI valide ? 1 · Oui  2 · Non  3 · Je ne sais pas',
   'Tes réponses servent seulement à t’orienter vers la bonne démarche et à compter les activités informelles (chiffres globaux). Tu es d’accord ? 1 · Oui  2 · Non',
   'Veux-tu recevoir jusqu’à 3 rappels pour avancer ? 1 · Oui  2 · Non',
   'Acceptes-tu que le guichet GUDE-PME voie ta fiche pour t’aider ? 1 · Oui  2 · Non',
@@ -125,7 +126,18 @@ export function waCensusAnswer(c: WaCensus, input: string): { census: WaCensus |
   switch (c.i) {
     case 0: { const m = { '1': 'LT1', '2': 'Y1_3', '3': 'GT3', '4': 'UNKNOWN' }[w]; if (!m) return { census: c, reply: 'Réponds 1, 2, 3 ou 4.' }; v['since'] = m; break; }
     case 1: { const m = { '1': 'LT50', '2': 'B50_150', '3': 'B150_500', '4': 'GT500', '5': 'UNKNOWN' }[w]; if (!m) return { census: c, reply: 'Réponds 1, 2, 3, 4 ou 5.' }; v['income'] = m; break; }
-    case 2: { const n = Number(w.replace(/[^\d]/g, '')); if (!/\d/.test(w) || n > 500) return { census: c, reply: 'Écris seulement un nombre (0 si tu es seul).' }; v['helpers'] = n; break; }
+    case 2: {
+      if (w === 'JE NE SAIS PAS') { v['helpers'] = UNKNOWN_ANSWER; break; }
+      const n = Number(w); if (!/^\d+$/.test(w) || n > 500) return { census: c, reply: 'Écris un nombre de 0 à 500, ou Je ne sais pas.' };
+      v['helpers'] = n; break;
+    }
+    case 3: {
+      const b = yn();
+      if (w === '3' || w === 'JE NE SAIS PAS') v['hasIdCard'] = UNKNOWN_ANSWER;
+      else if (b !== null) v['hasIdCard'] = b;
+      else return { census: c, reply: 'Réponds 1 (oui), 2 (non) ou 3 (Je ne sais pas).' };
+      break;
+    }
     case 8: { if (!/^[1-4]$/.test(w)) return { census: c, reply: 'Réponds 1, 2, 3 ou 4.' }; v['sex'] = w === '4' ? '' : SEX_CHOICES[Number(w) - 1]?.id ?? ''; break; }
     case 9: { if (!/^[1-7]$/.test(w)) return { census: c, reply: 'Réponds de 1 à 7.' }; v['ageBand'] = w === '7' ? '' : AGE_BANDS[Number(w) - 1]?.id ?? ''; break; }
     default: {

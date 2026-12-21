@@ -58,3 +58,11 @@ describe('stockage du recensement facultatif', () => {
     expect(f.row()['wa_id']).toBe('test'); expect(f.row()['sex']).toBeNull(); expect(f.row()['age_band']).toBeNull();
   });
 });
+describe('conservation des réponses inconnues', () => {
+  it.each(['WEB', 'WHATSAPP'] as const)('%s garde UNKNOWN au lieu de zéro ou faux', async channel => {
+    const f = fakeDb();
+    await saveSelfCensus(f.db, channel === 'WEB' ? { userId: 'test', waId: null } : { userId: null, waId: 'test' }, normalizeSelfCensus({ ...input, helpers: 'UNKNOWN', hasIdCard: 'UNKNOWN' }), channel);
+    expect(f.row()['answers']).toMatchObject({ helpers: 'UNKNOWN', hasIdCard: 'UNKNOWN' });
+    expect(f.row()['orientation']).toMatchObject({ toClarify: true });
+  });
+});

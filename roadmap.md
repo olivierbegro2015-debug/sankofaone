@@ -113,3 +113,5 @@
 - [x] 21 déc. 06:21 : au second renvoi, les motifs des papiers pas encore remplacés restent (décision d'Olivier) ; taux « points remplis » du dossier (PF04.04) ; relevé témoin refait à 06:23 UTC. Non essayé à l'écran, non publié.
 
 - [ ] Cahiers du 19 déc. : au 21 déc. cyber 17/25/2, GUDE 12/21/6, préformalisation 8/24/8. Essai de restauration : attend l'export lancé par Olivier depuis son écran, puis le chargement dans une base séparée ; tout ce qui demande une nouvelle table attend cet essai.
+
+- [x] 21 déc. : « Je ne sais pas » pour personnes qui aident et CNI au recensement site/WhatsApp ; UNKNOWN conservé, accords inchangés, 33 tests du recensement OK ; récapitulatif vérifié à 1280/360 sans enregistrement réel. Trois matrices datées du 21 décembre mises à jour, classements inchangés.

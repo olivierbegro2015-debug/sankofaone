@@ -106,3 +106,40 @@ describe('« Je ne sais pas » au recensement (GUDE UX-03, PF02.02)', () => {
     expect(last).toContain(UNKNOWN_NOTE);
   });
 });
+
+describe('réponses inconnues : aides et CNI', () => {
+  it('accepte les aides inconnues sans les confondre avec zéro ni proposer entreprenant d’office', () => {
+    const v = normalizeSelfCensus({ ...base, helpers: 'UNKNOWN' });
+    expect(v.helpers).toBe('UNKNOWN');
+    expect(censusErr(v)).toBe('');
+    expect(orientSelfCensus(v).paths).not.toContain('ENTREPRENANT');
+    expect(orientSelfCensus(v).toClarify).toBe(true);
+  });
+  it('accepte la CNI inconnue sans la transformer en oui ou non', () => {
+    const v = normalizeSelfCensus({ ...base, hasIdCard: 'UNKNOWN' });
+    expect(v.hasIdCard).toBe('UNKNOWN');
+    expect(censusErr(v)).toBe('');
+    expect(orientSelfCensus(v).toClarify).toBe(true);
+    expect(orientSelfCensus(v).note).not.toContain('Prépare ta CNI');
+    expect(normalizeSelfCensus({ ...base, hasIdCard: false }).hasIdCard).toBe(false);
+    expect(normalizeSelfCensus(base).hasIdCard).toBe(true);
+  });
+  it('WhatsApp conserve les deux réponses et ne change pas les accords', () => {
+    let c: WaCensus | null = { i: 0, values: { firstName: 'Awa', activity: 'vente de pagnes', commune: 'Abobo' } };
+    let last;
+    for (const a of ['2', '1', 'Je ne sais pas', '3', '1', '2', '2', '2']) {
+      if (!c) throw new Error('Fin prématurée');
+      last = wa(c, a); c = last.census;
+    }
+    expect(last?.done?.helpers).toBe('UNKNOWN');
+    expect(last?.done?.hasIdCard).toBe('UNKNOWN');
+    expect(last?.done?.consentReminders).toBe(false);
+    expect(last?.reply).toContain(UNKNOWN_NOTE);
+    expect(wa({ i: 4, values: {} }, 'Je ne sais pas').census?.i).toBe(4);
+    expect(wa({ i: 3, values: {} }, 'Je ne sais pas').census?.values['hasIdCard']).toBe('UNKNOWN');
+  });
+  it('WhatsApp garde 3 comme nombre d’aides et refuse un nombre négatif ou ambigu', () => {
+    expect(wa({ i: 2, values: {} }, '3').census?.values['helpers']).toBe(3);
+    for (const a of ['-1', '1.5', '501', 'environ 2']) expect(wa({ i: 2, values: {} }, a).census?.i).toBe(2);
+  });
+});

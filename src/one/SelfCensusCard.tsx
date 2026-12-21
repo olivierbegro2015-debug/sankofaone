@@ -6,7 +6,7 @@ import { ClipboardCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { L } from './appI18n';
 import './censusTerms';
-import { AGE_BANDS, DEMOGRAPHICS_CONSENT_TEXT, SEX_CHOICES, INCOME_BANDS, SINCE_CHOICES, UNKNOWN_NOTE, normalizeSelfCensus, orientSelfCensus, selfCensusError } from './selfCensus';
+import { AGE_BANDS, DEMOGRAPHICS_CONSENT_TEXT, SEX_CHOICES, INCOME_BANDS, SINCE_CHOICES, UNKNOWN_ANSWER, UNKNOWN_NOTE, normalizeSelfCensus, orientSelfCensus, selfCensusError } from './selfCensus';
 import { loadSelfCensus, submitSelfCensus, type SelfCensusView } from './selfCensus.functions';
 
 /** PNRI step 1 « Secteur informel » : the entrepreneur censuses their own activity (CI only). */
@@ -58,14 +58,23 @@ export function SelfCensusCard({ demo }: { demo?: boolean } = {}) {
         <p className="pnri-q-t">{L('Depuis quand ?')}</p>{chips('since', SINCE_CHOICES)}
         <p className="pnri-q-t">{L('Ce que je gagne à peu près')}</p>{chips('income', INCOME_BANDS)}
         <p className="pnri-q-t">{L('Personnes qui m’aident')}</p>
+        <div role="group" aria-label={L('Personnes qui m’aident')}>
         <div className="pnri-stepper">
           <button type="button" aria-label="−" onClick={() => set('helpers', Math.max(0, helpers - 1))}>−</button>
-          <input type="number" inputMode="numeric" min={0} max={500} aria-label={L('Personnes qui m’aident')} value={helpers} onChange={e => set('helpers', Math.min(500, Math.max(0, Number(e.target.value) || 0)))} />
+          <input type="number" inputMode="numeric" min={0} max={500} aria-label={L('Personnes qui m’aident')} value={f['helpers'] === UNKNOWN_ANSWER ? '' : helpers} onChange={e => set('helpers', Math.min(500, Math.max(0, Number(e.target.value) || 0)))} />
           <button type="button" aria-label="+" onClick={() => set('helpers', Math.min(500, helpers + 1))}>+</button>
+        </div>
+        <button type="button" className="pnri-chip" aria-pressed={f['helpers'] === UNKNOWN_ANSWER} onClick={() => set('helpers', UNKNOWN_ANSWER)}>{L('Je ne sais pas')}</button>
         </div>
       </div>}
       {step === 2 && <div className="pnri-q">
-        {([['hasIdCard', 'J’ai une CNI valide'], ['consentInfo', 'J’accepte que ces informations soient notées pour m’orienter et compter les activités informelles (chiffres globaux).'], ['consentReminders', 'Je veux recevoir jusqu’à 3 rappels pour avancer.'], ['consentShare', 'J’accepte que le guichet GUDE-PME voie ma fiche pour m’aider.']] as const).map(([k, t]) =>
+        <fieldset className="pnri-q"><legend className="pnri-q-t">{L('J’ai une CNI valide')}</legend>
+          <div className="pnri-chips">
+            {([{ value: true, label: 'Oui' }, { value: false, label: 'Non' }, { value: UNKNOWN_ANSWER, label: 'Je ne sais pas' }] as const).map(c =>
+              <label key={c.label} className="pnri-chip"><input type="radio" name="census-id-card" checked={f['hasIdCard'] === c.value} onChange={() => set('hasIdCard', c.value)} /> {L(c.label)}</label>)}
+          </div>
+        </fieldset>
+        {([['consentInfo', 'J’accepte que ces informations soient notées pour m’orienter et compter les activités informelles (chiffres globaux).'], ['consentReminders', 'Je veux recevoir jusqu’à 3 rappels pour avancer.'], ['consentShare', 'J’accepte que le guichet GUDE-PME voie ma fiche pour m’aider.']] as const).map(([k, t]) =>
           <label key={k} className="pnri-census-check"><input type="checkbox" checked={f[k] === true} onChange={e => set(k, e.target.checked)} /> <span>{L(t)}</span></label>)}
         <details className="pnri-optional" open={f['consentDemographics'] === true}>
           <summary>{L('Questions facultatives')}</summary>
@@ -83,7 +92,8 @@ export function SelfCensusCard({ demo }: { demo?: boolean } = {}) {
           <div><dt>{L('Ma commune')}</dt><dd>{v.commune}</dd></div>
           <div><dt>{L('Depuis quand ?')}</dt><dd>{label(SINCE_CHOICES, v.since)}</dd></div>
           <div><dt>{L('Ce que je gagne à peu près')}</dt><dd>{label(INCOME_BANDS, v.income)}</dd></div>
-          <div><dt>{L('Personnes qui m’aident')}</dt><dd>{v.helpers}</dd></div>
+          <div><dt>{L('Personnes qui m’aident')}</dt><dd>{v.helpers === UNKNOWN_ANSWER ? L('Je ne sais pas') : v.helpers}</dd></div>
+          <div><dt>{L('J’ai une CNI valide')}</dt><dd>{L(v.hasIdCard === UNKNOWN_ANSWER ? 'Je ne sais pas' : v.hasIdCard ? 'Oui' : 'Non')}</dd></div>
         </dl>
         {v.activity.length >= 2 && <p className="pnri-census-path"><strong>{L('Chemin proposé')} :</strong> {L(o.labels[0] ?? '')}. {L(o.note)}{o.toClarify && <> {L(UNKNOWN_NOTE)}</>}</p>}
       </div>}
