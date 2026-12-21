@@ -1,4 +1,6 @@
 import { addTranslations } from './appI18n';
+import { CALLBACK_TRANSLATIONS } from './censusCallbackMessages';
+addTranslations(CALLBACK_TRANSLATIONS);
 
 // Lot B du cahier de simplification et cahier du 17 décembre (19 déc. 2026). [en, pt, es, ar]. Traduction automatique à faire relire.
 addTranslations({

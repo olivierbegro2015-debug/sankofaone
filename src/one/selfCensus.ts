@@ -119,7 +119,7 @@ export function reminderDue(row: { consentReminders: boolean; status: string; cr
 
 // ---------- WhatsApp sub-flow (inside the PNRI chat) ----------
 export type WaCensus = { i: number; values: Record<string, unknown> };
-const YES = /^(1|OUI|YES|O)$/, NO = /^(2|NON|NO|N)$/;
+const YES = /^(1|OUI|YES|O|SIM|SI|نعم)$/, NO = /^(2|NON|NO|N|NAO|لا)$/;
 export const WA_CENSUS_QUESTIONS = [
   'Depuis quand exerces-tu ?\n1 · Moins d’un an\n2 · De 1 à 3 ans\n3 · Plus de 3 ans\n4 · Je ne sais pas',
   'Combien gagnes-tu à peu près par mois ?\n1 · Moins de 50 000 FCFA\n2 · 50 000 à 150 000\n3 · 150 000 à 500 000\n4 · Plus de 500 000\n5 · Je ne sais pas',

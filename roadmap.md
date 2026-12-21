@@ -117,3 +117,5 @@
 - [x] 21 déc. : « Je ne sais pas » pour personnes qui aident et CNI au recensement site/WhatsApp ; UNKNOWN conservé, accords inchangés, 33 tests du recensement OK ; récapitulatif vérifié à 1280/360 sans enregistrement réel. Trois matrices datées du 21 décembre mises à jour, classements inchangés.
 - [x] 21 déc. : tâche de rappel du guichet après « Je ne sais pas » (fiches partagées, « Rappel fait », revient si nouvelle réponse inconnue) ; 38 essais du recensement OK ; liste du guichet non vue à l'écran avec une vraie fiche.
 - [x] 21 déc. 07:05 : case « J'accepte d'être rappelé à ce numéro » au recensement (site + WhatsApp) ; contact montré au guichet seulement avec ce oui.
+
+- [x] Rappels : attribution aux conseillers actifs, accès seulement aux tâches attribuées, échéance 24 h conservée à la réattribution, questions WhatsApp traduites EN/PT/ES/AR, numéro et accord au registre. 56 essais ciblés OK, écran testé avec appels simulés ; registre vu à 1280/360. Trois matrices v2 dans les Fichiers ; aucune attribution réelle ni message envoyé.

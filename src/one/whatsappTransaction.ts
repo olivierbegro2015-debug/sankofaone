@@ -1,3 +1,4 @@
+import { localizeCallbackText } from './censusCallbackMessages';
 import { needsWaPin } from './whatsappPin';
 // Deterministic adapter over the existing simulator. Only navigation metadata is stored here.
 import { botTurn, normalizeState, parseCountry, type BotState, type BotTurn } from './whatsappBot';
@@ -213,6 +214,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     return emit([`▶️ ${draftLabel(draft.feature, tx.lang)}\n${nativePrompt(draft, tx.lang, opts.native.businesses)}`]);
   }
   const pnriEmit = (t: PnriTurn): BotTurn => {
+    t = { ...t, replies: t.replies.map(text => localizeCallbackText(text, tx.lang)) };
     if (t.data) state.answers[PNRI_KEY] = JSON.stringify(t.data); else delete state.answers[PNRI_KEY];
     if (t.exit === 'create') {
       delete state.answers[PNRI_KEY];

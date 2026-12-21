@@ -1,4 +1,5 @@
 // Server-only: stores PNRI self-census rows (admin client, after the caller was checked) and runs the reminders.
+import { callbackVisible } from './censusCallback';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SELF_CENSUS_INFO_VERSION, normalizeSelfCensus, selfCensusError, orientSelfCensus, reminderDue, callbackTask, callbackContact, CALLBACK_PHONE_ERROR, type SelfCensusInput } from './selfCensus';
 
@@ -73,14 +74,43 @@ export async function runSelfCensusReminders(db: Db, now = new Date()) {
 }
 
 /** The desk notes that the person was called back: the task leaves the list; new « Je ne sais pas » answers open it again. */
-export async function markCensusCallback(db: Db, id: string, actorId: string, now = new Date()): Promise<'OK' | 'NOT_FOUND' | 'NO_TASK' | 'CHANGED'> {
+export async function markCensusCallback(db: Db, id: string, actorId: string, now = new Date(), manager = true): Promise<'OK' | 'NOT_FOUND' | 'NO_TASK' | 'CHANGED'> {
   const { data, error } = await db.from('informal_self_census').select('id,answers,orientation,consent_share,status,updated_at').eq('id', id).eq('country', 'CI').maybeSingle();
   if (error) throw new Error(`self census callback read: ${error.code}`);
   if (!data) return 'NOT_FOUND';
   const orientation = (data.orientation ?? {}) as Record<string, unknown>;
   if (!callbackTask({ answers: (data.answers ?? {}) as Record<string, unknown>, orientation, consentShare: data.consent_share, status: data.status })) return 'NO_TASK';
+  if (!callbackVisible(manager, actorId, orientation)) return 'NO_TASK';
   // Same updated_at required: answers sent again in the meantime are never marked as called back.
-  const res = await db.from('informal_self_census').update({ orientation: { ...orientation, callbackDoneAt: now.toISOString(), callbackBy: actorId } }).eq('id', id).eq('updated_at', data.updated_at).select('id');
+  const res = await db.from('informal_self_census').update({ orientation: { ...orientation, callbackDoneAt: now.toISOString(), callbackBy: actorId } }).eq('id', id).eq('updated_at', data.updated_at).eq('orientation', JSON.stringify(orientation)).select('id');
   if (res.error) throw new Error(`self census callback save: ${res.error.code}`);
   return (res.data ?? []).length ? 'OK' : 'CHANGED';
+}
+
+/** Eligible active advisers, only in approved Ivorian desks. */
+export async function callbackAdvisers(db: Db): Promise<{ userId: string; name: string }[]> {
+  const apps = await db.from('partner_applications').select('id,organization').eq('status', 'APPROVED').eq('country', 'CI').in('profession', ['gude_pme', 'cepici', 'agence_pme']);
+  if (apps.error) throw new Error('Lecture des conseillers impossible.');
+  const ids = (apps.data ?? []).map(a => a.id);
+  if (!ids.length) return [];
+  const result: { userId: string; name: string }[] = [];
+  for (let from = 0; ; from += 500) {
+    const agents = await db.from('desk_agents').select('user_id,name').in('application_id', ids).eq('active', true).eq('status', 'ACTIVE').in('role', ['NATIONAL_ADMIN', 'INTAKE_AGENT']).order('id').range(from, from + 499);
+    if (agents.error) throw new Error('Lecture des conseillers impossible.');
+    result.push(...(agents.data ?? []).map(a => ({ userId: String(a.user_id), name: String(a.name) })));
+    if ((agents.data ?? []).length < 500) break;
+  }
+  return result;
+}
+export async function assignCensusCallback(db: Db, id: string, adviser: { userId: string; name: string }, actorId: string, now = new Date()): Promise<'OK' | 'NO_TASK' | 'CHANGED'> {
+  const r = await db.from('informal_self_census').select('answers,orientation,consent_share,status,updated_at').eq('id', id).eq('country', 'CI').maybeSingle();
+  if (r.error) throw new Error('Lecture du rappel impossible.');
+  if (!r.data) return 'NO_TASK';
+  const o = (r.data.orientation ?? {}) as Record<string, unknown>;
+  if (!callbackTask({ answers: r.data.answers ?? {}, orientation: o, consentShare: r.data.consent_share, status: r.data.status })) return 'NO_TASK';
+  // Reassignment keeps the original deadline; resubmitting answers starts a new task.
+  const createdAt = typeof o['callbackCreatedAt'] === 'string' ? o['callbackCreatedAt'] : r.data.updated_at;
+  const u = await db.from('informal_self_census').update({ orientation: { ...o, callbackAssignee: adviser.userId, callbackAssigneeName: adviser.name, callbackCreatedAt: createdAt, callbackAssignedAt: now.toISOString(), callbackAssignedBy: actorId } }).eq('id', id).eq('updated_at', r.data.updated_at).eq('orientation', JSON.stringify(o)).select('id');
+  if (u.error) throw new Error('Attribution impossible.');
+  return u.data?.length ? 'OK' : 'CHANGED';
 }

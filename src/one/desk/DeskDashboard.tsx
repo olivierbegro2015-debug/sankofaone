@@ -7,7 +7,9 @@ import { SeriesCard } from '../DataAnalysisCharts';
 import '../dataAnalysis.css';
 import { useServerFn } from '@tanstack/react-start';
 import { INCOME_BANDS } from '../selfCensus';
-import { listSelfCensusForDesk, markSelfCensusCallback, type SelfCensusDesk } from '../selfCensus.functions';
+import { listSelfCensusForDesk, markSelfCensusCallback, assignSelfCensusCallback, type SelfCensusDesk } from '../selfCensus.functions';
+import { callbackOverdue } from '../censusCallback';
+import '../lotBTerms';
 import { L } from '../appI18n';
 import { fcfa } from '../money';
 import { C5Head } from '../v5/Shell';
@@ -100,11 +102,14 @@ export function DeskDashboard({ profile, units }: { profile: DeskProfile; units:
 }
 
 const INCOME_LABEL = Object.fromEntries(INCOME_BANDS.map(b => [b.id, b.label]));
-function SelfCensusPanel() {
+export function SelfCensusPanel() {
   const list = useServerFn(listSelfCensusForDesk);
   const [d, setD] = useState<SelfCensusDesk | null>(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
+  const assign = useServerFn(assignSelfCensusCallback);
+  const [choices, setChoices] = useState<Record<string, string>>({});
+  const assignTo = (id: string) => { setBusy(id); setNote(''); void assign({ data: { id, userId: choices[id] ?? '' } }).then(r => { if (!r.ok) setNote(L(r.message ?? 'Enregistrement impossible. Réessaie.')); setRetry(n => n + 1); }).catch(e => setNote(errorText(e, L('Enregistrement impossible. Réessaie.')))).finally(() => setBusy('')); };
   const mark = useServerFn(markSelfCensusCallback);
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
@@ -116,7 +121,8 @@ function SelfCensusPanel() {
   return <section className="c5-panel" data-testid="self-census-panel"><h2 className="c5-panel-title">{L('Auto-recensements du secteur informel (PNRI)')}</h2>
     <div className="gd-kpis"><Kpi label="Auto-déclarés" value={d.total} /><Kpi label="Par le site" value={d.web} /><Kpi label="Par WhatsApp" value={d.whatsapp} /><Kpi label="Fiches partagées" value={d.shared.length} /><Kpi label="À rappeler" value={d.callbacks.length} warn={d.callbacks.length > 0} /></div>
     {d.callbacks.length > 0 && <section data-testid="census-callbacks"><h3>{L('À rappeler')} · {d.callbacks.length}</h3>
-      <ul className="gd-docs">{d.callbacks.map(c => <li key={c.id}><span>{c.firstName} · {c.activity} · {c.commune}<br /><small>{L('À préciser')} : {c.unknown.map(u => L(u)).join(', ')} · {c.channel === 'WEB' ? L('site') : 'WhatsApp'} · {new Date(c.at).toLocaleDateString('fr-FR')}</small><br /><small>{c.contact ? <>{L('Accepte d’être rappelé')} : <a href={`tel:${c.contact}`}>{c.contact}</a></> : L('N’a pas accepté d’être appelé : aucun numéro montré.')}</small></span>
+      <ul className="gd-docs">{d.callbacks.map(c => <li key={c.id}><span>{c.firstName} · {c.activity} · {c.commune}<br /><small>{L('À préciser')} : {c.unknown.map(u => L(u)).join(', ')} · {c.channel === 'WEB' ? L('site') : 'WhatsApp'} · {new Date(c.at).toLocaleDateString('fr-FR')}</small><br /><small>{c.contact ? <>{L('Accepte d’être rappelé')} : <a href={`tel:${c.contact}`}>{c.contact}</a></> : L('N’a pas accepté d’être appelé : aucun numéro montré.')}</small><br /><small>{L('Conseiller')} : {c.assigneeName || L('Non attribué')} · {L('À traiter avant')} : {new Date(c.dueAt).toLocaleString()} · {L('24 heures après la création du rappel')}{callbackOverdue(c.dueAt) && <> · <strong>{L('En retard')}</strong></>}</small></span>
+        {d.canAssign && <div><label className="c5-field">{L('Conseiller')}<select className="c5-input" aria-label={`${L('Conseiller')} · ${c.firstName}`} value={choices[c.id] ?? c.assignee ?? ''} onChange={e => setChoices(x => ({ ...x, [c.id]: e.target.value }))}><option value="">{L('Choisis un conseiller.')}</option>{d.advisers.map(a => <option key={a.userId} value={a.userId}>{a.name}</option>)}</select></label><button type="button" className="c5-btn secondary small" disabled={busy === c.id || !choices[c.id]} onClick={() => assignTo(c.id)}>{L('Attribuer le rappel')}</button></div>}
         <button type="button" className="c5-btn secondary small" disabled={busy === c.id} onClick={() => done(c.id)}>{L('Rappel fait')}</button></li>)}</ul>
       {note && <p role="alert" className="gd-error">{note}</p>}
       <p className="gd-note">{L('Ces personnes ont répondu « Je ne sais pas » et ont accepté que le guichet voie leur fiche. Si elles répondent encore « Je ne sais pas » plus tard, le rappel revient.')}</p></section>}
