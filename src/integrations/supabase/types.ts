@@ -1588,6 +1588,7 @@ export type Database = {
           client_ref: string
           currency: string
           customer: string
+          due_date: string | null
           expected: number | null
           id: string
           kind: string
@@ -1613,6 +1614,7 @@ export type Database = {
           client_ref: string
           currency: string
           customer?: string
+          due_date?: string | null
           expected?: number | null
           id?: string
           kind: string
@@ -1637,6 +1639,7 @@ export type Database = {
           client_ref?: string
           currency?: string
           customer?: string
+          due_date?: string | null
           expected?: number | null
           id?: string
           kind?: string

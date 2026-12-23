@@ -1,7 +1,7 @@
 import { HIDDEN_AMOUNT, closeComparison, useHideAmounts } from './amountPrivacy';
 import { AmountToggle } from './AmountToggle';
 import { CashOutlook } from './CashOutlook';
-import { cashDueItems } from './cashDue';
+import { carnetDueItems, cashDueItems } from './cashDue';
 import type { RecordItem } from './types';
 import { setUnsaved } from './unsavedWork';
 // Gérer · Carnet de la journée (cahier du 17 déc. 2026, GER) : vendu, reçu, reste à recevoir, caisse, clôture.
@@ -19,10 +19,10 @@ import './carnetTerms';
 
 type View = { currency: string; today: string; state: CarnetState; day: { sold: number; received: number; spent: number; credit: number; net: number; count: number }; ops: CarnetOp[]; total: number; canWrite: boolean; maxPhotos?: number };
 type Mode = Exclude<OpKind, 'CANCEL'>;
-type Form = { amount: string; cash: string; mobile: string; bank: string; account: Account; toAccount: Account; customer: string; label: string; reason: string; opDate: string };
+type Form = { amount: string; cash: string; mobile: string; bank: string; account: Account; toAccount: Account; customer: string; label: string; reason: string; opDate: string; dueDate: string };
 const digits = (v: string) => v.replace(/\D/g, '').slice(0, 13);
 const newRef = () => crypto.randomUUID();
-const blank = (today: string): Form => ({ amount: '', cash: '', mobile: '', bank: '', account: 'CASH', toAccount: 'MOBILE', customer: '', label: '', reason: '', opDate: today });
+const blank = (today: string): Form => ({ amount: '', cash: '', mobile: '', bank: '', account: 'CASH', toAccount: 'MOBILE', customer: '', label: '', reason: '', opDate: today, dueDate: '' });
 const OTHER: Mode[] = ['OPENING', 'OWNER_IN', 'OWNER_OUT', 'TRANSFER'];
 const TITLE: Record<Mode, string> = { SALE: 'Enregistrer une vente', EXPENSE: 'Enregistrer une dépense', SETTLEMENT: 'Un client me paie', OPENING: 'Argent de départ', OWNER_IN: 'Versement personnel', OWNER_OUT: 'Retrait personnel', TRANSFER: 'Transfert', CLOSE: 'Clôturer ma journée' };
 
@@ -68,6 +68,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
   const plain = (n: number) => `${shown(n)} ${unit}`;
   const live = (n: number) => `${wholeNumber(n)} ${unit}`;
   const s = view.state;
+  const carnetDue = carnetDueItems(s);
   const dayClosed = s.closedThrough !== null && s.closedThrough >= view.today;
   const open = (m: Mode, preset: Partial<Form> = {}) => { setMode(m); setForm({ ...blank(view.today), ...preset }); setRef(newRef()); setError(null); setNotice(''); setMore(false); setReminder(null); setPhoto(null); setAttaching(null); };
   const set = (patch: Partial<Form>) => setForm(f => ({ ...f, ...patch }));
@@ -80,7 +81,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
 
   function toInput(m: Mode): OpInput {
     const head = { clientRef: ref, kind: m, opDate: form.opDate, amount: Number(form.amount || 0), label: form.label.trim() };
-    if (m === 'SALE') return { ...head, received: { CASH: Number(form.cash || 0), MOBILE: Number(form.mobile || 0), BANK: Number(form.bank || 0) }, customer: form.customer.trim() };
+    if (m === 'SALE') return { ...head, received: { CASH: Number(form.cash || 0), MOBILE: Number(form.mobile || 0), BANK: Number(form.bank || 0) }, customer: form.customer.trim(), ...(form.dueDate && Number(form.amount || 0) > Number(form.cash || 0) + Number(form.mobile || 0) + Number(form.bank || 0) ? { dueDate: form.dueDate } : {}) };
     if (m === 'CLOSE') return { ...head, reason: form.reason.trim() };
     if (m === 'TRANSFER') return { ...head, account: form.account, toAccount: form.toAccount };
     if (m === 'SETTLEMENT') return { ...head, account: form.account, customer: form.customer.trim() };
@@ -172,6 +173,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
         </fieldset>
         <p className={`cn-rest ${due > 0 ? 'cn-due' : ''}`} aria-live="polite">{L('Reste à recevoir')} : <b>{live(Math.max(0, due))}</b></p>
         {due > 0 && <label>{L('Qui te doit cet argent ? (nom ou téléphone)')}<input value={form.customer} maxLength={120} onChange={e => set({ customer: e.target.value })} {...describe('customer')} /></label>}
+        {due > 0 && <label>{L('Quand doit-il te payer ? (facultatif)')}<input type="date" min={form.opDate} value={form.dueDate} onChange={e => set({ dueDate: e.target.value })} {...describe('dueDate')} /></label>}
       </>}
       {mode === 'EXPENSE' && <>{amountField('Montant de la dépense')}<label>{L('Pour quoi ? (facultatif)')}<input value={form.label} maxLength={200} onChange={e => set({ label: e.target.value })} /></label>{accountChoice('Payé avec', form.account, a => set({ account: a }), 'account')}</>}
       {mode === 'SETTLEMENT' && <>
@@ -200,7 +202,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
 
     <h3 className="cn-sub">{L('Qui doit me payer ?')}</h3>
     {s.receivables.filter(r => r.due > 0).length === 0 ? <p className="cn-hint">{L('Personne ne te doit d’argent dans ce carnet.')}</p> : <ul className="cn-list">{s.receivables.filter(r => r.due > 0).map(r => <li key={r.key}>
-      <span><b>{r.customer}</b> · {plain(r.due)}<small>{r.sales.length} {L('vente(s) · depuis le')} {dateText(r.sales[0]?.opDate ?? view.today)}</small></span>
+      <span><b>{r.customer}</b> · {plain(r.due)}<small>{r.sales.length} {L('vente(s) · depuis le')} {dateText(r.sales[0]?.opDate ?? view.today)}{(() => { const d = r.sales.map(x => x.dueDate).filter((x): x is string => Boolean(x)).sort()[0]; return d ? ` · ${L('à payer le')} ${dateText(d)}${d < view.today ? ` · ${L('en retard')}` : ''}` : ''; })()}</small></span>
       {view.canWrite && <span className="cn-row-actions">
         <button type="button" className="c5-btn secondary small" onClick={() => setReminder(reminder?.key === r.key ? null : { key: r.key, text: reminderMessage(r.customer, live(r.due), businessName) })}><MessageCircle size={14} aria-hidden /> {L('Préparer une relance')}</button>
         <button type="button" className="c5-btn secondary small" onClick={() => open('SETTLEMENT', { customer: r.customer })}><HandCoins size={14} aria-hidden /> {L('Il m’a payé')}</button>
@@ -212,7 +214,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
     </li>)}</ul>}
     {s.totalCredit > 0 && <p className="cn-hint">{L('Reçu en trop, à rattacher à une vente')} : {plain(s.totalCredit)}</p>}
 
-    <CashOutlook available={ACCOUNTS.reduce((t, a) => t + s.balances[a], 0)} undatedIn={s.totalDue} due={cashDueItems(records, view.today)} today={view.today} unit={unit} hide={hide} />
+    <CashOutlook available={ACCOUNTS.reduce((t, a) => t + s.balances[a], 0)} undatedIn={s.totalDue - carnetDue.reduce((t, i) => t + i.amount, 0)} due={[...cashDueItems(records, view.today), ...carnetDue]} today={view.today} unit={unit} hide={hide} />
 
     {s.lastClose && <p className="c5-note" role="status"><Lock size={15} aria-hidden /> {L('Dernière clôture')} : {dateText(s.lastClose.opDate)} · {L('compté')} {plain(s.lastClose.counted)} · {L('attendu')} {plain(s.lastClose.expected)}{s.lastClose.gap !== 0 && <> · <b>{s.lastClose.gap < 0 ? L('manque de') : L('excédent de')} {plain(Math.abs(s.lastClose.gap))}</b></>}</p>}
 

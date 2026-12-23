@@ -73,3 +73,37 @@ describe('échéances de caisse et solde daté (21 déc., 14:33)', () => {
     expect(await verifyWaveSignature('{"amount":"999"}', h['Wave-Signature'] ?? null, 's3cret', now)).toBe(false);
   });
 });
+
+describe('Carnet : date d’échéance des ventes à crédit (23 déc. 2026)', () => {
+  const sale = (over: Record<string, unknown> = {}) => ({ clientRef: 'ref-12345678', kind: 'SALE' as const, opDate: '2026-12-21', amount: 10_000, received: { CASH: 4_000 }, customer: 'Awa', ...over });
+  const stored = (id: string, seq: number, p: { op: Record<string, unknown> }) => ({ ...p.op, id, seq, recordedAt: '2026-12-21T10:00:00Z', author: 'A' }) as never;
+  it('refuse une date avant la vente ou sur une vente payée en entier, accepte le jour même', async () => {
+    const { inputError, prepareOp } = await import('@/one/carnet');
+    expect(inputError(sale({ dueDate: '2026-12-20' }), '2026-12-23')?.field).toBe('dueDate');
+    expect(inputError(sale({ dueDate: '2026-12-28', received: { CASH: 10_000 } }), '2026-12-23')?.field).toBe('dueDate');
+    expect(inputError(sale({ dueDate: '2026-12-21' }), '2026-12-23')).toBeNull();
+    expect(inputError(sale(), '2026-12-23')).toBeNull();
+    const p = prepareOp([], sale({ dueDate: '2026-12-28' }), '2026-12-23', 'XOF');
+    expect('op' in p && p.op.dueDate).toBe('2026-12-28');
+  });
+  it('la prévision compte ce qui reste dû à la date promise, le reste demeure sans date', async () => {
+    const { prepareOp, carnetState, payloadKey } = await import('@/one/carnet');
+    const { carnetDueItems, dueWithin: within } = await import('@/one/cashDue');
+    const a = prepareOp([], sale({ dueDate: '2026-12-28' }), '2026-12-23', 'XOF') as { op: Record<string, unknown> };
+    const ops1 = [stored('s1', 1, a)];
+    const b = prepareOp(ops1, sale({ clientRef: 'ref-22345678', customer: 'Koffi', amount: 5_000, received: {} }), '2026-12-23', 'XOF') as { op: Record<string, unknown> };
+    const ops2 = [...ops1, stored('s2', 2, b)];
+    const pay = prepareOp(ops2, { clientRef: 'ref-32345678', kind: 'SETTLEMENT', opDate: '2026-12-22', amount: 2_000, account: 'CASH', customer: 'Awa' }, '2026-12-23', 'XOF') as { op: Record<string, unknown> };
+    const state = carnetState([...ops2, stored('s3', 3, pay)]);
+    const due = carnetDueItems(state);
+    expect(due).toEqual([{ id: 's1', dir: 'IN', label: 'Awa', date: '2026-12-28', amount: 4_000 }]);
+    expect(state.totalDue - due.reduce((t, i) => t + i.amount, 0)).toBe(5_000);
+    expect(within(due, '2026-12-23', 7).in).toBe(4_000);
+    expect(within(due, '2026-12-23', 3).in).toBe(0);
+    expect(within(due, '2026-12-30', 7).list[0]?.late).toBe(true);
+    // An entry without a date keeps the text it had before the date existed (safe replays).
+    expect(payloadKey(sale())).not.toContain('2026-12-28');
+    expect(payloadKey(sale({ dueDate: '2026-12-28' }))).not.toBe(payloadKey(sale()));
+  });
+});
+

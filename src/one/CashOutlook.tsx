@@ -26,9 +26,9 @@ export function CashOutlook({ available, undatedIn, due, today, unit, hide }: { 
     <div className="cn-reminder"><label>{L('Autre chose à payer d’ici là')} ({unit})<input inputMode="numeric" autoComplete="off" value={extra} onChange={e => setExtra(e.target.value.replace(/\D/g, '').slice(0, 13))} /></label></div>
     <p className="cn-hint" role="status" aria-labelledby={id}>
       <b>{L('Dans')} {days} {L('jours')}, {L('après ce que je dois payer')} : {left(o.prudent)}.</b><br />
-      {w.in > 0 && <>{L('Avec mes factures attendues')} ({show(w.in)}) : {left(o.withExpected)}.<br /></>}
-      {undatedIn > 0 && <>{L('Si mes clients du carnet me paient aussi')} ({show(undatedIn)}, {L('sans date')}) : {left(all)}.<br /></>}
-      {L('Les échéances viennent de tes achats fournisseurs et de tes factures. Rien n’est enregistré ici.')}
+      {w.in > 0 && <>{L('Avec ce qu’on doit me payer d’ici là')} ({show(w.in)}) : {left(o.withExpected)}.<br /></>}
+      {undatedIn > 0 && <>{L('Si mes autres clients du carnet me paient aussi')} ({show(undatedIn)}, {L('sans date')}) : {left(all)}.<br /></>}
+      {L('Les échéances viennent de tes achats fournisseurs, de tes factures et de tes ventes à crédit datées. Rien n’est enregistré ici.')}
     </p>
   </div>;
 }

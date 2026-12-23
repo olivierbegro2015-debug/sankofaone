@@ -3,7 +3,7 @@
 // A mistake is never edited: a CANCEL operation with a reason neutralises the original, which stays visible.
 // Cash flow only: no margin or profit is derived here (the cost of goods is unknown to the carnet).
 
-export const CARNET_VERSION = 'CARNET-2026-12-18';
+export const CARNET_VERSION = 'CARNET-2026-12-23';
 export const ACCOUNTS = ['CASH', 'MOBILE', 'BANK'] as const;
 export type Account = typeof ACCOUNTS[number];
 export const ACCOUNT_LABEL: Record<Account, string> = { CASH: 'Caisse', MOBILE: 'Mobile Money', BANK: 'Banque' };
@@ -24,12 +24,14 @@ export type CarnetOp = {
   allocations: Allocation[]; label: string; reason: string; cancelsId: string | null;
   /** CLOSE only: theoretical cash frozen at closing time. */
   expected: number | null; author: string;
+  /** SALE with money still owed: the day the customer promised to pay (optional). */
+  dueDate?: string | null;
   /** Photos joined to the operation (evidence only, never part of the figures). */
   photos?: { id: string; opId: string; docType: string }[];
 };
 export type OpInput = {
   clientRef: string; kind: OpKind; opDate: string; amount: number; received?: Received; account?: Account | null; toAccount?: Account | null;
-  customer?: string; allocations?: Allocation[]; label?: string; reason?: string; cancelsId?: string | null;
+  customer?: string; allocations?: Allocation[]; label?: string; reason?: string; cancelsId?: string | null; dueDate?: string | null;
 };
 /** Field to correct + plain message (API convention of the cahier: 422 with the field). */
 export type FieldError = { field: string; message: string };
@@ -63,6 +65,10 @@ export function inputError(i: OpInput, today: string): FieldError | null {
     const got = receivedTotal(i.received);
     if (got > i.amount) return err('received', 'Tu ne peux pas avoir reçu plus que le montant de la vente.');
     if (got < i.amount && customerKey(i.customer ?? '').length < 2) return err('customer', 'Il reste de l’argent à recevoir : écris le nom ou le contact du client.');
+    if (i.dueDate) {
+      if (got >= i.amount) return err('dueDate', 'Une date de paiement ne sert que s’il reste de l’argent à recevoir.');
+      if (!isDate(i.dueDate) || i.dueDate < i.opDate) return err('dueDate', 'La date de paiement doit être le jour de la vente ou après.');
+    }
     return null;
   }
   if (!i.account || !(ACCOUNTS as readonly string[]).includes(i.account)) return err('account', 'Choisis la caisse, le Mobile Money ou la banque.');
@@ -82,7 +88,7 @@ export function inputError(i: OpInput, today: string): FieldError | null {
   return null;
 }
 
-export type OpenSale = { saleId: string; opDate: string; customer: string; label: string; amount: number; due: number };
+export type OpenSale = { saleId: string; opDate: string; customer: string; label: string; amount: number; due: number; /** Promised payment day, when the owner wrote one. */ dueDate: string | null };
 export type Receivable = { key: string; customer: string; due: number; sales: OpenSale[]; /** Paid but not matched to a sale yet. */ credit: number };
 export type CarnetState = {
   balances: Record<Account, number>; receivables: Receivable[]; totalDue: number; totalCredit: number;
@@ -105,7 +111,7 @@ export function carnetState(ops: readonly CarnetOp[]): CarnetState {
   for (const o of act) {
     if (o.kind === 'SALE') {
       for (const a of ACCOUNTS) balances[a] += o.received[a] ?? 0;
-      sales.set(o.id, { saleId: o.id, opDate: o.opDate, customer: o.customer, label: o.label, amount: o.amount, due: o.amount - receivedTotal(o.received) });
+      sales.set(o.id, { saleId: o.id, opDate: o.opDate, customer: o.customer, label: o.label, amount: o.amount, due: o.amount - receivedTotal(o.received), dueDate: o.dueDate ?? null });
     } else if (o.kind === 'OPENING' || o.kind === 'OWNER_IN' || o.kind === 'SETTLEMENT') { if (o.account) balances[o.account] += o.amount; }
     else if (o.kind === 'EXPENSE' || o.kind === 'OWNER_OUT') { if (o.account) balances[o.account] -= o.amount; }
     else if (o.kind === 'TRANSFER') { if (o.account) balances[o.account] -= o.amount; if (o.toAccount) balances[o.toAccount] += o.amount; }
@@ -158,7 +164,7 @@ export type PreparedOp = Omit<CarnetOp, 'id' | 'seq' | 'recordedAt' | 'author'>;
 export function prepareOp(ops: readonly CarnetOp[], i: OpInput, today: string, currency: string): { error: FieldError } | { op: PreparedOp } {
   const e = inputError(i, today); if (e) return { error: e };
   const state = carnetState(ops);
-  const base: PreparedOp = { clientRef: i.clientRef, kind: i.kind, opDate: i.opDate, currency, amount: i.amount, received: {}, account: null, toAccount: null, customer: '', allocations: [], label: (i.label ?? '').trim(), reason: (i.reason ?? '').trim(), cancelsId: null, expected: null };
+  const base: PreparedOp = { clientRef: i.clientRef, kind: i.kind, opDate: i.opDate, currency, amount: i.amount, received: {}, account: null, toAccount: null, customer: '', allocations: [], label: (i.label ?? '').trim(), reason: (i.reason ?? '').trim(), cancelsId: null, expected: null, dueDate: null };
   if (i.kind === 'CANCEL') {
     const target = ops.find(o => o.id === i.cancelsId);
     if (!target || target.kind === 'CANCEL') return { error: err('cancelsId', 'Opération introuvable.') };
@@ -177,7 +183,7 @@ export function prepareOp(ops: readonly CarnetOp[], i: OpInput, today: string, c
   }
   if (i.kind === 'SALE') {
     const received: Received = {}; for (const a of ACCOUNTS) { const v = i.received?.[a] ?? 0; if (v > 0) received[a] = v; }
-    return { op: { ...base, received, customer: (i.customer ?? '').trim() } };
+    return { op: { ...base, received, customer: (i.customer ?? '').trim(), dueDate: i.dueDate || null } };
   }
   if (i.kind === 'TRANSFER') return { op: { ...base, account: i.account ?? null, toAccount: i.toAccount ?? null } };
   if (i.kind === 'SETTLEMENT') {
@@ -198,7 +204,9 @@ export function prepareOp(ops: readonly CarnetOp[], i: OpInput, today: string, c
 export function payloadKey(i: OpInput): string {
   const r = i.received ?? {};
   return JSON.stringify([i.kind, i.opDate, i.amount, ACCOUNTS.map(a => r[a] ?? 0), i.account ?? null, i.toAccount ?? null, customerKey(i.customer ?? ''),
-    i.allocations ? [...i.allocations].sort((a, b) => a.saleId.localeCompare(b.saleId)).map(a => [a.saleId, a.amount]) : null, (i.label ?? '').trim(), (i.reason ?? '').trim(), i.cancelsId ?? null]);
+    i.allocations ? [...i.allocations].sort((a, b) => a.saleId.localeCompare(b.saleId)).map(a => [a.saleId, a.amount]) : null, (i.label ?? '').trim(), (i.reason ?? '').trim(), i.cancelsId ?? null,
+    // Added only when present, so requests recorded before the due date existed keep the same text.
+    ...(i.kind === 'SALE' && i.dueDate ? [i.dueDate] : [])]);
 }
 
 /** Text the owner sends himself to a customer who owes money (SANKOFA ONE never writes to the customer on its own). */

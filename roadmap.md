@@ -126,3 +126,5 @@
 
 - [x] 21 déc. 14:33 : carnet — « Dernier solde connu » daté sous les soldes (carnet et accueil), « Prévoir ma caisse » toujours visible avec les échéances datées (achats fournisseurs non payés, factures attendues) sur 7 ou 30 jours ; essayé à 1280/360 sur données fictives. Les ventes à crédit du carnet n'ont pas de date d'échéance (nouvelle colonne : après l'essai de restauration).
 - [ ] Wave Business : interrupteur allumé et clés présentes, mais Wave refuse les appels non signés (401 missing-signature) : aucun paiement Wave ne peut s'ouvrir, et Wave passe avant les autres moyens. Signature des appels ajoutée au code ; attend la clé de signature Wave d'Olivier (WAVE_SIGNING_SECRET) ou la coupure de l'interrupteur.
+- [x] 23 déc. 15:04 : Wave Business passe par la connexion reliée au projet ; essai sans argent (demande de 100 FCFA ouverte, relue, fermée). Reste à Olivier : un vrai paiement de 100 FCFA pour confirmer la notification.
+- [x] 23 déc. 15:11 : carnet — date d'échéance facultative sur les ventes à crédit (colonne ajoutée avec l'accord d'Olivier), comptée dans « Prévoir ma caisse » ; les ventes sans date restent à part.

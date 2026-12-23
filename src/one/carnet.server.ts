@@ -15,7 +15,7 @@ type Row = any;
 const toOp = (r: Row): CarnetOp => ({
   id: r.id, seq: r.seq, clientRef: r.client_ref, kind: r.kind, opDate: r.op_date, recordedAt: r.recorded_at, currency: r.currency, amount: Number(r.amount),
   received: r.received ?? {}, account: r.account, toAccount: r.to_account, customer: r.customer, allocations: r.allocations ?? [], label: r.label, reason: r.reason,
-  cancelsId: r.cancels_id, expected: r.expected === null ? null : Number(r.expected), author: r.author_name,
+  cancelsId: r.cancels_id, expected: r.expected === null ? null : Number(r.expected), author: r.author_name, dueDate: r.due_date ?? null,
 });
 
 export async function assertCarnetAccess(ctx: EngineContext, business: Business) {
@@ -44,7 +44,7 @@ function parseInput(body: unknown): OpInput {
     clientRef: str(o.clientRef), kind: str(o.kind) as OpInput['kind'], opDate: str(o.opDate), amount: num(o.amount),
     ...(rec ? { received: { ...(rec['CASH'] !== undefined ? { CASH: num(rec['CASH']) } : {}), ...(rec['MOBILE'] !== undefined ? { MOBILE: num(rec['MOBILE']) } : {}), ...(rec['BANK'] !== undefined ? { BANK: num(rec['BANK']) } : {}) } } : {}),
     account: (str(o.account) || null) as Account | null, toAccount: (str(o.toAccount) || null) as Account | null,
-    customer: str(o.customer), label: str(o.label), reason: str(o.reason), cancelsId: str(o.cancelsId) || null,
+    customer: str(o.customer), label: str(o.label), reason: str(o.reason), cancelsId: str(o.cancelsId) || null, dueDate: str(o.dueDate) || null,
     ...(Array.isArray(o.allocations) ? { allocations: o.allocations.slice(0, 50).map((a: unknown) => { const x = (a && typeof a === 'object' ? a : {}) as Record<string, unknown>; return { saleId: str(x['saleId']), amount: num(x['amount']) }; }) } : {}),
   };
 }
@@ -152,7 +152,7 @@ export async function carnetRoutes(ctx: EngineContext, business: Business, metho
     const { data: row, error } = await db.from('carnet_ops').insert({
       business_id: business.id, seq: Number(top?.seq ?? 0) + 1, client_ref: p.clientRef, payload_hash: hash, kind: p.kind, op_date: p.opDate, currency: p.currency,
       amount: p.amount, received: p.received, account: p.account, to_account: p.toAccount, customer: p.customer.slice(0, 120), allocations: p.allocations, label: p.label, reason: p.reason,
-      cancels_id: p.cancelsId, expected: p.expected, rules_version: CARNET_VERSION, author_id: actor.id, author_name: actor.name.slice(0, 200) || 'Dirigeant',
+      cancels_id: p.cancelsId, expected: p.expected, due_date: p.dueDate ?? null, rules_version: CARNET_VERSION, author_id: actor.id, author_name: actor.name.slice(0, 200) || 'Dirigeant',
     }).select('*').single();
     if (!error) { const op = toOp(row); return { ...(await view([...ops, op])), op, replayed: false }; }
     // 23505: another write took this rank (or this reference) meanwhile → read again and re-check everything.
