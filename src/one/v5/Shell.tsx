@@ -29,7 +29,7 @@ import { rememberCountryChoice } from '../countryChoice';
 import '../tutorialTerms';
 import '../offersTerms';
 import './homeSectionsTerms';
-import { Link, useNavigate, useRouter } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 
 export type C5Nav = 'home' | 'create' | 'manage' | 'secure' | 'grow' | 'djeli' | 'dossiers' | 'countries' | 'backoffice' | 'partner' | 'settings';
 /** Pages reached from the left menu by direct link (public pages, also open to signed-in users). */
@@ -159,17 +159,12 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
   // previous value back and cancels the first switch.
   const [shownLang, setShownLang] = useState<UiLang>(lang);
   useEffect(() => { setShownLang(lang); }, [lang]);
-  const router = useRouter();
   setAppLang(lang);
   useDomTranslation(lang);
   useTypingClass();
   const [theme] = useC5Theme();
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open || router.options.defaultPreload === false) return;
-    // Opening the menu is navigation intent. Warm public page code only, never private account operations.
-    for (const page of PAGE_LINKS) void router.preloadRoute({ to: page.href, search: page.id === 'partners' ? { pays: country.toLowerCase() } : { country } }).catch(() => { /* ordinary navigation retains its error/retry path */ });
-  }, [open, country, router]);
+  // Public Links preload only on their own pointer/touch intent (router default), not every page when the menu opens.
   // Pages that do not pass the session (public pages) still show the right Connexion / Déconnexion control.
   const [sessionSeen, setSessionSeen] = useState<boolean | undefined>(undefined);
   useEffect(() => {
@@ -179,11 +174,6 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     return () => data.subscription.unsubscribe();
   }, [signedIn]);
   const isSignedIn = signedIn ?? sessionSeen ?? false;
-  useEffect(() => {
-    if (!open || !isSignedIn || router.options.defaultPreload === false) return;
-    // Warm the client route's code; its browser loader does not read business data.
-    void router.preloadRoute({ to: '/' }).catch(() => { /* keep the normal navigation retry */ });
-  }, [open, isSignedIn, router]);
   const logout = onLogout ?? (() => { void supabase.auth.signOut().finally(() => { window.location.href = brandHref(country); }); });
   const djeliName = aiLabel(country);
   const offersLink = <Link key="offers" to="/offres" search={{ country }} onClick={() => setOpen(false)} className={`c5-link ${active === 'offers' ? 'active' : ''}`} aria-current={active === 'offers' ? 'page' : undefined}><BadgeCheck size={17} />{L('Nos offres')}</Link>;

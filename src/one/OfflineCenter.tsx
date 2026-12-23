@@ -1,3 +1,4 @@
+import './carnetOfflineTerms';
 // P18/P19 — Paramètres hors connexion et centre des conflits (V5.4). Réutilise les styles existants des paramètres.
 import '@/one/v5/plainTerms';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -68,7 +69,7 @@ export function OfflineCenter() {
       {status === 'off' && <form className="aux-form" onSubmit={enable}>
         <ul className="aux-security-list">
           <li><ShieldCheck size={17} /><span>{L('Sont gardés, chiffrés : la liste de tes entreprises et le nom, l’activité et l’adresse de tes brouillons de création.')}</span></li>
-          <li><ShieldCheck size={17} /><span>{L('Ne sont jamais gardés : pièces d’identité, documents, paiements, signatures, contacts.')}</span></li>
+          <li><ShieldCheck size={17} /><span>{L('Le carnet peut garder ses montants et le nom ou contact du client, chiffrés. Les pièces d’identité, photos, paiements en ligne et signatures ne sont jamais gardés.')}</span></li>
           <li><LockKeyhole size={17} /><span>{L('La phrase secrète n’est enregistrée nulle part : si tu l’oublies, le coffre devra être effacé.')}</span></li>
           <li><LockKeyhole size={17} /><span>{L('Sur un appareil partagé, n’active pas ce mode.')}</span></li>
         </ul>

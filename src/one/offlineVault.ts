@@ -364,6 +364,7 @@ export async function sendCarnetDrafts(userId: string, businessId: string, send:
     let sent = 0;
     for (const d of await listCarnetDrafts(userId, businessId)) {
       if (!unlockedFor(userId)) return { sent, stopped: 'Le coffre a été verrouillé.' };
+      if (d.state === 'REJECTED') return { sent, stopped: 'Une opération a été refusée : corrige-la ou retire-la, puis renvoie les suivantes.' };
       const input = sanitizeCarnetInput(d.input);
       if (!input) return { sent, stopped: 'Une opération gardée est illisible : retire-la puis renvoie les suivantes.' };
       await saveCarnetDraft({ ...d, state: 'SYNC_CHECK', updatedAt: new Date().toISOString() });

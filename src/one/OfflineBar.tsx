@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { currentUserId } from './api';
 import { L } from './appI18n';
-import { pendingSummary } from './offlineVault';
+import { pendingSummary, carnetDraftCount } from './offlineVault';
 
 /** Bandeau réseau V5.4 : aucune synchronisation automatique ; les brouillons chiffrés s'envoient depuis « Hors connexion ». */
 export function OfflineBar({ onSynced }: { onSynced?: () => void }) {
@@ -11,7 +11,7 @@ export function OfflineBar({ onSynced }: { onSynced?: () => void }) {
   const [note, setNote] = useState('');
   useEffect(() => {
     let live = true;
-    const count = async () => { const uid = await currentUserId().catch(() => ''); if (!uid || !live) return; const s = await pendingSummary(uid); if (live) { setPending(s.pending); setAttention(s.attention); } };
+    const count = async () => { const uid = await currentUserId().catch(() => ''); if (!uid || !live) return; const s = await pendingSummary(uid); if (live) { setPending(s.pending + await carnetDraftCount(uid)); setAttention(s.attention); } };
     setOnline(navigator.onLine); void count();
     const on = () => { setOnline(true); void count(); };
     const off = () => setOnline(false);
@@ -23,7 +23,7 @@ export function OfflineBar({ onSynced }: { onSynced?: () => void }) {
   if (online && !pending && !note) return null;
   const goSync = () => { try { sessionStorage.setItem('one-settings-tab', 'offline'); } catch { /* ignore */ } dispatchEvent(new Event('one:open-offline')); location.hash = 'settings'; };
   return <div className={`one-offline ${online ? 'ok' : ''}`} role="status">
-    {!online ? `${L('Hors connexion : les pages ont besoin d’Internet ; seuls tes brouillons chiffrés restent disponibles.')}${pending ? ` ${pending} ${L('brouillon(s) local(aux) non transmis.')}` : ''}`
+    {!online ? `${L('Hors connexion : les pages ont besoin d’Internet ; ton carnet ouvert et tes brouillons chiffrés restent disponibles.')}${pending ? ` ${pending} ${L('brouillon(s) local(aux) non transmis.')}` : ''}`
       : pending ? <>{pending} {L('brouillon(s) local(aux) non transmis')}{attention ? ` (${attention} ${L('à vérifier')})` : ''}. <button type="button" className="one-offline-link" onClick={goSync}>{L('Ouvrir « Hors connexion »')}</button></> : note}
   </div>;
 }

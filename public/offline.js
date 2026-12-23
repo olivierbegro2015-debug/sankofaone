@@ -69,7 +69,9 @@
       var ops = Promise.all(items.filter(function (i) { return i.type === 'op'; }).map(function (i) {
         return open(key, i, aad(uid, i.businessId, 'op:' + i.id)).then(function (op) { if (op.userId !== uid) return null; if (op.state === 'SYNC_CHECK') op.state = 'UNKNOWN_RESULT'; return op; }).catch(function () { return null; });
       })).then(function (l) { return l.filter(Boolean); });
-      return Promise.all([snap, ops, items.filter(function (i) { return i.type === 'census'; }).length]);
+      var carnets = Promise.all(items.filter(function (i) { return i.type === 'carnet'; }).map(function (i) { return open(key, i, aad(uid, i.businessId, 'carnet:' + i.id)).catch(function () { return null; }); })).then(function (l) { return l.filter(Boolean); });
+      var copies = Promise.all(items.filter(function (i) { return i.type === 'carnetview' && Date.parse(i.expiresAt) > now; }).map(function (i) { return open(key, i, aad(uid, i.businessId, 'carnetview:' + i.id)).then(function (c) { return { businessId: i.businessId, copy: c }; }).catch(function () { return null; }); })).then(function (l) { return l.filter(Boolean); });
+      return Promise.all([snap, ops, items.filter(function (i) { return i.type === 'census'; }).length, carnets, copies]);
     });
   }
   function saveDraft(rec, fields, ops) {
@@ -83,9 +85,39 @@
 
   function show() {
     loadAll().then(function (r) {
-      var snap = r[0], ops = r[1], census = r[2]; touch();
+      var snap = r[0], ops = r[1], census = r[2], carnets = r[3], copies = r[4]; touch();
       clear(state); state.appendChild(el('div', { class: 'off-row' }, [el('span', { class: 'off-badge', text: 'Coffre déverrouillé' }), el('button', { type: 'button', class: 'off-btn', text: 'Verrouiller', on: { click: lock } })]));
       clear(content); content.hidden = false;
+      copies.forEach(function (entry) {
+        var v = entry.copy.view, bid = entry.businessId, mine = carnets.filter(function (d) { return d.businessId === bid; });
+        var business = snap && snap.businesses.filter(function (b) { return b.id === bid; })[0];
+        var card = el('section', { class: 'off-card' }, [el('h2', { text: 'Mon carnet du jour' + (business ? ' — ' + business.name : '') }), el('p', { text: 'Chiffres confirmés le ' + new Date(entry.copy.savedAt).toLocaleString('fr-FR') + ' : caisse ' + v.state.balances.CASH.toLocaleString('fr-FR') + ' ' + v.currency + '. Les opérations en attente ne sont pas comptées.' })]);
+        var list = el('ul', { class: 'off-list' }); mine.forEach(function (d) { list.appendChild(el('li', { text: 'En attente d’envoi · ' + d.input.kind + ' · ' + d.input.amount.toLocaleString('fr-FR') + ' ' + v.currency + ' · ' + d.input.opDate })); }); card.appendChild(list);
+        if (v.canWrite) {
+          var amount = el('input', { type: 'number', min: '1', max: '1000000000000', step: '1', required: 'required' });
+          var received = el('input', { type: 'number', min: '0', step: '1' });
+          var customer = el('input', { maxlength: '120' }), date = el('input', { type: 'date', required: 'required', max: new Date().toISOString().slice(0, 10) }), due = el('input', { type: 'date' });
+          date.value = new Date().toISOString().slice(0, 10);
+          var note = el('p', { role: 'alert' }), submit = el('button', { class: 'off-btn primary', text: 'Garder la vente sur ce téléphone' });
+          var form = el('form', { on: { submit: function (e) {
+            e.preventDefault(); note.textContent = ''; var sold = Number(amount.value), got = Number(received.value || 0), name = customer.value.trim();
+            if (!Number.isSafeInteger(sold) || sold < 1 || sold > 1000000000000 || !Number.isSafeInteger(got) || got < 0 || got > sold) { note.textContent = 'Écris des montants entiers : le reçu ne peut pas dépasser la vente.'; return; }
+            if (got < sold && name.length < 2) { note.textContent = 'Il reste à recevoir : écris le nom ou le contact du client.'; return; }
+            if (due.value && (got >= sold || due.value < date.value)) { note.textContent = 'La date de paiement ne sert que pour une vente à crédit et doit suivre la date de vente.'; return; }
+            if (v.state.closedThrough && date.value <= v.state.closedThrough) { note.textContent = 'Cette journée est clôturée. Choisis une date après.'; return; }
+            if (mine.length >= 60) { note.textContent = 'Trop d’opérations gardées : envoie-les dès que le réseau revient.'; return; }
+            var id = crypto.randomUUID(), at = new Date().toISOString(), input = { clientRef: id, kind: 'SALE', opDate: date.value, amount: sold, received: { CASH: got, MOBILE: 0, BANK: 0 }, customer: name, label: '' };
+            if (due.value) input.dueDate = due.value;
+            var draft = { id: id, userId: session.userId, businessId: bid, savedAt: at, updatedAt: at, state: 'QUEUED', input: input };
+            submit.disabled = true;
+            seal(session.key, draft, aad(session.userId, bid, 'carnet:' + id)).then(function (box) { return put({ key: draft.userId + ':carnet:' + id, userId: draft.userId, businessId: bid, type: 'carnet', id: id, iv: box.iv, ct: box.ct, state: 'QUEUED', updatedAt: at, expiresAt: new Date(Date.now() + TTL_DAYS * 864e5).toISOString() }); }).then(show).catch(function () { submit.disabled = false; note.textContent = 'Ce téléphone n’a pas pu garder la vente. Ta saisie reste à l’écran.'; });
+          } } });
+          [[ 'Montant de la vente', amount ], [ 'Reçu en espèces', received ], [ 'Client (si crédit)', customer ], [ 'Date de vente', date ], [ 'Quand doit-il te payer ? (facultatif)', due ]].forEach(function (pair) { form.appendChild(el('label', {}, [document.createTextNode(pair[0]), pair[1]])); });
+          form.appendChild(note); form.appendChild(submit); card.appendChild(form);
+        }
+        card.appendChild(el('p', { text: 'Chiffré sur ce téléphone, pas encore dans le carnet. Au retour du réseau, ouvre Gérer → Mon carnet du jour → Envoyer maintenant. Photos, clôture et annulation attendent Internet.' })); content.appendChild(card);
+      });
+      if (carnets.length && !copies.length) content.appendChild(el('section', { class: 'off-card' }, [el('h2', { text: 'Mon carnet du jour' }), el('p', { text: carnets.length + ' opération(s) gardée(s) sur cet appareil. Ouvre ton carnet une fois connecté pour les envoyer.' })]));
       if (census) content.appendChild(el('section', { class: 'off-card' }, [el('h2', { text: 'Guichet numérique' }), el('p', { text: census + ' recensement(s) gardé(s) sur cet appareil, chiffré(s). Ouvre le guichet une fois connecté pour les envoyer.' })]));
       if (!snap) { content.appendChild(el('section', { class: 'off-card' }, [el('p', { text: 'Aucune copie locale de ton espace. Elle sera créée à ta prochaine connexion.' })])); }
       else {

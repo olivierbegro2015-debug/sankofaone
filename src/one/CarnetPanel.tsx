@@ -1,3 +1,4 @@
+import './carnetOfflineTerms';
 import { HIDDEN_AMOUNT, closeComparison, useHideAmounts } from './amountPrivacy';
 import { AmountToggle } from './AmountToggle';
 import { CashOutlook } from './CashOutlook';
@@ -14,7 +15,7 @@ import { carnetDraftCount, deleteCarnetDraft, listCarnetDrafts, readCarnetView, 
 import { DeskVaultGate, type VaultGateCopy } from './desk/DeskVaultGate';
 import { reportLoadError } from './loadError';
 import { L, appLocale, wholeNumber } from './appI18n';
-import { ACCOUNTS, ACCOUNT_LABEL, KIND_LABEL, inputError, receivedTotal, reminderMessage, type Account, type CarnetOp, type CarnetState, type OpInput, type OpKind } from './carnet';
+import { ACCOUNTS, ACCOUNT_LABEL, KIND_LABEL, inputError, receivedTotal, reminderMessage, type Account, type CarnetOp, type OpInput, type OpKind } from './carnet';
 import { PhotoField, PhotoViewer, sendPhoto, type PickedPhoto } from './CarnetPhotoField';
 import { PHOTO_TYPE_LABEL, prefillFromReading, type PhotoReading, type PhotoType } from './carnetPhoto';
 import './carnet.css';
@@ -22,7 +23,7 @@ import './carnetTerms';
 
 type View = CarnetView;
 const VAULT_COPY: VaultGateCopy = {
-  off: 'Choisis une phrase secrète pour ce téléphone. Elle chiffre ce que ton carnet garde ici sans réseau. Sans elle, personne ne peut le lire, même pas toi : note-la bien.',
+  off: 'Choisis une phrase secrète pour ce téléphone. Elle chiffre ce que ton carnet garde ici sans réseau. Note-la bien : sans elle, tu ne peux plus le lire. N’active pas ce mode sur un appareil partagé.',
   locked: 'Tape ta phrase secrète pour ouvrir ce que ton carnet garde sur ce téléphone.',
   unsupported: 'Ce téléphone ne permet pas de garder ton carnet sans réseau (navigation privée ou stockage désactivé).',
 };
@@ -78,6 +79,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
   const [removing, setRemoving] = useState('');
   const [syncNote, setSyncNote] = useState('');
   const [prepare, setPrepare] = useState(false);
+  const [copyKept, setCopyKept] = useState(false);
   const hasView = useRef(false);
   const refreshLocal = useCallback(async (uid: string) => {
     if (!uid) return;
@@ -87,7 +89,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
   }, [businessId]);
   const show = useCallback((v: View, uid: string) => {
     hasView.current = true; setView(v); setStale(null); setNoNetwork(false); setBlocked('');
-    if (uid) void saveCarnetView(uid, businessId, v);
+    if (uid) void saveCarnetView(uid, businessId, v).then(setCopyKept);
   }, [businessId]);
   const load = useCallback(async (alive: () => boolean = () => true) => {
     const uid = await currentUserId().catch(() => '');
@@ -115,6 +117,8 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
     addEventListener('online', on); addEventListener('offline', off); addEventListener('one:vault', onVault);
     return () => { live = false; removeEventListener('online', on); removeEventListener('offline', off); removeEventListener('one:vault', onVault); };
   }, [load, refreshLocal]);
+  useEffect(() => { if (vault !== null && vault !== 'unlocked' && stale) { hasView.current = false; setView(null); setBlocked(L('Pas de connexion : ton carnet ne peut pas être lu pour le moment.')); setNoNetwork(true); } }, [vault, stale]);
+  useEffect(() => { if (vault === 'unlocked' && view && !stale) void saveCarnetView(userId, businessId, view).then(setCopyKept); }, [vault, view, stale, userId, businessId]);
   useEffect(() => { const key = `carnet:${businessId}`; setUnsaved(key, Boolean((mode && [form.amount, form.cash, form.mobile, form.bank, form.customer, form.label, form.reason].some(Boolean)) || photo || pending || attaching?.photo || cancelling?.reason)); return () => setUnsaved(key, false); }, [businessId, mode, form, photo, pending, attaching, cancelling]);
   if (!view) return blocked ? <section className="c5-panel cn" aria-label={L('Mon carnet du jour')}><h2 className="c5-panel-title"><BookOpenCheck size={18} aria-hidden /> {L('Mon carnet du jour')}</h2>
     {!noNetwork ? <p className="c5-note" role="alert">{blocked}</p> : <>
@@ -134,7 +138,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
   const carnetDue = carnetDueItems(s);
   const dayClosed = s.closedThrough !== null && s.closedThrough >= view.today;
   // Chiffres relus sur le téléphone : ce qui demande le serveur (clôture, annulation, photo) attend le réseau.
-  const offlineView = stale !== null;
+  const offlineView = stale !== null || !online;
   const waiting = pendingTotals(drafts);
   const open = (m: Mode, preset: Partial<Form> = {}) => { setMode(m); setForm({ ...blank(view.today), ...preset }); setRef(newRef()); setError(null); setNotice(''); setMore(false); setReminder(null); setPhoto(null); setAttaching(null); setKeepOffer(null); setFixing(null); setSyncNote(''); };
   const set = (patch: Partial<Form>) => setForm(f => ({ ...f, ...patch }));
@@ -171,6 +175,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
   }
   /** OFF-01 : gardée seulement dans le coffre ouvert de ce compte ; si le téléphone ne peut pas la garder, c'est dit. */
   async function keep(input: OpInput, state: CarnetDraftState) {
+    const invalid = inputError(input, view!.today); if (invalid) { setError({ field: invalid.field, message: L(invalid.message) }); return; }
     if (!userId || vault !== 'unlocked') {
       setKeepOffer({ input, state });
       setError({ field: 'keep', message: L('Pas de connexion : rien n’est enregistré. Ta saisie reste à l’écran.') });
@@ -252,7 +257,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
   return <section className="c5-panel cn" aria-label={L('Mon carnet du jour')}>
     <h2 className="c5-panel-title"><BookOpenCheck size={18} aria-hidden /> {L('Mon carnet du jour')} <small className="cn-date">{dateText(view.today)}</small></h2>
     <AmountToggle />
-    {offlineView && <p className="c5-note" role="status" data-testid="carnet-stale"><WifiOff size={15} aria-hidden /> {L('Hors connexion : chiffres connus le')} {new Date(stale).toLocaleString(appLocale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</p>}
+    {offlineView && <p className="c5-note" role="status" data-testid="carnet-stale"><WifiOff size={15} aria-hidden /> {L('Hors connexion : chiffres connus le')} {new Date(stale ?? lastKnownAt(view.ops) ?? Date.now()).toLocaleString(appLocale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</p>}
     <dl className="cn-figures">
       <div><dt><ShoppingBag size={18} aria-hidden /> {L('Vendu aujourd’hui')}</dt><dd>{money(view.day.sold)}</dd><small>{L('Ce que mes clients ont acheté.')}</small></div>
       <div><dt><Wallet size={18} aria-hidden /> {L('Reçu aujourd’hui')}</dt><dd>{money(view.day.received)}</dd><small>{L('L’argent vraiment entré.')}</small></div>
@@ -311,7 +316,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
       {mode !== 'CLOSE' && !offlineView && <PhotoField businessId={businessId} value={photo} onChange={setPhoto} onRead={applyReading} disabled={busy} />}
       <label>{L('Date')}<input type="date" max={view.today} value={form.opDate} onChange={e => set({ opDate: e.target.value })} {...describe('opDate')} /></label>
       {error && <p className="one-r-error" role="alert" id={`${uid}-err`}>{error.message}</p>}
-      {keepOffer && userId && <div className="cn-keep" data-testid="carnet-keep"><DeskVaultGate userId={userId} copy={VAULT_COPY}><button type="button" className="c5-btn" disabled={busy} onClick={() => void keep(keepOffer.input, keepOffer.state)}><Smartphone size={16} aria-hidden /> {L('Garder sur ce téléphone')}</button></DeskVaultGate></div>}
+      {keepOffer && userId && <div className="cn-keep" data-testid="carnet-keep"><DeskVaultGate userId={userId} copy={VAULT_COPY}><button type="button" className="c5-btn" disabled={busy} onClick={() => void keep(mode ? toInput(mode) : keepOffer.input, keepOffer.state)}><Smartphone size={16} aria-hidden /> {L('Garder sur ce téléphone')}</button></DeskVaultGate></div>}
       <div className="cn-actions"><button className="c5-btn" disabled={busy}>{busy ? L('Enregistrement…') : mode === 'CLOSE' ? L('Clôturer') : L('Enregistrer')}</button><button type="button" className="c5-btn secondary" disabled={busy} onClick={() => { setMode(null); setError(null); setKeepOffer(null); setFixing(null); }}>{L('Annuler')}</button></div>
     </form>}
 
@@ -382,7 +387,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
     })}</ul>}
     <p className="cn-hint">{L('Le carnet suit l’argent qui entre et qui sort. Il ne calcule pas ton bénéfice et ne remplace pas une comptabilité.')}</p>
     {view.canWrite && userId && vault !== 'unsupported' && <div className="cn-prepare">
-      {vault === 'unlocked' ? <p className="cn-hint" data-testid="carnet-ready"><Smartphone size={14} aria-hidden /> {L('Ce téléphone est prêt pour continuer sans réseau.')}</p>
+      {vault === 'unlocked' ? <p className="cn-hint" data-testid="carnet-ready"><Smartphone size={14} aria-hidden /> {L(copyKept ? 'Ce téléphone est prêt pour continuer sans réseau.' : 'Les opérations peuvent être gardées ici, mais la copie des chiffres n’a pas pu être gardée. Garde le carnet ouvert sans réseau.')}</p>
         : <><button type="button" className="c5-btn secondary small" aria-expanded={prepare} onClick={() => setPrepare(!prepare)}><Smartphone size={14} aria-hidden /> {L('Continuer mon carnet sans réseau')}</button>
           {prepare && <DeskVaultGate userId={userId} copy={VAULT_COPY}><span /></DeskVaultGate>}</>}
     </div>}

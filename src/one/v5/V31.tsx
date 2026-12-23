@@ -90,6 +90,8 @@ export function HeroV31({ eyebrow, title, tagline, actions, country }: { eyebrow
   const avifSet = avif ? `${heroAvifSmall.url} 700w, ${avif} 1280w` : undefined;
   if (avif) preload(avif, { as: 'image', type: 'image/avif', fetchPriority: 'high', imageSrcSet: avifSet, imageSizes: sizes });
   const smaller = heroImageFor(country, true);
+  // Start the exact picture source from the head, before styles/hydration; matching srcset avoids a second image request.
+  preload(avif ?? src, { as: 'image', type: avif ? 'image/avif' : 'image/webp', fetchPriority: 'high', imageSrcSet: avifSet ?? (!lite ? `${smaller} 640w, ${src} 1280w` : undefined), imageSizes: sizes });
   const img = <img className="v31-hero-img" src={src} srcSet={!lite ? `${smaller} 640w, ${src} 1280w` : undefined} sizes={sizes} alt="" width={1280} height={720} fetchPriority="high" decoding="async" />;
   // While the photo arrives (slow networks, slow phones) the frame shows the photo's own tones, not a black box.
   const tones = HERO_TONES[(country ?? '').toLowerCase()] ?? HERO_TONES['ci'];
