@@ -3,7 +3,8 @@ import './lotBTerms';
 // The photo is reduced in the browser before sending, so it also goes through on a weak network.
 import { useEffect, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { Camera, LoaderCircle, ScanLine, Trash2, X } from 'lucide-react';
+import { Camera, LoaderCircle, ScanLine, Trash2, X, RotateCw } from 'lucide-react';
+import { rotatePhoto } from './rotatePhoto';
 import { request } from './api';
 import { L } from './appI18n';
 import { readCarnetPhoto } from './carnetPhoto.functions';
@@ -60,6 +61,13 @@ export function PhotoField({ businessId, value, onChange, onRead, disabled = fal
     } catch (e) { setError(e instanceof Error ? e.message : L('Lecture impossible.')); }
     finally { setBusy(''); }
   }
+  async function turn() {
+    if (!value) return;
+    setBusy('pick'); setError(''); setInfo('');
+    try { onChange({ ...value, b64: await rotatePhoto(value.b64, value.mime, MAX_PHOTO_BYTES), read: false }); }
+    catch (e) { setError(L(e instanceof Error ? e.message : 'Rotation impossible sur ce téléphone. Tu peux envoyer la photo telle quelle.')); }
+    finally { setBusy(''); }
+  }
   return <div className="cn-photo">
     {!value && <div className="cn-actions" role="group" aria-label={L('Joindre une photo (facultatif)')}>
       <label className={`c5-btn secondary cn-photo-pick${disabled || busy ? ' is-busy' : ''}`}>{busy === 'pick' ? <LoaderCircle size={18} className="one-r-spin" aria-hidden /> : <Camera size={18} aria-hidden />} {L('Prendre une photo')}<input type="file" accept="image/jpeg,image/png" capture="environment" className="aux-visually-hidden" disabled={disabled || busy !== ''} onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
@@ -69,8 +77,11 @@ export function PhotoField({ businessId, value, onChange, onRead, disabled = fal
     {value && <div className="cn-photo-box">
       <img src={`data:${value.mime};base64,${value.b64}`} alt={L('Photo jointe')} />
       <div className="cn-photo-side">
+        <p className="cn-hint">{L('Fichier choisi — pas encore envoyé')}</p>
+        <p className="cn-hint">{L('Vérifie que les quatre coins sont visibles et que le texte se lit. Sinon, reprends la photo.')}</p>
         <label>{L('Type de document')}<select value={value.docType} disabled={disabled} onChange={e => onChange({ ...value, docType: e.target.value as PhotoType })}>{PHOTO_TYPES.map(t => <option key={t} value={t}>{L(PHOTO_TYPE_LABEL[t])}</option>)}</select></label>
         <div className="cn-actions">
+          <button type="button" className="c5-btn secondary small" disabled={disabled || busy !== ''} onClick={() => void turn()}><RotateCw size={14} aria-hidden /> {L('Tourner la photo')}</button>
           <button type="button" className="c5-btn secondary small" disabled={disabled || busy !== ''} onClick={() => void scan()}>{busy === 'read' ? <LoaderCircle size={14} className="one-r-spin" aria-hidden /> : <ScanLine size={14} aria-hidden />} {busy === 'read' ? L('Lecture en cours…') : L('Lecture automatique')}</button>
           <button type="button" className="c5-btn secondary small" disabled={disabled || busy !== ''} onClick={() => { onChange(null); setInfo(''); setError(''); }}><Trash2 size={14} aria-hidden /> {L('Retirer la photo')}</button>
         </div>

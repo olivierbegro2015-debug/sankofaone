@@ -1,9 +1,11 @@
 import '@/one/v5/plainTerms';
+import './lotBTerms';
+import { rotatePhoto } from './rotatePhoto';
 import { DOC_STATUS_HELP, DOC_STATUS_LABEL, depositDocumentIds, documentStatus, officialDocumentIds } from './documentStatus';
 import { DocumentTrace } from './DocumentTrace';
 import { useRef, useState } from 'react';
 import './uxLotCTerms';
-import { QrCode, BadgeCheck, CheckCircle2, Download, FileSignature, LoaderCircle, MoreHorizontal, PenLine, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X, Camera } from 'lucide-react';
+import { QrCode, BadgeCheck, CheckCircle2, Download, FileSignature, LoaderCircle, MoreHorizontal, PenLine, File, FileImage, FileText, FolderOpen, Search, ShieldCheck, UploadCloud, X, Camera, RotateCw } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { request } from './api';
 import type { Business, DocumentItem, RecordItem } from './types';
@@ -46,6 +48,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
   const [category, setCategory] = useState('Tous');
   const [uploadCategory, setUploadCategory] = useState('Entreprise');
   const [uploading, setUploading] = useState(false);
+  const [rotating, setRotating] = useState(false);
   const recognize = useServerFn(recognizeDocument);
   const smartInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -87,9 +90,7 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
     if (!file.size || file.size > LIMIT) { setError(L('Le fichier doit contenir des données et ne pas dépasser 5 Mo.')); return; }
     setUploading(true);
     try {
-      await request(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name: file.name, category: uploadCategory, mimeType, contentBase64: await fileBase64(file) }) });
-      setSuccess(`${file.name} a été ajouté au coffre. L’ajout d’une pièce ne constitue pas une validation officielle.`);
-      onRefresh();
+      setProposal({ name: file.name.slice(0, 170), category: uploadCategory, mimeType, b64: await fileBase64(file), found: '' });
     } catch (failure) { setError(userErrorText(failure, L("Le document n’a pas pu être enregistré."))); }
     finally { setUploading(false); if (input.current) input.current.value = ''; }
   }
@@ -123,6 +124,13 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
       setProposal(null); onRefresh();
     } catch (failure) { setError(userErrorText(failure, L("Le document n’a pas pu être enregistré."))); }
     finally { setUploading(false); }
+  }
+  async function turnProposal() {
+    if (!proposal || uploading) return;
+    setUploading(true); setRotating(true); setError('');
+    try { setProposal({ ...proposal, b64: await rotatePhoto(proposal.b64, proposal.mimeType, LIMIT), found: '' }); }
+    catch (e) { setError(L(e instanceof Error ? e.message : 'Rotation impossible sur ce téléphone. Tu peux envoyer la photo telle quelle.')); }
+    finally { setUploading(false); setRotating(false); }
   }
 
   async function download(document: DocumentItem) {
@@ -184,9 +192,15 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
         <input ref={input} type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" className="aux-visually-hidden" onChange={event => void upload(event.target.files?.[0])} aria-label={L('Importer un document')} disabled={uploading} />
       </div>
       {proposal && <div className="dv-proposal" role="group" aria-label={L('Document à classer')}>
+        <p role="status">{uploading && !rotating ? L('Envoi en cours…') : L('Fichier choisi — pas encore envoyé')}</p>
+        {(proposal.mimeType === 'image/png' || proposal.mimeType === 'image/jpeg') && <>
+          <img className="dv-picked-photo" src={`data:${proposal.mimeType};base64,${proposal.b64}`} alt={L('Aperçu de la photo choisie')} />
+          <p>{L('Vérifie que les quatre coins sont visibles et que le texte se lit. Sinon, reprends la photo.')}</p>
+          <button type="button" className="c5-btn secondary" disabled={uploading} onClick={() => void turnProposal()}><RotateCw size={16} aria-hidden />{L('Tourner la photo')}</button>
+        </>}
         <p>{proposal.found ? <>{L('Document reconnu')} : <b>{L(proposal.found)}</b>. {L('Vérifie le nom et le classement avant d’enregistrer.')}</> : L('Écris le nom et choisis le classement.')}</p>
-        <label>{L('Nom du document')}<input value={proposal.name} maxLength={170} onChange={e => setProposal({ ...proposal, name: e.target.value })} /></label>
-        <label>{L('Classer dans')}<select value={proposal.category} onChange={e => setProposal({ ...proposal, category: e.target.value })}>{CATEGORIES.map(value => <option key={value} value={value}>{L(value)}</option>)}</select></label>
+        <label>{L('Nom du document')}<input disabled={uploading} value={proposal.name} maxLength={170} onChange={e => setProposal({ ...proposal, name: e.target.value })} /></label>
+        <label>{L('Classer dans')}<select disabled={uploading} value={proposal.category} onChange={e => setProposal({ ...proposal, category: e.target.value })}>{CATEGORIES.map(value => <option key={value} value={value}>{L(value)}</option>)}</select></label>
         <div className="dv-proposal-actions"><button type="button" className="c5-btn" disabled={uploading} onClick={() => void storeProposal()}>{uploading ? L('Envoi…') : L('Enregistrer dans le coffre')}</button><button type="button" className="c5-btn secondary" disabled={uploading} onClick={() => setProposal(null)}>{L('Annuler')}</button></div>
       </div>}
       <label className="dv-search"><Search size={17} aria-hidden /><input type="search" placeholder={L('Rechercher par nom, catégorie, mois…')} value={search} onChange={event => setSearch(event.target.value)} aria-label={L('Rechercher un document')} /></label>

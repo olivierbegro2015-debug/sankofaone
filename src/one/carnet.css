@@ -53,8 +53,8 @@
 .cn-photo { display: grid; gap: 8px; }
 .cn-photo-pick { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; justify-self: start; cursor: pointer; }
 .cn-photo-pick:focus-within { outline: 3px solid var(--c5-a2); outline-offset: 2px; }
-.cn-photo-box { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px; border: 1px solid var(--c5-line); border-radius: 12px; }
-.cn-photo-box img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--c5-line); }
+.cn-photo-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px; border: 1px solid var(--c5-line); border-radius: 12px; }
+.cn-photo-box img { width: 100%; height: 300px; object-fit: contain; border-radius: 8px; border: 1px solid var(--c5-line); }
 .cn-photo-side { display: grid; gap: 10px; min-width: 0; }
 .cn-photo-side select { min-height: 44px; padding: 8px 10px; border: 1px solid var(--c5-line); border-radius: 10px; background: var(--c5-paper); color: var(--c5-ink); font: inherit; font-size: 16px; width: 100%; min-width: 0; }
 .cn-attach, .cn-viewer { grid-column: 1 / -1; display: grid; gap: 10px; }
