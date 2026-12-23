@@ -1,3 +1,4 @@
+import { isQuote, quoteConverted } from './salesChain';
 // V5.4 (REC-024, REC-027) : libellés honnêtes. Un contrôle automatique n'est jamais présenté comme une revue humaine,
 // et un document préparé par SANKOFA ONE n'est jamais présenté comme certifié (FNE, DGI, avocat).
 import { STATUS_LABELS } from './types';
@@ -9,6 +10,7 @@ export const INVOICE_STATUS_LABELS = { IN_REVIEW: 'En vérification interne', AP
 
 export function recordStatusLabel(item: Item): string {
   if (item.kind === 'contracts') return contractReview(item).label;
+  if (item.kind === 'invoices' && isQuote(item.data)) return quoteConverted(item.data) ? 'Devis accepté — transformé en facture' : 'Devis — pas encore accepté';
   if (item.kind === 'invoices') {
     // Cahier UX FAC-02 : trois états internes nommés ; aucun ne vaut certification ni paiement.
     if (item.status === 'IN_REVIEW') return INVOICE_STATUS_LABELS.IN_REVIEW;

@@ -8,7 +8,7 @@ import { businessLabel, lastEntryDay } from './businessLabel';
 import '@/one/v5/plainTerms';
 import { takeRememberedNext } from './nextPath';
 import { Suspense, lazy, type ComponentType, startTransition, useCallback, useEffect, useRef, useState } from 'react';
-import { LockKeyhole, Plane, ArrowDownToLine, ArrowRight, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
+import { BookOpenCheck, LockKeyhole, Plane, ArrowDownToLine, ArrowRight, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CirclePlus, Clock3, FileCheck2, FileText, FolderClosed, Handshake, LayoutDashboard, Menu, MessageCircle, Plus, Search, ShieldCheck, Sparkles, TrendingUp, Wallet, X , LogOut } from 'lucide-react';
 import type { Business, NotificationItem, RecordItem, ResourceKind, Session, Space, Workspace } from './types';
 import { KIND_LABELS, STATUS_LABELS } from './types';
 import { request, clearOfflinePrivateData, setDemoRoute } from './api';
@@ -158,7 +158,7 @@ export default function OneApp() {
   const [advanced, setAdvanced] = useState(false);
   // Cahier UX PRO-02 : « Détail et outils avancés » reste ouvert ou fermé comme la personne l'a laissé, sur cet appareil.
   useEffect(() => { setAdvanced(detailsPreference()); }, []);
-  const [dialog, setDialog] = useState<{ kind: ResourceKind; item?: RecordItem } | null>(null);
+  const [dialog, setDialog] = useState<{ kind: ResourceKind; item?: RecordItem; preset?: Record<string, string | number | boolean> } | null>(null);
   const [expressStep, setExpressStep] = useState<number | undefined>(undefined);
   const [express, setExpress] = useState<string | null>(null); // 'new', a formalization id, or null = latest dossier
   const [error, setError] = useState('');
@@ -184,7 +184,7 @@ export default function OneApp() {
   const [planFailed, setPlanFailed] = useState(false);
   const [planTry, setPlanTry] = useState(0);
   useEffect(() => { if (session?.user?.id) void sendCampaignAttribution(); }, [session?.user?.id]);
-  useEffect(() => { setPlan(undefined); setPaused(false); setPlanFailed(false); if (!session || !activeId) return; let live = true; void request<{ plan: 'TPE' | 'PME' | null; state?: string }>(`/v2/businesses/${activeId}/subscription`).then(r => { if (!live) return; setPaused(!session.isAdmin && r.state === 'PAUSED'); setPlan(session.isAdmin ? 'PME' : r.plan); }).catch(() => { if (!live) return; if (session.isAdmin) setPlan('PME'); else setPlanFailed(true); }); return () => { live = false; }; }, [session?.user?.id, session?.isAdmin, activeId, planTry]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPlan(undefined); setPaused(false); setPlanFailed(false); if (!session || !activeId || session.businesses.find(b => b.id === activeId)?.role === 'CASHIER') return; let live = true; void request<{ plan: 'TPE' | 'PME' | null; state?: string }>(`/v2/businesses/${activeId}/subscription`).then(r => { if (!live) return; setPaused(!session.isAdmin && r.state === 'PAUSED'); setPlan(session.isAdmin ? 'PME' : r.plan); }).catch(() => { if (!live) return; if (session.isAdmin) setPlan('PME'); else setPlanFailed(true); }); return () => { live = false; }; }, [session?.user?.id, session?.isAdmin, activeId, planTry]); // eslint-disable-line react-hooks/exhaustive-deps
   const [assistant, setAssistant] = useState(false);
   const [notes, setNotes] = useState<NotificationItem[]>([]);
   const revision = useRef(0);
@@ -239,8 +239,10 @@ export default function OneApp() {
     addEventListener('one:session-expired', forget);
     return () => { authLoad.invalidate(); sub.subscription.unsubscribe(); removeEventListener('one:session-expired', forget); };
   }, []);
+  // Caissier : seul le carnet lui est ouvert, l'espace de l'entreprise n'est pas lu (le serveur le refuse de toute façon).
+  const cashierOnly = session?.businesses.find(b => b.id === activeId)?.role === 'CASHIER';
   const load = useCallback(async (fresh: boolean) => {
-    if (!activeId) return;
+    if (!activeId || cashierOnly) return;
     const run = ++revision.current;
     setLoading(true); setError('');
     try {
@@ -252,7 +254,7 @@ export default function OneApp() {
     } finally {
       if (activeRef.current === activeId && run === revision.current) setLoading(false);
     }
-  }, [activeId]);
+  }, [activeId, cashierOnly]);
   const refresh = useCallback(() => load(true), [load]);
   useEffect(() => { void registerOfflineApp(); startDjeliFill(); }, []);
   useEffect(() => { setWorkspace(null); setDialog(null); setExpress(null); setSearch(''); void load(false); }, [load]);
@@ -371,6 +373,12 @@ export default function OneApp() {
   if (deskDemo && session.isAdmin) return <>{idleLock}<Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du guichet…')}</div>}><AgencyDeskApp key={deskDemo.role} session={{ ...session, user: { ...session.user, id: 'demo-desk-visitor' }, desk: 'HEAD' }} lang={lang} setLang={setLang} onLogout={stopDeskDemo} demo={{ role: deskDemo.role, roles: deskDemo.roles, onRole: startDeskDemo, onExit: stopDeskDemo }} /></Suspense></>;
   // Desk accounts (agency head and agents) see only the desk; the server refuses every other space anyway.
   if (session.desk && !session.isAdmin) return <>{idleLock}<Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du guichet…')}</div>}><AgencyDeskApp session={session} lang={lang} setLang={setLang} onLogout={() => void logout()} /></Suspense></>;
+  if (business && cashierOnly) return <C5Shell appClass="one-app" active="manage" country={country} onNav={() => undefined} lang={lang} setLang={setLang} signedIn onLogout={() => void logout()} sideLabel="Accès caissier"
+    deskNav={<>{businessSelect}<button type="button" className="c5-link active" aria-current="page"><BookOpenCheck size={17} />{L('Carnet de caisse')}</button><button type="button" className="c5-link" onClick={() => void logout()}><LogOut size={17} />{L('Se déconnecter')}</button></>}>
+    {idleLock}
+    <C5Head eyebrow={business.name} title={L('Carnet de caisse')} sub={L('Tu es caissier de cette entreprise : seul le carnet t’est ouvert.')} />
+    <Suspense fallback={sectionFallback}><CarnetPanel key={'cn'+activeId} businessId={business.id} businessName={business.name} /></Suspense>
+  </C5Shell>;
   return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} partnerOnly={partnerOnly} partnerStatus={session.partnerStatus ?? null} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
     {idleLock}
     <OfflineBar onSynced={refresh} />
@@ -472,7 +480,7 @@ export default function OneApp() {
           {space === 'secure' && kindForSpace(space, kind) === 'contracts' && <div className="c5-actions" role="group" aria-label={L('Contrats')}><button type="button" className="c5-btn secondary" aria-pressed={contractMode === 'prepare'} onClick={() => setContractMode('prepare')}>{L('Préparer un contrat')}</button><button type="button" className="c5-btn secondary" aria-pressed={contractMode === 'review'} onClick={() => setContractMode('review')}>{L('Examiner un contrat')}</button></div>}
           {space === 'secure' && kindForSpace(space, kind) === 'contracts' && contractMode === 'prepare' && <ContractLibraryPanel business={business} onGenerated={() => void refresh()} />}
           {space === 'secure' && kindForSpace(space, kind) === 'contracts' && contractMode === 'review' && <ContractReviewPanel business={business} documents={current.documents} />}
-          {space === 'manage' && ledgerOpen ? ledgerIntent !== 'treasury' && <><LedgerView key={`${activeId}-${ledgerIntent}`} business={business} entries={current.journal || []} documents={current.documents} onRefresh={() => void refresh()} startExpense={ledgerIntent === 'expense'} />{ledgerIntent === 'expense' && <div className="c5-actions"><button type="button" className="c5-btn secondary" onClick={() => setLedgerIntent('treasury')}>{L('Voir ma trésorerie')}</button></div>}</> : <RecordsView key={`${activeId}-${kindForSpace(space, kind)}`} kind={kindForSpace(space, kind)} business={business} items={records.filter(r => r.kind === kindForSpace(space, kind))} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew(kindForSpace(space, kind))} onEdit={item => setDialog({ kind: item.kind, item })} />}
+          {space === 'manage' && ledgerOpen ? ledgerIntent !== 'treasury' && <><LedgerView key={`${activeId}-${ledgerIntent}`} business={business} entries={current.journal || []} documents={current.documents} onRefresh={() => void refresh()} startExpense={ledgerIntent === 'expense'} />{ledgerIntent === 'expense' && <div className="c5-actions"><button type="button" className="c5-btn secondary" onClick={() => setLedgerIntent('treasury')}>{L('Voir ma trésorerie')}</button></div>}</> : <RecordsView key={`${activeId}-${kindForSpace(space, kind)}`} kind={kindForSpace(space, kind)} business={business} items={records.filter(r => r.kind === kindForSpace(space, kind))} documents={current.documents} onRefresh={() => void refresh()} onCreate={() => openNew(kindForSpace(space, kind))} onCreateQuote={() => setDialog({ kind: 'invoices', preset: { docType: 'QUOTE', validUntil: '' } })} onEdit={item => setDialog({ kind: item.kind, item })} />}
         </details>}
       </>}
 
@@ -484,7 +492,7 @@ export default function OneApp() {
         <ThemePicker />
         <Subscriptions country={business.country} businessId={business.id} /><ReferralCard />{business.country === 'CI' && <ClientYouthCard />}<PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
     </>}
-    {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}`} kind={dialog.kind} business={business} item={dialog.item} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}
+    {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}-${dialog.preset ? 'q' : ''}`} kind={dialog.kind} business={business} item={dialog.item} preset={dialog.preset} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}
     </Suspense>
     {loading && current && <span className="one-refresh-indicator" role="status">{L("Actualisation…")}</span>}
   </C5Shell>;

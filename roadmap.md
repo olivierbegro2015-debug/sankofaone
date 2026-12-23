@@ -132,3 +132,6 @@
 
 - [x] 23 déc. : carnet hors connexion — coffre chiffré, file ordonnée, reprise manuelle sans doublon ; 20 ventes avec coupure testées, écran 1280/360 et secours, cinq matrices actualisées. Réouverture à froid : secours de l’application publiée ; aucune opération réelle envoyée.
 - [x] 23 déc. : vitesse mesurée (16–23 déc., peu de lectures par page) ; image d’accueil préchargée sans double téléchargement, menu sans préchargement groupé. 24 pages et 67 liens sans erreur ; dix transitions menu/retour logo à 1280/360 réussies, pays conservé. Aucun gain de vitesse réelle promis avant publication et nouvelles mesures ; liens privés/tokenisés non tous testés. 358 suites / 2 771 tests passent.
+
+- [ ] 23 déc. 16:48 : rôle caissier limité au carnet (base élargie avec l'accord d'Olivier), lien devis → facture → carnet, matrices à mettre à jour.
+- [ ] 23 déc. 16:54 : séparer les menus — un compte du guichet numérique n'utilise que le guichet, un partenaire que l'espace partenaire ; un particulier ou une entreprise simple ne peut pas utiliser les menus « Partenaires » et « Guichet numérique ». Précision de 16:56 : les menus interdits disparaissent (ou sont grisés et inutilisables) et sont refusés côté serveur, sauf back-office, super admin et admin.

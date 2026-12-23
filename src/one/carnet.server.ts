@@ -2,6 +2,8 @@
 // TPE/PME subscription for this business (owner's choice of 16 Nov. 2026, confirmed 18 Dec.); admins bypass.
 // Rows are append-only; seq makes two simultaneous writes retry, client_ref + payload hash make a replay harmless.
 import { CARNET_VERSION, carnetState, daySummary, payloadKey, prepareOp, type Account, type CarnetOp, type OpInput } from './carnet';
+import { cashierOpError, cashierView } from './cashier';
+import { linkedInvoiceIds } from './salesChain';
 import { COUNTRIES } from './countries';
 import { b64decode, b64encode, fail, object } from './engineBase.server';
 import { MAX_PHOTOS_PER_OP, MAX_PHOTO_BYTES, PHOTO_TYPES, imageMatches, type PhotoRef, type PhotoType } from './carnetPhoto';
@@ -117,7 +119,10 @@ export async function carnetRoutes(ctx: EngineContext, business: Business, metho
   await assertCarnetAccess(ctx, business);
   const currency = COUNTRIES.find(c => c.code === business.country)?.currency ?? 'XOF';
   const load = async () => (await readPages((a, b) => q(db.from('carnet_ops').select('*').eq('business_id', business.id).order('seq').range(a, b)) as Promise<Row[]>, 5_000_000)).map(toOp);
-  const view = async (ops: CarnetOp[]) => {
+  const cashier = business.role === 'CASHIER';
+  const canWrite = business.role === 'OWNER' || cashier;
+  const view = async (ops: CarnetOp[]) => { const v = await fullView(ops); return cashier ? cashierView(v) : v; };
+  const fullView = async (ops: CarnetOp[]) => {
     const today = new Date().toISOString().slice(0, 10);
     const from = new Date(Date.now() - RECENT_DAYS * 86_400_000).toISOString().slice(0, 10);
     // A photo is always recorded after its operation, and an operation at most one day before its date: this window covers every recent operation.
@@ -126,13 +131,14 @@ export async function carnetRoutes(ctx: EngineContext, business: Business, metho
     const byOp = new Map<string, PhotoRef[]>();
     for (const p of photos) { const list = byOp.get(p.op_id) ?? []; list.push(toPhoto(p)); byOp.set(p.op_id, list); }
     // Recent operations only on screen; the figures above are computed on the whole carnet.
-    return { currency, today, state: carnetState(ops), day: daySummary(ops, today), ops: ops.filter(o => o.opDate >= from).reverse().map(o => ({ ...o, photos: byOp.get(o.id) ?? [] })), total: ops.length, canWrite: business.role === 'OWNER', version: CARNET_VERSION, maxPhotos: MAX_PHOTOS_PER_OP };
+    return { currency, today, state: carnetState(ops), day: daySummary(ops, today), ops: ops.filter(o => o.opDate >= from).reverse().map(o => ({ ...o, photos: byOp.get(o.id) ?? [] })), total: ops.length, canWrite, version: CARNET_VERSION, maxPhotos: MAX_PHOTOS_PER_OP, invoiceLinks: linkedInvoiceIds(ops) };
   };
-  if (parts[3] === 'photos') return photoRoutes(ctx, business, method, parts, body);
+  if (parts[3] === 'photos') { if (cashier) fail(403, 'FORBIDDEN', 'Les photos du carnet sont réservées au dirigeant.'); return photoRoutes(ctx, business, method, parts, body); }
   if (method === 'GET' && !parts[3]) return view(await load());
   if (method !== 'POST' || parts[3]) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
-  if (business.role !== 'OWNER') fail(403, 'FORBIDDEN', 'Seul le dirigeant écrit dans le carnet.');
+  if (!canWrite) fail(403, 'FORBIDDEN', 'Seuls le dirigeant et le caissier écrivent dans le carnet.');
   const input = parseInput(body);
+  if (cashier) { const refused = cashierOpError(input, new Date().toISOString().slice(0, 10), latestDate()); if (refused) fail(403, 'CASHIER_LIMITED', refused.message, { field: refused.field }); }
   const hash = await sha256Hex(payloadKey(input));
   for (let attempt = 0; attempt < 4; attempt++) {
     const ops = await load();
@@ -152,7 +158,7 @@ export async function carnetRoutes(ctx: EngineContext, business: Business, metho
     const { data: row, error } = await db.from('carnet_ops').insert({
       business_id: business.id, seq: Number(top?.seq ?? 0) + 1, client_ref: p.clientRef, payload_hash: hash, kind: p.kind, op_date: p.opDate, currency: p.currency,
       amount: p.amount, received: p.received, account: p.account, to_account: p.toAccount, customer: p.customer.slice(0, 120), allocations: p.allocations, label: p.label, reason: p.reason,
-      cancels_id: p.cancelsId, expected: p.expected, due_date: p.dueDate ?? null, rules_version: CARNET_VERSION, author_id: actor.id, author_name: actor.name.slice(0, 200) || 'Dirigeant',
+      cancels_id: p.cancelsId, expected: p.expected, due_date: p.dueDate ?? null, rules_version: CARNET_VERSION, author_id: actor.id, author_name: actor.name.slice(0, 200) || (cashier ? 'Caissier' : 'Dirigeant'),
     }).select('*').single();
     if (!error) { const op = toOp(row); return { ...(await view([...ops, op])), op, replayed: false }; }
     // 23505: another write took this rank (or this reference) meanwhile → read again and re-check everything.

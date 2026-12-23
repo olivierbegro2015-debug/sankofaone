@@ -1,4 +1,5 @@
 import { creditNoteError, invoiceReference } from './invoiceNumber';
+import { isQuote, quoteConverted, quoteReference } from './salesChain';
 // Engine routes of a business that need a subscription (records, journal, contract tools, travel, offline sync, seat plan); reached only through businessRoutes.
 import { generateKoraContract } from './documents.server';
 import { contractError, koraTemplate } from './kora';
@@ -58,6 +59,7 @@ export async function recordRoutes(ctx: EngineContext, method: string, parts: st
     if (b2 === 'credentials' && method === 'DELETE') { const r = await F.deleteFneCredentials(db, bid); await audit(bid, 'FNE_KEY_REMOVED', bid); return r; }
     if (b2 === 'invoices' && c && method === 'POST') {
       const rec = await findRecord(bid, 'invoices', c) as unknown as { id: string; data: Record<string, unknown> };
+      if (isQuote(rec.data)) fail(409, 'INVALID_STATE', 'Un devis ne s’envoie pas à la FNE : transforme-le d’abord en facture.');
       const r = await F.sendInvoiceToFne(db, bid, actor.id, rec); await audit(bid, 'FNE_INVOICE_SIGNED', rec.id); return r;
     }
     fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
@@ -317,6 +319,8 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
   }
   const kind = a as ResourceKind;
   if (!kinds.has(kind)) fail(404, 'NOT_FOUND', 'Ressource inconnue.');
+  // FAC-02 : devis → facture (une seule fois) et facture → vente du carnet (une seule fois).
+  if (kind === 'invoices' && b2 && (c === 'convert' || c === 'carnet')) return (await import('./salesChain.server')).salesChainRoutes(ctx, business, method, b2, c, body, requirePlan);
   if (kind === 'formalizations' && b2 && c === 'prepare-documents' && method === 'POST') {
     // Filled as soon as the details and the ID card are in: the client receives the documents in the vault, ready to sign.
     // Nothing is sent to an authority; review, deposit and official proof keep their own steps.
@@ -375,7 +379,8 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       fields['creditForReference'] = String(orig.data['reference'] ?? '');
     }
     const id = whatsappCreationId ?? crypto.randomUUID(); const at = now(); const status = ['obligations', 'tickets', 'registry'].includes(kind) ? 'OPEN' : 'DRAFT';
-    if (kind === 'invoices') { const year = new Date().getUTCFullYear(); const { data: n, error } = await db.rpc('next_invoice_number', { _business: bid, _year: year }); if (error || typeof n !== 'number') fail(500, 'INVOICE_NUMBER', 'Numéro de facture indisponible, réessaie.'); fields['reference'] = invoiceReference(year, n as number, typeof fields['creditFor'] === 'string'); }
+    if (kind === 'invoices' && isQuote(fields)) fields['reference'] = quoteReference(id, at); // un devis ne prend jamais de numéro de facture
+    else if (kind === 'invoices') { const year = new Date().getUTCFullYear(); const { data: n, error } = await db.rpc('next_invoice_number', { _business: bid, _year: year }); if (error || typeof n !== 'number') fail(500, 'INVOICE_NUMBER', 'Numéro de facture indisponible, réessaie.'); fields['reference'] = invoiceReference(year, n as number, typeof fields['creditFor'] === 'string'); }
     if (kind === 'financing' && fields['consent'] === true) { fields['consentAt'] = at; fields['consentScope'] = 'LOCAL_PREPARATION_ONLY'; }
     const inserted = await db.from('records').insert({ id, business_id: bid, kind, title, status, data: fields, created_at: at, updated_at: at }).select('*').single();
     if (whatsappCreationId && inserted.error?.code === '23505') {
@@ -397,6 +402,10 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     }
     const nextStatus = o.status === undefined ? current.status : text(o.status, 'Statut', 40);
     if (officialStatuses.has(nextStatus)) fail(409, 'GATE_CLOSED', 'Ce statut exige une preuve authentique provenant d’un prestataire habilité.');
+    if (kind === 'invoices' && isQuote(current.data)) {
+      if (quoteConverted(current.data)) fail(409, 'IMMUTABLE', 'Ce devis est déjà transformé en facture : il ne se modifie plus.');
+      if (nextStatus !== current.status) fail(409, 'INVALID_TRANSITION', 'Un devis ne se soumet pas : transforme-le en facture quand ton client l’accepte.');
+    }
     const immutable = ['APPROVED', 'DEPOSIT_REPORTED', 'OFFICIAL_PROOF_RECORDED', 'PREPARED', 'REVOKED', 'CLOSED', 'WON', 'LOST'].includes(current.status);
     const d = object(o.data ?? {});
     if (kind === 'invoices') delete d['reference']; // numéro attribué par le serveur, jamais modifiable

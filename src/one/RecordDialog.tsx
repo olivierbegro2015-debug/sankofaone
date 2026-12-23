@@ -1,3 +1,5 @@
+import { INVOICE_CLIENT_FIELDS, isQuote } from './salesChain';
+import './salesChainTerms';
 import { CONTRACT_TYPES, CONTROL_NATURES, CRM_STAGES, PURCHASE_STAGES, SURETY_TYPES, TRADEMARK_OFFICES } from './registryExtras';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, FileText, LoaderCircle, ShieldCheck, X } from 'lucide-react';
@@ -16,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { koraCountry, koraLabel } from './koraNational';
 import { koraGlobalCountry, koraGlobalIds, koraGlobalLabel } from './koraGlobal';
 
-interface Props { kind: ResourceKind; business: Business; item?: RecordItem | undefined; onClose: () => void; onSaved: () => void; }
+interface Props { kind: ResourceKind; business: Business; item?: RecordItem | undefined; /** Starting values of a new record (quote mode of an invoice). */ preset?: Record<string, string | number | boolean> | undefined; onClose: () => void; onSaved: () => void; }
 type Values = Record<string, string | number | boolean>;
 const heading: Record<ResourceKind, string> = { formalizations: 'Préparer une création', invoices: 'Créer une facture brouillon', contracts: 'Préparer un contrat', permits: 'Préparer un agrément', obligations: 'Ajouter une échéance', financing: 'Préparer un financement', opportunities: 'Ajouter une opportunité', tickets: L("Contacter l’assistance"), registry: 'Inscrire au registre légal' };
 const initial: Record<ResourceKind, Values> = {
@@ -31,10 +33,11 @@ const initial: Record<ResourceKind, Values> = {
   registry: { entryType: 'ASSOCIATE', name: '', shares: '', contribution: '', role: '' },
 };
 
-export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) {
+export function RecordDialog({ kind, business, item, preset, onClose, onSaved }: Props) {
   const [title, setTitle] = useState(item?.title ?? '');
   const [ready, setReady] = useState(false);
-  const [values, setValues] = useState<Values>(() => ({ ...initial[kind], ...item?.data }));
+  const [values, setValues] = useState<Values>(() => ({ ...initial[kind], ...preset, ...item?.data }));
+  const quote = kind === 'invoices' && isQuote(values);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDivElement>(null);
@@ -84,7 +87,9 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
       data[key] = number;
     }
     if (kind === 'invoices') {
-      delete data['amount'];
+      // Seuls les champs que le client peut écrire partent ; le reste (numéro, montant, statut fiscal) est posé par le serveur.
+      for (const k of Object.keys(data)) if (!INVOICE_CLIENT_FIELDS.includes(k)) delete data[k];
+      if (data['validUntil'] === '') delete data['validUntil'];
       if (!Number.isSafeInteger(Number(data['quantity']) * Number(data['unitPrice']))) return setError('Ce montant dépasse la limite autorisée.');
       for (const k of Object.keys(data)) if (k.startsWith('fne') && data[k] === '') delete data[k];
       const fneError = fneFieldError(data); if (fneError) return setError(L(fneError));
@@ -99,12 +104,12 @@ export function RecordDialog({ kind, business, item, onClose, onSaved }: Props) 
   return <div className="one-r-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget && !pending) onClose(); }}>
     <div className="one-r-dialog" ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <header className="one-r-dialog-head"><div className="one-r-dialog-icon"><FileText size={22} /></div><button className="one-r-icon" type="button" onClick={onClose} disabled={pending} aria-label={L("Fermer")}><X size={20} /></button></header>
-      <div className="one-r-dialog-title"><p className="one-r-kicker">{L(KIND_LABELS[kind] ?? String(kind))} · {business.name}</p><h2 id={titleId}>{item ? `Modifier : ${item.title}` : heading[kind]}</h2><p>{L("Enregistre ton travail et retrouve-le à tout moment.")}</p></div>
+      <div className="one-r-dialog-title"><p className="one-r-kicker">{L(KIND_LABELS[kind] ?? String(kind))} · {business.name}</p><h2 id={titleId}>{item ? `Modifier : ${item.title}` : quote ? L('Préparer un devis') : heading[kind]}</h2><p>{L("Enregistre ton travail et retrouve-le à tout moment.")}</p></div>
       <form onSubmit={submit}>
         {/* Hors des étapes guidées : le motif de renvoi reste visible quelle que soit l'étape affichée. */}
           {(kind === 'contracts' || kind === 'invoices') && item?.status === 'DRAFT' && item.data['spotCheckResult'] === 'RETURNED' && <p className="one-r-error one-r-returned" role="status"><strong>{L('À corriger')} :</strong> {String(item.data['reviewNote'] ?? '')}</p>}
         <GuidedFields key={`${kind}-${String(values['template'] ?? '')}-${String(values['entryType'] ?? '')}-${String(values['amendmentType'] ?? '')}`} onReady={setReady}><label className="one-r-field one-r-full" htmlFor={`${fieldId}-title`}><span>{L("Nom du dossier *")}</span><input id={`${fieldId}-title`} value={title} onChange={(e) => setTitle(e.target.value)} required={kind !== 'registry'} maxLength={160} placeholder={kind === 'invoices' ? L("Ex. Prestations de novembre") : L("Un nom pour retrouver facilement ce dossier")} disabled={pending} /></label>
-          {kind === 'invoices' && <>{input('client', 'Nom du client', { full: true })}{area('description', 'Description de la prestation', 'Nature des biens ou services', false)}{input('quantity', 'Quantité', { type: 'number', min: 1 })}{input('unitPrice', 'Prix unitaire (FCFA)', { type: 'number', min: 1 })}<div className="one-r-total one-r-full"><span>{L("Montant du brouillon")}</span><strong>{new Intl.NumberFormat('fr-FR').format(Number(values['quantity'] || 0) * Number(values['unitPrice'] || 0))} <small>FCFA</small></strong></div>{business.country === 'CI' && <FneFields values={values} set={set} disabled={pending} />}<div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>{business.country === 'CI' ? L("Aucune taxe n’est présumée. Ce brouillon n’est pas une facture certifiée. Profil fiscal et circuit DGI doivent être validés avant émission officielle.") : L("Aucune taxe n’est présumée. Ce brouillon n’est pas une facture certifiée. Le profil fiscal et les règles de facturation de ton pays doivent être validés avant émission officielle. Montants en FCFA pour le moment.")}</span></div></>}
+          {kind === 'invoices' && <>{input('client', 'Nom du client', { full: true })}{area('description', 'Description de la prestation', 'Nature des biens ou services', false)}{input('quantity', 'Quantité', { type: 'number', min: 1 })}{input('unitPrice', 'Prix unitaire (FCFA)', { type: 'number', min: 1 })}{quote && input('validUntil', L('Valable jusqu’au (facultatif)'), { type: 'date', required: false })}<div className="one-r-total one-r-full"><span>{L(quote ? 'Montant du devis' : "Montant du brouillon")}</span><strong>{new Intl.NumberFormat('fr-FR').format(Number(values['quantity'] || 0) * Number(values['unitPrice'] || 0))} <small>FCFA</small></strong></div>{business.country === 'CI' && !quote && <FneFields values={values} set={set} disabled={pending} />}<div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>{quote ? L('Un devis n’est ni une facture ni une vente. Quand ton client l’accepte, transforme-le en facture : les montants sont repris tels quels.') : business.country === 'CI' ? L("Aucune taxe n’est présumée. Ce brouillon n’est pas une facture certifiée. Profil fiscal et circuit DGI doivent être validés avant émission officielle.") : L("Aucune taxe n’est présumée. Ce brouillon n’est pas une facture certifiée. Le profil fiscal et les règles de facturation de ton pays doivent être validés avant émission officielle. Montants en FCFA pour le moment.")}</span></div></>}
           {kind === 'contracts' && !koraCountry(business.country) && !koraGlobalCountry(business.country) && <div className="one-r-note one-r-full"><ShieldCheck size={17} /><span>{L("Dans ton pays, ces contrats suivent la loi nationale : ils arrivent bientôt. En attendant, utilise la bibliothèque de contrats (projets à faire valider par un juriste).")}</span></div>}
           {kind === 'contracts' && (koraCountry(business.country) || koraGlobalCountry(business.country)) && <>
             <label className="one-r-field one-r-full" htmlFor={`${fieldId}-tpl`}><span>{L("Modèle de contrat *")}</span><select id={`${fieldId}-tpl`} value={String(values['template'] ?? 'SERVICES')} onChange={(e) => setValues({ template: e.target.value, counterparty: String(values['counterparty'] ?? ''), counterpartyAddress: String(values['counterpartyAddress'] ?? '') })} disabled={pending}>{(koraCountry(business.country) ? KORA_TEMPLATES : KORA_TEMPLATES.filter(t => koraGlobalIds(business.country).includes(t.id))).map(t => <option key={t.id} value={t.id}>{koraCountry(business.country) ? t.label : L(koraGlobalLabel(t.id, 'fr'))}</option>)}</select></label>

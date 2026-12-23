@@ -1,3 +1,4 @@
+import { CASHIER_ONLY_MESSAGE } from './cashier';
 // Per-request engine context: the verified actor, database access, audit trail and shared dossier helpers.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateFormalizationDossier } from './documents.server';
@@ -42,10 +43,12 @@ export function makeEngineContext(db: SupabaseClient<any>, actor: Actor) {
     const stages = await (await import('./lifeStage.server')).lifeStages(db, list.map(b => b.id)).catch((e: unknown) => { console.error('life stages', e instanceof Error ? e.message : e); return null; });
     return stages ? list.map(b => { const st = stages.get(b.id); return st ? { ...b, lifeStage: st } : b; }) : list;
   };
-  const businessFor = async (businessId: string): Promise<Business> => {
+  // A cashier is a member for the carnet only: every other caller is refused here, once, for all routes.
+  const businessFor = async (businessId: string, opts: { cashier?: boolean } = {}): Promise<Business> => {
     if (!/^[0-9a-f-]{36}$/i.test(businessId)) fail(403, 'FORBIDDEN', 'Cette entreprise ne fait pas partie de tes accès actifs.');
     const row = await q(db.from('memberships').select('role, businesses(*)').eq('user_id', actor.id).eq('business_id', businessId).maybeSingle()) as Row | null;
     if (!row?.businesses) fail(403, 'FORBIDDEN', 'Cette entreprise ne fait pas partie de tes accès actifs.');
+    if (row!.role === 'CASHIER' && !opts.cashier) fail(403, 'CASHIER_LIMITED', CASHIER_ONLY_MESSAGE);
     return toBusiness(row!.businesses, row!.role);
   };
   const owner = (b: Business) => { if (b.role !== 'OWNER') fail(403, 'FORBIDDEN', 'Cette action nécessite le rôle dirigeant.'); };

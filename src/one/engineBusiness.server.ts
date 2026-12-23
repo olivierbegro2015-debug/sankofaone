@@ -1,5 +1,6 @@
 // Engine routes of /businesses: list and creation, then one business (workspace, marketplace, documents, signatures, sharing); reached only through createEngine.
 import { advisorError } from './partnerAccess';
+import { cashierGrantError } from './cashier';
 import { appointmentError } from './appointments';
 import { bookingFee } from './payments';
 import { productError, MAX_PRODUCTS_PER_BUSINESS } from './marketplace';
@@ -400,6 +401,36 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
       await q(db.from('memberships').delete().eq('business_id', bid).eq('user_id', b2).eq('role', 'ASSISTANT'));
       await audit(bid, 'ADVISOR_ACCESS_REVOKED', b2);
       return listAdvisors();
+    }
+    fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
+  }
+  if (a === 'cashiers') {
+    // IAM-01 : le dirigeant nomme ou retire un caissier ; le caissier n'ouvre que le carnet (règles dans cashier.ts).
+    owner(business);
+    const listCashiers = async () => {
+      const ids = (await q(db.from('memberships').select('user_id').eq('business_id', bid).eq('role', 'CASHIER')) as Row[]).map(m => m.user_id as string);
+      if (!ids.length) return [];
+      const profiles = await q(db.from('profiles').select('id, name, email').in('id', ids)) as Row[];
+      return ids.map(id => { const p = profiles.find(x => x.id === id); return { userId: id, name: p?.name ?? '', email: p?.email ?? '' }; });
+    };
+    if (!b2 && method === 'GET') return listCashiers();
+    if (!b2 && method === 'POST') {
+      const email = text(object(body).email, 'E-mail du caissier', 200).trim().toLowerCase();
+      const { confirmedProfileByEmail } = await import('./profileLookup.server');
+      const profile = await confirmedProfileByEmail(db as never, email) as Row | null;
+      const member = profile ? await q(db.from('memberships').select('role').eq('business_id', bid).eq('user_id', profile.id).maybeSingle()) : null;
+      const err = cashierGrantError(Boolean(profile), Boolean(member), profile?.id === actor.id, (await listCashiers()).length);
+      if (err) fail(400, 'INVALID_CASHIER', err);
+      await q(db.from('memberships').insert({ user_id: profile.id, business_id: bid, role: 'CASHIER' }));
+      await audit(bid, 'CASHIER_ACCESS_GRANTED', profile.id);
+      await q(db.from('notifications').insert({ user_id: profile.id, business_id: bid, title: `Accès caissier : ${business.name}`, body: 'Le dirigeant t’a donné l’accès au carnet de son entreprise.' }));
+      return listCashiers();
+    }
+    if (b2 && method === 'DELETE') {
+      if (!/^[0-9a-f-]{36}$/i.test(b2)) fail(400, 'INVALID_INPUT', 'Caissier invalide.');
+      await q(db.from('memberships').delete().eq('business_id', bid).eq('user_id', b2).eq('role', 'CASHIER'));
+      await audit(bid, 'CASHIER_ACCESS_REVOKED', b2);
+      return listCashiers();
     }
     fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
   }

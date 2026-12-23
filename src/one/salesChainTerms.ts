@@ -1,0 +1,27 @@
+import { addTranslations } from './appI18n';
+// Devis → facture → carnet — traductions à relire par un locuteur natif [en, pt, es, ar].
+addTranslations({
+  'Nouveau devis': ['New quote', 'Novo orçamento', 'Nuevo presupuesto', 'عرض سعر جديد'],
+  'Préparer un devis': ['Prepare a quote', 'Preparar um orçamento', 'Preparar un presupuesto', 'إعداد عرض سعر'],
+  'Devis': ['Quote', 'Orçamento', 'Presupuesto', 'عرض سعر'],
+  'Devis — pas encore accepté': ['Quote — not accepted yet', 'Orçamento — ainda não aceite', 'Presupuesto — aún no aceptado', 'عرض سعر — لم يُقبل بعد'],
+  'Devis accepté — transformé en facture': ['Quote accepted — turned into an invoice', 'Orçamento aceite — transformado em fatura', 'Presupuesto aceptado — convertido en factura', 'عرض سعر مقبول — تم تحويله إلى فاتورة'],
+  'Valable jusqu’au (facultatif)': ['Valid until (optional)', 'Válido até (opcional)', 'Válido hasta (opcional)', 'صالح حتى (اختياري)'],
+  'Valable jusqu’au': ['Valid until', 'Válido até', 'Válido hasta', 'صالح حتى'],
+  'Devis d’origine': ['Original quote', 'Orçamento de origem', 'Presupuesto de origen', 'عرض السعر الأصلي'],
+  'Facture créée': ['Invoice created', 'Fatura criada', 'Factura creada', 'الفاتورة المنشأة'],
+  'Montant du devis': ['Quote amount', 'Valor do orçamento', 'Importe del presupuesto', 'مبلغ عرض السعر'],
+  'Un devis n’est ni une facture ni une vente. Quand ton client l’accepte, transforme-le en facture : les montants sont repris tels quels.': ['A quote is neither an invoice nor a sale. When your customer accepts it, turn it into an invoice: the amounts are carried over as they are.', 'Um orçamento não é uma fatura nem uma venda. Quando o cliente aceitar, transforma-o em fatura: os valores são retomados tal como estão.', 'Un presupuesto no es una factura ni una venta. Cuando tu cliente lo acepte, conviértelo en factura: los importes se copian tal cual.', 'عرض السعر ليس فاتورة ولا بيعًا. عندما يقبله زبونك، حوّله إلى فاتورة: تُنقل المبالغ كما هي.'],
+  'Transformer en facture': ['Turn into an invoice', 'Transformar em fatura', 'Convertir en factura', 'تحويل إلى فاتورة'],
+  'Création…': ['Creating…', 'A criar…', 'Creando…', 'جارٍ الإنشاء…'],
+  'Ton client a accepté ce devis ? Une facture brouillon sera créée avec les mêmes montants. Le devis ne pourra plus être modifié ni transformé une seconde fois.': ['Has your customer accepted this quote? A draft invoice will be created with the same amounts. The quote can no longer be changed or converted a second time.', 'O teu cliente aceitou este orçamento? Será criada uma fatura em rascunho com os mesmos valores. O orçamento não poderá ser alterado nem transformado segunda vez.', '¿Tu cliente aceptó este presupuesto? Se creará una factura en borrador con los mismos importes. El presupuesto ya no podrá modificarse ni convertirse otra vez.', 'هل قبل زبونك هذا العرض؟ ستُنشأ فاتورة مسودة بالمبالغ نفسها. لن يمكن تعديل العرض أو تحويله مرة ثانية.'],
+  'Devis accepté et transformé en facture': ['Quote accepted and turned into invoice', 'Orçamento aceite e transformado na fatura', 'Presupuesto aceptado y convertido en la factura', 'تم قبول العرض وتحويله إلى الفاتورة'],
+  'Retrouve-la dans la liste : elle reste un brouillon jusqu’à ce que tu la soumettes.': ['Find it in the list: it stays a draft until you submit it.', 'Encontra-a na lista: fica em rascunho até a submeteres.', 'Encuéntrala en la lista: sigue en borrador hasta que la envíes.', 'تجدها في القائمة: تبقى مسودة إلى أن ترسلها.'],
+  'La date de validité de ce devis est dépassée. Vérifie le prix avec ton client avant de le transformer.': ['This quote is past its validity date. Check the price with your customer before converting it.', 'A validade deste orçamento terminou. Confirma o preço com o cliente antes de o transformar.', 'La validez de este presupuesto ha vencido. Verifica el precio con tu cliente antes de convertirlo.', 'انتهت صلاحية هذا العرض. تحقق من السعر مع زبونك قبل تحويله.'],
+  'Cette facture est dans ton carnet': ['This invoice is in your cash book', 'Esta fatura está no teu livro', 'Esta factura está en tu libro', 'هذه الفاتورة مسجّلة في دفترك'],
+  'Elle n’y sera pas écrite une seconde fois.': ['It will not be written there a second time.', 'Não será escrita lá uma segunda vez.', 'No se escribirá allí una segunda vez.', 'لن تُسجَّل فيه مرة ثانية.'],
+  'Écrire cette facture dans mon carnet': ['Write this invoice in my cash book', 'Escrever esta fatura no meu livro', 'Anotar esta factura en mi libro', 'تسجيل هذه الفاتورة في دفتري'],
+  'Écrire dans le carnet': ['Write in the cash book', 'Escrever no livro', 'Anotar en el libro', 'تسجيل في الدفتر'],
+  'Vente de': ['Sale of', 'Venda de', 'Venta de', 'بيع بمبلغ'],
+  'Cette facture avait été écrite puis annulée dans le carnet : elle y sera écrite de nouveau.': ['This invoice was written and then cancelled in the cash book: it will be written there again.', 'Esta fatura foi escrita e depois anulada no livro: será escrita de novo.', 'Esta factura se anotó y luego se anuló en el libro: se anotará de nuevo.', 'سُجّلت هذه الفاتورة ثم أُلغيت في الدفتر: ستُسجَّل من جديد.'],
+});

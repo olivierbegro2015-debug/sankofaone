@@ -75,13 +75,17 @@ export function pendingTotals(drafts: readonly Pick<CarnetDraft, 'input'>[]) {
 export type CarnetView = {
   currency: string; today: string; state: CarnetState; day: { sold: number; received: number; spent: number; credit: number; net: number; count: number };
   ops: CarnetOp[]; total: number; canWrite: boolean; maxPhotos?: number;
+  /** Cashier access (cashier.ts): till operations of the day only. */
+  cashier?: boolean;
+  /** Invoices already written in the carnet (salesChain.ts): not expected a second time. */
+  invoiceLinks?: string[];
 };
 export type CarnetViewCopy = { savedAt: string; view: CarnetView };
 export const COPY_OPS = 40;
 
 /** Copie gardée : les chiffres et les dernières opérations affichées, sans les photos. */
 export function compactView(v: CarnetView, now = new Date()): CarnetViewCopy {
-  return { savedAt: now.toISOString(), view: { currency: v.currency, today: v.today, state: v.state, day: v.day, total: v.total, canWrite: v.canWrite, ops: v.ops.slice(0, COPY_OPS).map(({ photos: _photos, ...o }) => o) } };
+  return { savedAt: now.toISOString(), view: { currency: v.currency, today: v.today, state: v.state, day: v.day, total: v.total, canWrite: v.canWrite, ...(v.cashier ? { cashier: true } : {}), ...(v.invoiceLinks ? { invoiceLinks: v.invoiceLinks } : {}), ops: v.ops.slice(0, COPY_OPS).map(({ photos: _photos, ...o }) => o) } };
 }
 export const isViewCopy = (v: unknown): v is CarnetViewCopy => {
   const o = obj(v), view = obj(o['view']), state = obj(view['state']);

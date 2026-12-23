@@ -1100,6 +1100,13 @@
       "when": 1798038729769,
       "tag": "0156_carnet_ops_due_date",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1798044742696,
+      "tag": "0157_cashier_role",
+      "breakpoints": true
     }
   ]
 }

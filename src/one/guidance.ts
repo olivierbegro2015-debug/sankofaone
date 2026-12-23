@@ -38,7 +38,7 @@ export function nextBestAction(records: RecordItem[], documents: DocumentItem[],
   if (form.status !== 'OFFICIAL_PROOF_RECORDED') return { id: 'track', title: 'Suivre ton dossier', reason: form.status === 'IN_REVIEW' ? 'L’équipe contrôle ton dossier ; tu seras notifié.' : 'Ton dossier avance auprès du guichet ; tu seras notifié.', target: 'create' };
   const soon = dl.find(d => d.daysLeft <= 15);
   if (soon) return { id: 'deadline', title: `Préparer : ${soon.title}`, reason: soon.daysLeft === 0 ? 'Échéance aujourd’hui.' : `Échéance dans ${soon.daysLeft} jour(s).`, target: 'manage', tool: 'obligations' };
-  if (!records.some(r => r.kind === 'invoices')) return { id: 'invoice', title: 'Faire ta première facture', reason: 'Ton entreprise est immatriculée et n’a encore émis aucune facture.', target: 'manage', tool: 'invoices' };
+  if (!records.some(r => r.kind === 'invoices' && r.data?.['docType'] !== 'QUOTE')) return { id: 'invoice', title: 'Faire ta première facture', reason: 'Ton entreprise est immatriculée et n’a encore émis aucune facture.', target: 'manage', tool: 'invoices' };
   if (!dl.length) return { id: 'obligations', title: 'Ajouter tes échéances', reason: 'Aucune échéance n’est suivie pour ton entreprise.', target: 'manage', tool: 'obligations' };
   return { id: 'ok', title: 'Tout est à jour', reason: 'Aucune échéance proche ni action en attente.', target: 'manage', tool: 'obligations' };
 }

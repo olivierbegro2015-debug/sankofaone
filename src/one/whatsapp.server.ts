@@ -192,7 +192,7 @@ async function linkAccount(db: Db, contact: Contact, code: string): Promise<stri
 
 async function trackFor(db: Db, userId: string | null): Promise<string> {
   if (!userId) return 'Pour voir tes dossiers, lie d’abord ce numéro à ton compte : ouvre SANKOFA ONE › Paramètres › WhatsApp, puis envoie ici « LIER » suivi du code.';
-  const { data: members, error } = await db.from('memberships').select('business_id').eq('user_id', userId).limit(20);
+  const { data: members, error } = await db.from('memberships').select('business_id').eq('user_id', userId).neq('role', 'CASHIER').limit(20);
   if (error) throw new Error(`whatsapp memberships read failed: ${error.code}`);
   const ids = (members ?? []).map(m => m.business_id);
   if (!ids.length) return trackingText([]);

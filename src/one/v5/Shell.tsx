@@ -150,11 +150,13 @@ interface ShellProps {
   appClass?: string;
   /** Desk accounts (agency head and agents): only the desk menu, none of the other spaces. */
   deskNav?: ReactNode;
+  /** Title of the restricted menu when it is not a desk (cashier). */
+  sideLabel?: string;
   /** Partner and state-desk accounts (not admins): only the lower part of the menu (partner space, pages, settings). */
   partnerOnly?: boolean;
 }
 
-export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, partnerStatus, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass, deskNav, partnerOnly }: ShellProps) {
+export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, partnerStatus, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass, deskNav, sideLabel, partnerOnly }: ShellProps) {
   // The pick shows at once while its translations download; otherwise the browser's follow-up change event reads the
   // previous value back and cancels the first switch.
   const [shownLang, setShownLang] = useState<UiLang>(lang);
@@ -220,7 +222,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
       <button className={`c5-backdrop ${open ? 'open' : ''}`} aria-label={L('Fermer le menu')} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1} />
       <aside className={`c5-side ${open ? 'open' : ''}`} aria-label={L('Navigation principale')}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span className="c5-side-label">{deskNav ? L('Guichet numérique') : staff && active === 'backoffice' ? L('Espace staff') : L('Tes espaces')}</span>
+          <span className="c5-side-label">{deskNav ? L(sideLabel ?? 'Guichet numérique') : staff && active === 'backoffice' ? L('Espace staff') : L('Tes espaces')}</span>
           <button className="c5-iconbtn c5-menu-btn" aria-label={L('Fermer le menu')} onClick={() => setOpen(false)}><X size={17} /></button>
         </div>
         {deskNav ? <div onClickCapture={() => setOpen(false)}>{deskNav}</div> : <>

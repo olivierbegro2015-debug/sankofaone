@@ -6,11 +6,11 @@ import { AI_POLICY_VERSION, FEATURE_CATEGORY, pickWallet, quotaUnits, unitOf, ty
 export async function rightsContext(db: SupabaseClient<any>, userId: string, businessId?: string | null): Promise<RightsContext> {
   let bid: string | null | 'MANY' = null;
   if (businessId) {
-    const { data, error } = await db.from('memberships').select('business_id').eq('user_id', userId).eq('business_id', businessId).maybeSingle();
+    const { data, error } = await db.from('memberships').select('business_id').eq('user_id', userId).eq('business_id', businessId).neq('role', 'CASHIER').maybeSingle();
     if (error) throw new Error('membership read failed');
     bid = data ? businessId : null;
   } else {
-    const { data, error } = await db.from('memberships').select('business_id').eq('user_id', userId).limit(2);
+    const { data, error } = await db.from('memberships').select('business_id').eq('user_id', userId).neq('role', 'CASHIER').limit(2);
     if (error) throw new Error('membership read failed');
     bid = !data?.length ? null : data.length > 1 ? 'MANY' : (data[0] as { business_id: string }).business_id;
   }

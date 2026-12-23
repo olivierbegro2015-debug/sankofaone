@@ -18,7 +18,7 @@ export const getWaAlertSettings = createServerFn({ method: 'POST' })
   .validator((d: unknown) => z.object({ businessId: uuid }).parse(d))
   .handler(async ({ data, context }): Promise<WaAlertSettings> => {
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
-    const { data: member, error: memberErr } = await db.from('memberships').select('role').eq('user_id', context.userId).eq('business_id', data.businessId).maybeSingle();
+    const { data: member, error: memberErr } = await db.from('memberships').select('role').eq('user_id', context.userId).eq('business_id', data.businessId).neq('role', 'CASHIER').maybeSingle();
     if (memberErr) throw new Error('Tes réglages WhatsApp n’ont pas pu être lus. Réessaie dans un instant.');
     if (!member) throw new Error('Cette entreprise ne fait pas partie de tes accès actifs.');
     const { alertContext } = await import('./notify.server');

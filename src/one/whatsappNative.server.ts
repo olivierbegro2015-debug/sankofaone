@@ -7,7 +7,7 @@ import { WA_DRAFT_KEY, readWaDraft, nativePayload, NATIVE_KINDS, type WaNativeCo
 import { advancedBody } from './whatsappAdvanced';
 
 export async function nativeContextFor(db: SupabaseClient<any>, userId: string): Promise<WaNativeContext> {
-  const { data: members, error } = await db.from('memberships').select('business_id').eq('user_id', userId).limit(50);
+  const { data: members, error } = await db.from('memberships').select('business_id').eq('user_id', userId).neq('role', 'CASHIER').limit(50);
   if (error) throw new Error('Lecture des entreprises impossible.');
   const ids = (members ?? []).map(m => String(m.business_id));
   const { data: businesses, error: readError } = ids.length ? await db.from('businesses').select('id,name,country,legal_form,activity,city').in('id', ids).order('created_at') : { data: [], error: null };

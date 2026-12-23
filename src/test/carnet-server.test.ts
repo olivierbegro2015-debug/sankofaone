@@ -111,4 +111,44 @@ describe('carnet — route serveur', () => {
     await expect(carnetRoutes(ctxFor(db), business(), 'GET', ['businesses', 'b1', 'carnet', 'photos', 'nope'], undefined)).rejects.toMatchObject({ status: 404 });
     expect(db.photos).toHaveLength(0); expect(db.files.size).toBe(0);
   });
+  it('IAM-01 caissier : écrit vente, dépense, règlement et clôture du jour ; ne peut ni annuler, ni rouvrir, ni toucher la banque, ni écrire un autre jour', async () => {
+    const db = fakeDb({ staff: true });
+    const cashier = business('CASHIER');
+    const r = await post(db, sale, cashier);
+    expect(r.replayed).toBe(false);
+    expect(r['cashier']).toBe(true);
+    expect(r['canWrite']).toBe(true);
+    expect(db.rows[0]).toMatchObject({ kind: 'SALE', author_id: 'u1' });
+    await post(db, { clientRef: 'K1-000001', kind: 'EXPENSE', opDate: TODAY, amount: 2000, account: 'CASH' }, cashier);
+    await post(db, { clientRef: 'K1-000002', kind: 'SETTLEMENT', opDate: TODAY, amount: 10000, account: 'MOBILE', customer: 'C2' }, cashier);
+    const before = db.rows.length;
+    await expect(post(db, { clientRef: 'K2-000001', kind: 'CANCEL', opDate: TODAY, amount: 0, cancelsId: 'id1', reason: 'erreur de saisie' }, cashier)).rejects.toMatchObject({ status: 403, code: 'CASHIER_LIMITED' });
+    for (const kind of ['OPENING', 'OWNER_IN', 'OWNER_OUT']) await expect(post(db, { clientRef: `K3-${kind}`.padEnd(10, '0'), kind, opDate: TODAY, amount: 500, account: 'CASH' }, cashier)).rejects.toMatchObject({ status: 403, code: 'CASHIER_LIMITED' });
+    await expect(post(db, { clientRef: 'K4-000001', kind: 'TRANSFER', opDate: TODAY, amount: 500, account: 'CASH', toAccount: 'MOBILE' }, cashier)).rejects.toMatchObject({ status: 403 });
+    await expect(post(db, { clientRef: 'K5-000001', kind: 'EXPENSE', opDate: TODAY, amount: 500, account: 'BANK' }, cashier)).rejects.toMatchObject({ status: 403, details: { field: 'account' } });
+    await expect(post(db, { ...sale, clientRef: 'K6-000001', received: { BANK: 85000 } }, cashier)).rejects.toMatchObject({ status: 403, details: { field: 'received' } });
+    await expect(post(db, { ...sale, clientRef: 'K7-000001', opDate: '2026-01-05' }, cashier)).rejects.toMatchObject({ status: 403, details: { field: 'opDate' } });
+    expect(db.rows.length).toBe(before);
+    const closed = await post(db, { clientRef: 'K8-000001', kind: 'CLOSE', opDate: TODAY, amount: 58000 }, cashier);
+    expect(closed.op).toBeTruthy();
+    // Sa journée clôturée : il ne la rouvre pas, le dirigeant oui.
+    await expect(post(db, { clientRef: 'K9-000001', kind: 'CANCEL', opDate: TODAY, amount: 0, cancelsId: closed.op.id, reason: 'je veux rouvrir' }, cashier)).rejects.toMatchObject({ status: 403 });
+    await expect(post(db, { clientRef: 'K9-000002', kind: 'CANCEL', opDate: TODAY, amount: 0, cancelsId: closed.op.id, reason: 'recompte demandé' })).resolves.toMatchObject({ replayed: false });
+  });
+  it('IAM-01 caissier : ne voit que les lignes du jour, sans solde de banque ni photo ; les photos lui sont refusées', async () => {
+    const db = fakeDb({ staff: true });
+    db.rows.push({ id: 'old', business_id: 'b1', seq: 1, client_ref: 'old-000001', kind: 'OPENING', op_date: '2026-01-02', currency: 'XOF', amount: 900000, received: {}, account: 'BANK', to_account: null, customer: '', allocations: [], label: '', reason: '', cancels_id: null, expected: null, author_name: 'Awa', recorded_at: '2026-01-02T08:00:00Z' });
+    await post(db, sale);
+    const seen = await carnetRoutes(ctxFor(db), business('CASHIER'), 'GET', ['businesses', 'b1', 'carnet'], undefined) as { ops: { opDate: string; photos?: unknown }[]; state: { balances: Record<string, number>; totalDue: number }; cashier: boolean };
+    expect(seen.cashier).toBe(true);
+    expect(seen.ops.map(o => o.opDate)).toEqual([TODAY]);
+    expect(seen.ops[0]?.photos).toBeUndefined();
+    expect(seen.state.balances).toMatchObject({ CASH: 60000, BANK: 0 });
+    expect(seen.state.totalDue).toBe(25000);
+    const owner = await carnetRoutes(ctxFor(db), business(), 'GET', ['businesses', 'b1', 'carnet'], undefined) as { ops: unknown[]; state: { balances: Record<string, number> }; cashier?: boolean };
+    expect(owner.cashier).toBeUndefined();
+    expect(owner.state.balances['BANK']).toBe(900000);
+    await expect(carnetRoutes(ctxFor(db), business('CASHIER'), 'GET', ['businesses', 'b1', 'carnet', 'photos', 'p1'], undefined)).rejects.toMatchObject({ status: 403 });
+    await expect(carnetRoutes(ctxFor(db), business('CASHIER'), 'POST', ['businesses', 'b1', 'carnet', 'photos'], {})).rejects.toMatchObject({ status: 403 });
+  });
 });

@@ -1,3 +1,4 @@
+import { INVOICE_CLIENT_FIELDS, quoteFieldError } from './salesChain';
 import { EXTRA_KEYS, EXTRA_KEYS_2, registryExtraError, registryExtraError2 } from './registryExtras';
 import { associatesError, contributionKind, parseAssociates } from './associates';
 import { regulatedFormError } from './regulatedActivities';
@@ -69,7 +70,7 @@ export const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.
 export const KORA_KEYS = ['template', ...new Set(KORA_TEMPLATES.flatMap(t => t.fields.map(f => f.key)))];
 export const ALLOWED_FIELDS: Record<string, readonly string[]> = {
   formalizations: ['companyName', 'legalForm', 'manager', 'contact', 'activity', 'address', 'mandate', ...EVIDENCE_FIELDS, BIRTH_EXTRACT_FIELD, 'idDocumentType', 'idNumber', 'idSurname', 'idGivenNames', 'idBirthDate', 'idExpiryDate', 'idNationality', 'domiciliationMonths', 'dfeRequested', 'importExportRequested', 'circuit', 'contributionType', 'capital', 'city', 'associates', 'shareValue', ...LEASE_FIELDS, ...SEAT_FIELDS, ...SEAT_DOC_FIELDS, ...ENTREPRENANT_CLIENT_FIELDS, 'piecesLater'],
-  invoices: ['client', 'description', 'quantity', 'unitPrice', 'currency', 'creditFor', ...FNE_FIELDS],
+  invoices: INVOICE_CLIENT_FIELDS,
   contracts: KORA_KEYS,
   permits: ['sector', 'authority', 'source', 'expiryDate', 'notes'],
   obligations: ['dueDate', 'responsible', 'source', 'proofDocumentId'],
@@ -92,6 +93,8 @@ export function validateData(kind: ResourceKind, raw: unknown, previous?: Data, 
   if (kind === 'invoices') {
     text(result['client'], 'Client');
     const fneError = fneFieldError(result); if (fneError) fail(400, 'INVALID_INPUT', fneError);
+    const quoteError = quoteFieldError(result, previous); if (quoteError) fail(400, 'INVALID_INPUT', quoteError);
+    if (result['validUntil'] === '') delete result['validUntil'];
     const amount = positiveInteger(result['quantity'], 'Quantité') * positiveInteger(result['unitPrice'], 'Prix unitaire');
     if (!Number.isSafeInteger(amount) || amount > 1e12) fail(400, 'INVALID_INPUT', 'Montant trop élevé.');
     if (result['currency'] && result['currency'] !== 'XOF') fail(400, 'INVALID_INPUT', 'Seul le XOF est accepté pour le moment.');

@@ -21,3 +21,4 @@
 .one-fne-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .one-r-packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px;padding:12px;border:1px solid #e7edf2;border-radius:9px;background:#f9fafb}.one-r-packs>.one-r-help,.one-r-packs>button{grid-column:1/-1}.one-r-packs>button{justify-self:start;min-height:44px}
+.one-r-head-actions{display:flex;flex-wrap:wrap;gap:8px}.one-r-chain{display:grid;gap:10px;max-width:420px;padding:12px 0}.one-r-chain p{margin:0;font-size:12px;color:#334b60}.one-r-detail .one-r-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}

@@ -20,6 +20,8 @@ import { PhotoField, PhotoViewer, sendPhoto, type PickedPhoto } from './CarnetPh
 import { PHOTO_TYPE_LABEL, prefillFromReading, type PhotoReading, type PhotoType } from './carnetPhoto';
 import './carnet.css';
 import './carnetTerms';
+import './cashierTerms';
+import { CASHIER_ACCOUNTS } from './cashier';
 
 type View = CarnetView;
 const VAULT_COPY: VaultGateCopy = {
@@ -135,6 +137,9 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
   const plain = (n: number) => `${shown(n)} ${unit}`;
   const live = (n: number) => `${wholeNumber(n)} ${unit}`;
   const s = view.state;
+  // Caissier : sa caisse du jour seulement (mêmes limites côté serveur).
+  const cashier = view.cashier === true;
+  const accounts: readonly Account[] = cashier ? CASHIER_ACCOUNTS : ACCOUNTS;
   const carnetDue = carnetDueItems(s);
   const dayClosed = s.closedThrough !== null && s.closedThrough >= view.today;
   // Chiffres relus sur le téléphone : ce qui demande le serveur (clôture, annulation, photo) attend le réseau.
@@ -245,7 +250,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
   }
   const describe = (field: string) => error?.field === field ? { 'aria-invalid': true, 'aria-describedby': `${uid}-err` } : {};
   const amountField = (label: string, hint?: ReactNode) => <label>{L(label)} ({unit})<input inputMode="numeric" autoComplete="off" value={form.amount} onChange={e => set({ amount: digits(e.target.value) })} {...describe('amount')} />{hint}</label>;
-  const accountChoice = (label: string, value: Account, onPick: (a: Account) => void, field: string) => <div className="cn-choice" role="group" aria-label={L(label)} {...describe(field)}><span>{L(label)}</span><div className="c5-chips-row">{ACCOUNTS.map(a => <button key={a} type="button" className="c5-opt c5-opt-sm" aria-pressed={value === a} onClick={() => onPick(a)}>{L(ACCOUNT_LABEL[a])}</button>)}</div></div>;
+  const accountChoice = (label: string, value: Account, onPick: (a: Account) => void, field: string) => <div className="cn-choice" role="group" aria-label={L(label)} {...describe(field)}><span>{L(label)}</span><div className="c5-chips-row">{accounts.map(a => <button key={a} type="button" className="c5-opt c5-opt-sm" aria-pressed={value === a} onClick={() => onPick(a)}>{L(ACCOUNT_LABEL[a])}</button>)}</div></div>;
   const dateText = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(appLocale(), { day: 'numeric', month: 'long' });
   const cancelled = new Set(view.ops.filter(o => o.kind === 'CANCEL').map(o => o.cancelsId));
   const opText = (o: CarnetOp) => o.kind === 'SALE' ? `${plain(o.amount)} · ${L('reçu')} ${plain(receivedTotal(o.received))}${o.customer ? ` · ${o.customer}` : ''}`
@@ -264,23 +269,24 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
       <div className={s.totalDue > 0 ? 'cn-due' : ''}><dt><HandCoins size={18} aria-hidden /> {L('Reste à recevoir')}</dt><dd>{money(s.totalDue)}</dd><small>{L('Ce que mes clients me doivent encore.')}</small></div>
     </dl>
     <dl className="cn-accounts" aria-label={L('Ce que j’ai maintenant')}>
-      {ACCOUNTS.map(a => <div key={a} className={s.balances[a] < 0 ? 'cn-neg' : ''}><dt>{L(ACCOUNT_LABEL[a])}</dt><dd>{money(s.balances[a])}</dd></div>)}
+      {accounts.map(a => <div key={a} className={s.balances[a] < 0 ? 'cn-neg' : ''}><dt>{L(ACCOUNT_LABEL[a])}</dt><dd>{money(s.balances[a])}</dd></div>)}
       <div><dt>{L('Dépensé aujourd’hui')}</dt><dd>{money(view.day.spent)}</dd></div>
     </dl>
     <LastKnown ops={view.ops} />
-    {ACCOUNTS.some(a => s.balances[a] < 0) && <p className="c5-note" role="status">{L('Un solde est en dessous de zéro : il manque sans doute une entrée d’argent ou ton argent de départ.')}</p>}
-    {view.total === 0 && <p className="c5-note">{L('Commence par écrire l’argent que tu as déjà en caisse (« Autre mouvement » puis « Argent de départ »), puis note chaque vente.')}</p>}
+    {cashier && <p className="c5-note" role="status" data-testid="carnet-cashier">{L('Accès caissier : tu notes les ventes, les dépenses, les règlements des clients et la clôture de la caisse du jour. Les annulations, la banque et les autres mouvements restent au dirigeant.')}</p>}
+    {accounts.some(a => s.balances[a] < 0) && <p className="c5-note" role="status">{L('Un solde est en dessous de zéro : il manque sans doute une entrée d’argent ou ton argent de départ.')}</p>}
+    {view.total === 0 && !cashier && <p className="c5-note">{L('Commence par écrire l’argent que tu as déjà en caisse (« Autre mouvement » puis « Argent de départ »), puis note chaque vente.')}</p>}
     {notice && <p className="c5-note ok" role="status"><CheckCircle2 size={16} aria-hidden /> {notice}</p>}
 
-    {view.canWrite && !mode && dayClosed && <p className="c5-note" role="status"><Lock size={15} aria-hidden /> {L('Cette journée est clôturée. Tu reprendras demain, ou rouvre la clôture avec un motif dans la liste ci-dessous.')}</p>}
+    {view.canWrite && !mode && dayClosed && <p className="c5-note" role="status"><Lock size={15} aria-hidden /> {L(cashier ? 'Cette journée est clôturée. Tu reprendras demain. Seul le dirigeant peut rouvrir une clôture.' : 'Cette journée est clôturée. Tu reprendras demain, ou rouvre la clôture avec un motif dans la liste ci-dessous.')}</p>}
     {view.canWrite && !mode && !dayClosed && <div className="cn-actions">
       <button type="button" className="c5-btn" onClick={() => open('SALE')}><ShoppingBag size={18} aria-hidden /> {L('Enregistrer une vente')}</button>
       <button type="button" className="c5-btn secondary" onClick={() => open('EXPENSE')}><Receipt size={18} aria-hidden /> {L('Une dépense')}</button>
       <button type="button" className="c5-btn secondary" onClick={() => open('SETTLEMENT')}><HandCoins size={18} aria-hidden /> {L('Un client me paie')}</button>
-      <button type="button" className="c5-btn secondary" aria-expanded={more} onClick={() => setMore(!more)}><ArrowLeftRight size={18} aria-hidden /> {L('Autre mouvement')}</button>
+      {!cashier && <button type="button" className="c5-btn secondary" aria-expanded={more} onClick={() => setMore(!more)}><ArrowLeftRight size={18} aria-hidden /> {L('Autre mouvement')}</button>}
       {!offlineView && <button type="button" className="c5-btn secondary" onClick={() => open('CLOSE')}><Lock size={18} aria-hidden /> {L('Clôturer ma journée')}</button>}
     </div>}
-    {view.canWrite && !mode && !dayClosed && more && <div className="c5-chips-row" role="group" aria-label={L('Autre mouvement')}>{OTHER.map(m => <button key={m} type="button" className="c5-opt c5-opt-sm" onClick={() => open(m)}>{m === 'OPENING' || m === 'OWNER_IN' ? <PiggyBank size={15} aria-hidden /> : <ArrowLeftRight size={15} aria-hidden />} {L(TITLE[m])}</button>)}</div>}
+    {view.canWrite && !cashier && !mode && !dayClosed && more && <div className="c5-chips-row" role="group" aria-label={L('Autre mouvement')}>{OTHER.map(m => <button key={m} type="button" className="c5-opt c5-opt-sm" onClick={() => open(m)}>{m === 'OPENING' || m === 'OWNER_IN' ? <PiggyBank size={15} aria-hidden /> : <ArrowLeftRight size={15} aria-hidden />} {L(TITLE[m])}</button>)}</div>}
 
     {mode && <form className="cn-form" onSubmit={submit} noValidate aria-label={L(TITLE[mode])}>
       <h3>{L(TITLE[mode])}</h3>
@@ -290,7 +296,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
         <fieldset className="cn-split" {...describe('received')}><legend>{L('Combien as-tu reçu maintenant ?')}</legend>
           <label>{L('En espèces')}<input inputMode="numeric" value={form.cash} onChange={e => set({ cash: digits(e.target.value) })} /></label>
           <label>{L('Par Mobile Money')}<input inputMode="numeric" value={form.mobile} onChange={e => set({ mobile: digits(e.target.value) })} /></label>
-          <label>{L('À la banque')}<input inputMode="numeric" value={form.bank} onChange={e => set({ bank: digits(e.target.value) })} /></label>
+          {!cashier && <label>{L('À la banque')}<input inputMode="numeric" value={form.bank} onChange={e => set({ bank: digits(e.target.value) })} /></label>}
           <button type="button" className="c5-btn secondary small" onClick={() => set({ cash: form.amount, mobile: '', bank: '' })}>{L('Tout reçu en espèces')}</button>
         </fieldset>
         <p className={`cn-rest ${due > 0 ? 'cn-due' : ''}`} aria-live="polite">{L('Reste à recevoir')} : <b>{live(Math.max(0, due))}</b></p>
@@ -313,8 +319,8 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
         {form.amount !== '' && counted !== s.balances.CASH && <label>{L('Explique l’écart si tu le connais (facultatif)')}<input value={form.reason} maxLength={300} onChange={e => set({ reason: e.target.value })} /></label>}
         <p className="cn-hint">{L('Après la clôture, cette journée ne peut plus être changée. L’écart est noté, aucune dépense n’est créée à ta place.')}</p>
       </>}
-      {mode !== 'CLOSE' && !offlineView && <PhotoField businessId={businessId} value={photo} onChange={setPhoto} onRead={applyReading} disabled={busy} />}
-      <label>{L('Date')}<input type="date" max={view.today} value={form.opDate} onChange={e => set({ opDate: e.target.value })} {...describe('opDate')} /></label>
+      {mode !== 'CLOSE' && !offlineView && !cashier && <PhotoField businessId={businessId} value={photo} onChange={setPhoto} onRead={applyReading} disabled={busy} />}
+      {!cashier && <label>{L('Date')}<input type="date" max={view.today} value={form.opDate} onChange={e => set({ opDate: e.target.value })} {...describe('opDate')} /></label>}
       {error && <p className="one-r-error" role="alert" id={`${uid}-err`}>{error.message}</p>}
       {keepOffer && userId && <div className="cn-keep" data-testid="carnet-keep"><DeskVaultGate userId={userId} copy={VAULT_COPY}><button type="button" className="c5-btn" disabled={busy} onClick={() => void keep(mode ? toInput(mode) : keepOffer.input, keepOffer.state)}><Smartphone size={16} aria-hidden /> {L('Garder sur ce téléphone')}</button></DeskVaultGate></div>}
       <div className="cn-actions"><button className="c5-btn" disabled={busy}>{busy ? L('Enregistrement…') : mode === 'CLOSE' ? L('Clôturer') : L('Enregistrer')}</button><button type="button" className="c5-btn secondary" disabled={busy} onClick={() => { setMode(null); setError(null); setKeepOffer(null); setFixing(null); }}>{L('Annuler')}</button></div>
@@ -344,7 +350,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
     {s.receivables.filter(r => r.due > 0).length === 0 ? <p className="cn-hint">{L('Personne ne te doit d’argent dans ce carnet.')}</p> : <ul className="cn-list">{s.receivables.filter(r => r.due > 0).map(r => <li key={r.key}>
       <span><b>{r.customer}</b> · {plain(r.due)}<small>{r.sales.length} {L('vente(s) · depuis le')} {dateText(r.sales[0]?.opDate ?? view.today)}{(() => { const d = r.sales.map(x => x.dueDate).filter((x): x is string => Boolean(x)).sort()[0]; return d ? ` · ${L('à payer le')} ${dateText(d)}${d < view.today ? ` · ${L('en retard')}` : ''}` : ''; })()}</small></span>
       {view.canWrite && <span className="cn-row-actions">
-        <button type="button" className="c5-btn secondary small" onClick={() => setReminder(reminder?.key === r.key ? null : { key: r.key, text: reminderMessage(r.customer, live(r.due), businessName) })}><MessageCircle size={14} aria-hidden /> {L('Préparer une relance')}</button>
+        {!cashier && <button type="button" className="c5-btn secondary small" onClick={() => setReminder(reminder?.key === r.key ? null : { key: r.key, text: reminderMessage(r.customer, live(r.due), businessName) })}><MessageCircle size={14} aria-hidden /> {L('Préparer une relance')}</button>}
         <button type="button" className="c5-btn secondary small" onClick={() => open('SETTLEMENT', { customer: r.customer })}><HandCoins size={14} aria-hidden /> {L('Il m’a payé')}</button>
       </span>}
       {reminder?.key === r.key && <div className="cn-reminder">
@@ -354,17 +360,17 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
     </li>)}</ul>}
     {s.totalCredit > 0 && <p className="cn-hint">{L('Reçu en trop, à rattacher à une vente')} : {plain(s.totalCredit)}</p>}
 
-    <CashOutlook available={ACCOUNTS.reduce((t, a) => t + s.balances[a], 0)} undatedIn={s.totalDue - carnetDue.reduce((t, i) => t + i.amount, 0)} due={[...cashDueItems(records, view.today), ...carnetDue]} today={view.today} unit={unit} hide={hide} />
+    {!cashier && <CashOutlook available={ACCOUNTS.reduce((t, a) => t + s.balances[a], 0)} undatedIn={s.totalDue - carnetDue.reduce((t, i) => t + i.amount, 0)} due={[...cashDueItems(records.filter(r => !(view.invoiceLinks ?? []).includes(r.id)), view.today), ...carnetDue]} today={view.today} unit={unit} hide={hide} />}
 
     {s.lastClose && <p className="c5-note" role="status"><Lock size={15} aria-hidden /> {L('Dernière clôture')} : {dateText(s.lastClose.opDate)} · {L('compté')} {plain(s.lastClose.counted)} · {L('attendu')} {plain(s.lastClose.expected)}{s.lastClose.gap !== 0 && <> · <b>{s.lastClose.gap < 0 ? L('manque de') : L('excédent de')} {plain(Math.abs(s.lastClose.gap))}</b></>}</p>}
 
-    <h3 className="cn-sub">{L('Mes dernières opérations')}</h3>
+    <h3 className="cn-sub">{L(cashier ? 'Opérations d’aujourd’hui' : 'Mes dernières opérations')}</h3>
     {view.ops.length === 0 ? <p className="cn-hint">{L('Aucune opération pour le moment.')}</p> : <ul className="cn-list">{view.ops.slice(0, 40).map(o => {
       const off = cancelled.has(o.id);
       const locked = o.kind !== 'CLOSE' && s.closedThrough !== null && o.opDate <= s.closedThrough;
       const photos = o.photos ?? [];
-      const canAttach = view.canWrite && !offlineView && o.kind !== 'CANCEL' && photos.length < (view.maxPhotos ?? 3);
-      const canCancel = view.canWrite && !offlineView && !off && o.kind !== 'CANCEL' && !locked && (o.kind !== 'CLOSE' || s.lastClose?.id === o.id);
+      const canAttach = view.canWrite && !cashier && !offlineView && o.kind !== 'CANCEL' && photos.length < (view.maxPhotos ?? 3);
+      const canCancel = view.canWrite && !cashier && !offlineView && !off && o.kind !== 'CANCEL' && !locked && (o.kind !== 'CLOSE' || s.lastClose?.id === o.id);
       return <li key={o.id} className={off ? 'cn-off' : ''}>
         <span><b>{L(KIND_LABEL[o.kind])}</b> · {opText(o)}<small>{dateText(o.opDate)}{o.label ? ` · ${o.label}` : ''}{off ? ` · ${L('annulée')}` : ''}{locked ? ` · ${L('journée clôturée')}` : ''}</small></span>
         <span className="cn-row-actions">

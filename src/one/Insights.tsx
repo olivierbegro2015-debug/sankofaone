@@ -1,3 +1,4 @@
+import { isQuote } from './salesChain';
 import './lotBTerms';
 import { useEffect, useMemo, useState } from 'react';
 import { recordStatusLabel } from './reviewStatus';
@@ -72,7 +73,7 @@ export function FiscalCalendar({ workspace }: { workspace: Workspace }) {
 
 /** My Business : chiffre d’affaires, factures, évolution et factures récentes. */
 export function BusinessPilot({ workspace }: { workspace: Workspace }) {
-  const invoices = workspace.records.filter(r => r.kind === 'invoices');
+  const invoices = workspace.records.filter(r => r.kind === 'invoices' && !isQuote(r.data));
   const months = useMemo(() => monthlyRevenue(workspace.records), [workspace]);
   const total = invoices.reduce((s, r) => s + invoiceAmount(r), 0);
   const pending = invoices.filter(r => r.status !== 'APPROVED');
