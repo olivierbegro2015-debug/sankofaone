@@ -65,3 +65,9 @@
 .cn-outlook .cn-reminder { width: 100%; }
 .cn-due-list small { display: block; }
 .cn-asof { margin-top: 8px; }
+
+/* Carnet hors connexion : opérations gardées sur le téléphone, à part des chiffres confirmés. */
+.cn-pending { display: grid; gap: 10px; margin-top: 18px; padding: 14px; border: 1px dashed var(--c5-line, var(--border)); border-radius: 14px; min-width: 0; }
+.cn-pending .cn-sub { margin-top: 0; display: flex; align-items: center; gap: 6px; }
+.cn-keep, .cn-prepare { display: grid; gap: 10px; margin-top: 12px; min-width: 0; }
+.cn-keep input, .cn-prepare input, .cn-pending input { max-width: 100%; }

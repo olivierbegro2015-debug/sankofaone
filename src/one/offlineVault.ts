@@ -2,6 +2,8 @@
 // Activation volontaire par appareil et par compte. La clé n'existe qu'en mémoire : jamais en localStorage,
 // sessionStorage, cookie, IndexedDB ni service worker. Format partagé avec public/offline.js (écran de secours).
 import { minimizeSnapshot, nextSyncState, sanitizeDraftFields, SYNC_ENTITY, SYNC_INTENT, type OfflineDraftField, type SyncCommand, type SyncState, type VaultSnapshot } from './offlineSync';
+import { CARNET_DRAFT_MAX, compactView, isViewCopy, nextCarnetState, sanitizeCarnetDraft, sanitizeCarnetInput, type CarnetDraft, type CarnetDraftState, type CarnetSendResult, type CarnetView, type CarnetViewCopy } from './carnetOffline';
+import type { OpInput } from './carnet';
 import { autoSendable, CENSUS_DRAFT_MAX, censusBody, draftName, nextCensusState, sanitizeCensusDraft, type CensusDraft, type CensusDraftState, type CensusSendResult } from './desk/offlineCensus';
 
 export const VAULT_DB = 'sankofa-offline-vault';
@@ -20,7 +22,7 @@ export type VaultStatus = 'unsupported' | 'off' | 'locked' | 'unlocked';
 export class VaultError extends Error { constructor(public code: 'UNSUPPORTED' | 'WEAK_PASSPHRASE' | 'LOCKED' | 'QUOTA' | 'TOO_LARGE' | 'WRONG_ACCOUNT' | 'CORRUPTED' | 'EXISTS', message: string) { super(message); } }
 
 interface VaultMeta { userId: string; v: 1; salt: string; iterations: number; check: { iv: string; ct: string }; createdAt: string; ttlDays: number; lastSyncedAt?: string }
-interface VaultItem { key: string; userId: string; businessId: string; type: 'snapshot' | 'op' | 'census' | 'form'; id: string; iv: string; ct: string; state?: SyncState | CensusDraftState | undefined; updatedAt: string; expiresAt: string }
+interface VaultItem { key: string; userId: string; businessId: string; type: 'snapshot' | 'op' | 'census' | 'form' | 'carnet' | 'carnetview'; id: string; iv: string; ct: string; state?: SyncState | CensusDraftState | CarnetDraftState | undefined; updatedAt: string; expiresAt: string }
 export interface LocalOp extends SyncCommand { state: SyncState; message?: string | undefined; server?: { fields: Partial<Record<OfflineDraftField, string>>; revision: number; title?: string | undefined } | undefined; draftTitle?: string | undefined }
 
 // ---------- encodage + cryptographie (pur, testable) ----------
@@ -131,7 +133,7 @@ export async function wipeVault(userId: string) {
 
 async function items(userId: string): Promise<VaultItem[]> { return tx(['items'], 'readonly', t => req(t.objectStore('items').index('byUser').getAll(userId))) as Promise<VaultItem[]>; }
 async function purgeExpired(userId: string) {
-  const now = Date.now(); const old = (await items(userId)).filter(i => Date.parse(i.expiresAt) < now && (i.type === 'snapshot' || i.type === 'form' || i.state === 'SYNCED'));
+  const now = Date.now(); const old = (await items(userId)).filter(i => Date.parse(i.expiresAt) < now && (i.type === 'snapshot' || i.type === 'form' || i.type === 'carnetview' || i.state === 'SYNCED'));
   if (old.length) await tx(['items'], 'readwrite', t => { for (const i of old) t.objectStore('items').delete(i.key); });
 }
 async function putItem(userId: string, businessId: string, type: VaultItem['type'], id: string, data: unknown, state?: VaultItem['state']) {
@@ -320,6 +322,77 @@ export async function sendCensusDrafts(userId: string, deskKey: string, send: (b
   const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
   if (!locks) return run();
   return (await locks.request('sankofa-offline-sync', { ifAvailable: true }, async lock => lock ? run() : { created: [], busy: true })) as { created: { id: string; reference: string; name: string }[]; busy?: boolean; stopped?: string | undefined };
+}
+
+// ---------- carnet de la journée hors connexion (règles dans carnetOffline.ts) ----------
+/** Nombre d'opérations du carnet gardées pour cette entreprise (sans déverrouiller : rien n'est déchiffré). */
+export async function carnetDraftCount(userId: string, businessId?: string): Promise<number> {
+  try { return (await items(userId)).filter(i => i.type === 'carnet' && (!businessId || i.businessId === businessId)).length; } catch { return 0; }
+}
+export async function listCarnetDrafts(userId: string, businessId: string): Promise<CarnetDraft[]> {
+  const key = keyFor(userId);
+  const out: CarnetDraft[] = [];
+  for (const it of (await items(userId)).filter(i => i.type === 'carnet' && i.businessId === businessId)) {
+    try {
+      const d = sanitizeCarnetDraft(await open<unknown>(key, it, aad(userId, businessId, `carnet:${it.id}`)));
+      // Un envoi coupé en plein vol (onglet fermé) devient « à renvoyer » : le renvoi garde la même référence.
+      if (d && d.userId === userId && d.businessId === businessId && d.id === it.id) out.push({ ...d, state: d.state === 'SYNC_CHECK' ? 'UNKNOWN_RESULT' : d.state });
+    } catch { /* élément illisible : ignoré, jamais envoyé */ }
+  }
+  return out.sort((x, y) => x.savedAt.localeCompare(y.savedAt) || x.id.localeCompare(y.id));
+}
+export async function saveCarnetDraft(draft: CarnetDraft) {
+  const clean = sanitizeCarnetDraft(draft);
+  if (!clean) throw new Error('Cette opération ne peut pas être gardée sur cet appareil.');
+  const others = (await listCarnetDrafts(clean.userId, clean.businessId)).filter(d => d.id !== clean.id);
+  if (others.length >= CARNET_DRAFT_MAX) throw new VaultError('QUOTA', `Trop d’opérations gardées sur ce téléphone (${CARNET_DRAFT_MAX} au maximum). Envoie-les d’abord.`);
+  await putItem(clean.userId, clean.businessId, 'carnet', clean.id, clean, clean.state);
+  return clean;
+}
+export async function deleteCarnetDraft(userId: string, id: string) {
+  keyFor(userId);
+  await tx(['items'], 'readwrite', t => { t.objectStore('items').delete(`${userId}:carnet:${id}`); }); emit();
+}
+/**
+ * Envoi manuel des opérations gardées, dans l'ordre de saisie, un onglet à la fois. L'envoi s'arrête à la première
+ * opération qui n'est pas écrite : une suivante peut en dépendre (un règlement après sa vente). Une opération écrite
+ * est effacée de l'appareil ; la reprise repart donc de la première non écrite, avec sa référence d'origine.
+ */
+export async function sendCarnetDrafts(userId: string, businessId: string, send: (input: OpInput) => Promise<CarnetSendResult>): Promise<{ sent: number; busy?: boolean; stopped?: string | undefined }> {
+  keyFor(userId);
+  const run = async () => {
+    let sent = 0;
+    for (const d of await listCarnetDrafts(userId, businessId)) {
+      if (!unlockedFor(userId)) return { sent, stopped: 'Le coffre a été verrouillé.' };
+      const input = sanitizeCarnetInput(d.input);
+      if (!input) return { sent, stopped: 'Une opération gardée est illisible : retire-la puis renvoie les suivantes.' };
+      await saveCarnetDraft({ ...d, state: 'SYNC_CHECK', updatedAt: new Date().toISOString() });
+      let r: CarnetSendResult;
+      try { r = await send(input); } catch { r = { ok: false }; }
+      const next = nextCarnetState(r);
+      if (next === 'SENT') { await deleteCarnetDraft(userId, d.id); sent++; continue; }
+      await saveCarnetDraft({ ...d, state: next, updatedAt: new Date().toISOString(), message: r.ok ? undefined : r.message });
+      if (next === 'QUEUED') return { sent, stopped: (!r.ok && r.message) || 'Pas de connexion : réessaie dès que le réseau revient.' };
+      if (next === 'UNKNOWN_RESULT') return { sent, stopped: 'La connexion a été coupée pendant l’envoi. Renvoie quand le réseau revient : rien ne sera écrit deux fois.' };
+      return { sent, stopped: 'Une opération a été refusée : corrige-la ou retire-la, puis renvoie les suivantes.' };
+    }
+    return { sent };
+  };
+  const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
+  if (!locks) return run();
+  return (await locks.request('sankofa-offline-sync', { ifAvailable: true }, async lock => lock ? run() : { sent: 0, busy: true })) as { sent: number; busy?: boolean; stopped?: string | undefined };
+}
+/** Dernière copie des chiffres confirmés du carnet ; coffre fermé = rien n'est écrit. Trop volumineuse = pas de copie. */
+export async function saveCarnetView(userId: string, businessId: string, view: CarnetView): Promise<boolean> {
+  if (!unlockedFor(userId)) return false;
+  try { await putItem(userId, businessId, 'carnetview', businessId, compactView(view)); return true; } catch { return false; }
+}
+export async function readCarnetView(userId: string, businessId: string): Promise<CarnetViewCopy | null> {
+  if (!unlockedFor(userId)) return null;
+  const key = keyFor(userId);
+  const it = (await items(userId)).find(i => i.type === 'carnetview' && i.id === businessId && i.businessId === businessId);
+  if (!it || Date.parse(it.expiresAt) < Date.now()) return null;
+  try { const copy = await open<unknown>(key, it, aad(userId, businessId, `carnetview:${businessId}`)); return isViewCopy(copy) ? copy : null; } catch { return null; }
 }
 
 export async function lastSyncedAt(userId: string) { try { return (await meta(userId))?.lastSyncedAt ?? null; } catch { return null; } }

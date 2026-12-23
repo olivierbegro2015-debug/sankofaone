@@ -6,9 +6,12 @@ import type { RecordItem } from './types';
 import { setUnsaved } from './unsavedWork';
 // Gérer · Carnet de la journée (cahier du 17 déc. 2026, GER) : vendu, reçu, reste à recevoir, caisse, clôture.
 // Every figure comes from the server; this screen only collects one operation at a time and shows the last durable state.
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeftRight, BookOpenCheck, Camera, CheckCircle2, Image as ImageIcon, HandCoins, Lock, MessageCircle, PiggyBank, Receipt, ShoppingBag, Undo2, Wallet } from 'lucide-react';
-import { request, ApiRequestError } from './api';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowLeftRight, BookOpenCheck, Camera, CheckCircle2, CloudUpload, Image as ImageIcon, HandCoins, Lock, MessageCircle, Pencil, PiggyBank, Receipt, ShoppingBag, Smartphone, Trash2, Undo2, Wallet, WifiOff } from 'lucide-react';
+import { request, ApiRequestError, currentUserId } from './api';
+import { CARNET_DRAFT_LABELS, keepable, pendingTotals, staleView, type CarnetDraft, type CarnetDraftState, type CarnetSendResult, type CarnetView } from './carnetOffline';
+import { carnetDraftCount, deleteCarnetDraft, listCarnetDrafts, readCarnetView, saveCarnetDraft, saveCarnetView, sendCarnetDrafts, vaultStatus, type VaultStatus } from './offlineVault';
+import { DeskVaultGate, type VaultGateCopy } from './desk/DeskVaultGate';
 import { reportLoadError } from './loadError';
 import { L, appLocale, wholeNumber } from './appI18n';
 import { ACCOUNTS, ACCOUNT_LABEL, KIND_LABEL, inputError, receivedTotal, reminderMessage, type Account, type CarnetOp, type CarnetState, type OpInput, type OpKind } from './carnet';
@@ -17,11 +20,20 @@ import { PHOTO_TYPE_LABEL, prefillFromReading, type PhotoReading, type PhotoType
 import './carnet.css';
 import './carnetTerms';
 
-type View = { currency: string; today: string; state: CarnetState; day: { sold: number; received: number; spent: number; credit: number; net: number; count: number }; ops: CarnetOp[]; total: number; canWrite: boolean; maxPhotos?: number };
+type View = CarnetView;
+const VAULT_COPY: VaultGateCopy = {
+  off: 'Choisis une phrase secrète pour ce téléphone. Elle chiffre ce que ton carnet garde ici sans réseau. Sans elle, personne ne peut le lire, même pas toi : note-la bien.',
+  locked: 'Tape ta phrase secrète pour ouvrir ce que ton carnet garde sur ce téléphone.',
+  unsupported: 'Ce téléphone ne permet pas de garder ton carnet sans réseau (navigation privée ou stockage désactivé).',
+};
+const deviceToday = () => new Date().toISOString().slice(0, 10);
+/** Lecture impossible faute de réseau (et non refus du serveur). */
+const networkDown = (e: unknown) => e instanceof ApiRequestError ? e.code === 'OFFLINE' : e instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine);
 type Mode = Exclude<OpKind, 'CANCEL'>;
 type Form = { amount: string; cash: string; mobile: string; bank: string; account: Account; toAccount: Account; customer: string; label: string; reason: string; opDate: string; dueDate: string };
 const digits = (v: string) => v.replace(/\D/g, '').slice(0, 13);
 const newRef = () => crypto.randomUUID();
+const formOf = (i: OpInput): Form => ({ amount: String(i.amount), cash: i.received?.CASH ? String(i.received.CASH) : '', mobile: i.received?.MOBILE ? String(i.received.MOBILE) : '', bank: i.received?.BANK ? String(i.received.BANK) : '', account: i.account ?? 'CASH', toAccount: i.toAccount ?? 'MOBILE', customer: i.customer ?? '', label: i.label ?? '', reason: '', opDate: i.opDate, dueDate: i.dueDate ?? '' });
 const blank = (today: string): Form => ({ amount: '', cash: '', mobile: '', bank: '', account: 'CASH', toAccount: 'MOBILE', customer: '', label: '', reason: '', opDate: today, dueDate: '' });
 const OTHER: Mode[] = ['OPENING', 'OWNER_IN', 'OWNER_OUT', 'TRANSFER'];
 const TITLE: Record<Mode, string> = { SALE: 'Enregistrer une vente', EXPENSE: 'Enregistrer une dépense', SETTLEMENT: 'Un client me paie', OPENING: 'Argent de départ', OWNER_IN: 'Versement personnel', OWNER_OUT: 'Retrait personnel', TRANSFER: 'Transfert', CLOSE: 'Clôturer ma journée' };
@@ -53,13 +65,64 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
   const [viewing, setViewing] = useState<{ id: string; docType: string } | null>(null);
   const uid = useId();
   const base = `/v2/businesses/${businessId}/carnet`;
+  // Hors connexion (OFF-01 à OFF-05) : dernière copie chiffrée des chiffres, opérations gardées, envoi à la demande.
+  const [userId, setUserId] = useState('');
+  const [vault, setVault] = useState<VaultStatus | null>(null);
+  const [drafts, setDrafts] = useState<CarnetDraft[]>([]);
+  const [keptCount, setKeptCount] = useState(0);
+  const [stale, setStale] = useState<string | null>(null);
+  const [noNetwork, setNoNetwork] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [keepOffer, setKeepOffer] = useState<{ input: OpInput; state: CarnetDraftState } | null>(null);
+  const [fixing, setFixing] = useState<CarnetDraft | null>(null);
+  const [removing, setRemoving] = useState('');
+  const [syncNote, setSyncNote] = useState('');
+  const [prepare, setPrepare] = useState(false);
+  const hasView = useRef(false);
+  const refreshLocal = useCallback(async (uid: string) => {
+    if (!uid) return;
+    const st = await vaultStatus(uid); setVault(st);
+    setKeptCount(await carnetDraftCount(uid, businessId));
+    setDrafts(st === 'unlocked' ? await listCarnetDrafts(uid, businessId).catch(() => []) : []);
+  }, [businessId]);
+  const show = useCallback((v: View, uid: string) => {
+    hasView.current = true; setView(v); setStale(null); setNoNetwork(false); setBlocked('');
+    if (uid) void saveCarnetView(uid, businessId, v);
+  }, [businessId]);
+  const load = useCallback(async (alive: () => boolean = () => true) => {
+    const uid = await currentUserId().catch(() => '');
+    if (!alive()) return;
+    setUserId(uid); await refreshLocal(uid);
+    try { const v = await request<View>(base, { fresh: true }); if (alive()) show(v, uid); }
+    catch (e) {
+      if (!alive()) return;
+      if (!networkDown(e)) { setBlocked(e instanceof Error ? e.message : ''); reportLoadError(e); return; }
+      // Pas de réseau : la dernière copie chiffrée, si le coffre de ce compte est ouvert. Rien n'est lu en clair.
+      const copy = uid ? await readCarnetView(uid, businessId).catch(() => null) : null;
+      if (!alive()) return;
+      setNoNetwork(true);
+      if (copy) { hasView.current = true; setView(staleView(copy, deviceToday())); setStale(copy.savedAt); setBlocked(''); }
+      else if (!hasView.current) setBlocked(e instanceof Error ? e.message : '');
+    }
+  }, [base, businessId, refreshLocal, show]);
   useEffect(() => {
-    let live = true;
-    request<View>(base, { fresh: true }).then(v => { if (live) { setView(v); setBlocked(''); } }).catch(e => { if (live) { setBlocked(e instanceof Error ? e.message : ''); reportLoadError(e); } });
-    return () => { live = false; };
-  }, [base]);
+    let live = true; const alive = () => live;
+    setOnline(navigator.onLine); void load(alive);
+    const on = () => { setOnline(true); void load(alive); };
+    const off = () => setOnline(false);
+    // Le coffre vient d'être ouvert ou modifié : relire ce qui est gardé ; sans chiffres à l'écran, retenter la lecture.
+    const onVault = () => { if (hasView.current) void currentUserId().then(refreshLocal).catch(() => undefined); else void load(alive); };
+    addEventListener('online', on); addEventListener('offline', off); addEventListener('one:vault', onVault);
+    return () => { live = false; removeEventListener('online', on); removeEventListener('offline', off); removeEventListener('one:vault', onVault); };
+  }, [load, refreshLocal]);
   useEffect(() => { const key = `carnet:${businessId}`; setUnsaved(key, Boolean((mode && [form.amount, form.cash, form.mobile, form.bank, form.customer, form.label, form.reason].some(Boolean)) || photo || pending || attaching?.photo || cancelling?.reason)); return () => setUnsaved(key, false); }, [businessId, mode, form, photo, pending, attaching, cancelling]);
-  if (!view) return blocked ? <section className="c5-panel"><h2 className="c5-panel-title"><BookOpenCheck size={18} aria-hidden /> {L('Mon carnet du jour')}</h2><p className="c5-note" role="alert">{blocked}</p></section> : null;
+  if (!view) return blocked ? <section className="c5-panel cn" aria-label={L('Mon carnet du jour')}><h2 className="c5-panel-title"><BookOpenCheck size={18} aria-hidden /> {L('Mon carnet du jour')}</h2>
+    {!noNetwork ? <p className="c5-note" role="alert">{blocked}</p> : <>
+      <p className="c5-note" role="alert"><WifiOff size={15} aria-hidden /> {L('Pas de connexion : ton carnet ne peut pas être lu pour le moment.')}</p>
+      {userId && vault !== 'unlocked' && <DeskVaultGate userId={userId} copy={VAULT_COPY}><span /></DeskVaultGate>}
+      {vault === 'unlocked' && <p className="cn-hint">{L('Ce téléphone n’a pas encore de copie de ce carnet. Ouvre-le une fois avec Internet, coffre ouvert : tu pourras ensuite continuer sans réseau.')}</p>}
+    </>}
+  </section> : null;
 
   const unit = view.currency === 'XOF' || view.currency === 'XAF' ? 'FCFA' : view.currency;
   // UX-05 : montants masqués à la demande ; la saisie en cours et le message de relance gardent le vrai montant.
@@ -70,7 +133,10 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
   const s = view.state;
   const carnetDue = carnetDueItems(s);
   const dayClosed = s.closedThrough !== null && s.closedThrough >= view.today;
-  const open = (m: Mode, preset: Partial<Form> = {}) => { setMode(m); setForm({ ...blank(view.today), ...preset }); setRef(newRef()); setError(null); setNotice(''); setMore(false); setReminder(null); setPhoto(null); setAttaching(null); };
+  // Chiffres relus sur le téléphone : ce qui demande le serveur (clôture, annulation, photo) attend le réseau.
+  const offlineView = stale !== null;
+  const waiting = pendingTotals(drafts);
+  const open = (m: Mode, preset: Partial<Form> = {}) => { setMode(m); setForm({ ...blank(view.today), ...preset }); setRef(newRef()); setError(null); setNotice(''); setMore(false); setReminder(null); setPhoto(null); setAttaching(null); setKeepOffer(null); setFixing(null); setSyncNote(''); };
   const set = (patch: Partial<Form>) => setForm(f => ({ ...f, ...patch }));
   const sold = Number(form.amount || 0);
   const got = Number(form.cash || 0) + Number(form.mobile || 0) + Number(form.bank || 0);
@@ -91,20 +157,70 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
     setBusy(true); setError(null);
     try {
       const v = await request<View & { replayed: boolean; op?: CarnetOp }>(base, { method: 'POST', body: JSON.stringify(input) });
-      setView(v); setMode(null); setCancelling(null); setNotice(done);
+      show(v, userId); setMode(null); setCancelling(null); setNotice(done); setKeepOffer(null);
+      // Une opération gardée puis corrigée vient d'être écrite : elle n'a plus rien à faire sur le téléphone.
+      if (fixing && userId) { await deleteCarnetDraft(userId, fixing.id).catch(() => undefined); setFixing(null); await refreshLocal(userId); }
       const picked = input.kind === 'CANCEL' ? null : photo; setPhoto(null);
       if (picked && v.op) await attach(v.op.id, picked, done);
     } catch (e) {
+      // Le réseau manque : l'opération peut être gardée chiffrée ici, avec la même référence, pour être envoyée plus tard.
+      if (e instanceof ApiRequestError && (e.code === 'OFFLINE' || e.code === 'UNKNOWN_RESULT') && keepable(input.kind)) { await keep(input, e.code === 'OFFLINE' ? 'QUEUED' : 'UNKNOWN_RESULT'); return; }
       const field = e instanceof ApiRequestError && e.details && typeof e.details === 'object' ? String((e.details as { field?: unknown }).field ?? '') : '';
       setError({ field, message: e instanceof Error ? e.message : L('Envoi impossible. Ta saisie est gardée : réessaie.') });
     } finally { setBusy(false); }
   }
+  /** OFF-01 : gardée seulement dans le coffre ouvert de ce compte ; si le téléphone ne peut pas la garder, c'est dit. */
+  async function keep(input: OpInput, state: CarnetDraftState) {
+    if (!userId || vault !== 'unlocked') {
+      setKeepOffer({ input, state });
+      setError({ field: 'keep', message: L('Pas de connexion : rien n’est enregistré. Ta saisie reste à l’écran.') });
+      return;
+    }
+    const at = new Date().toISOString();
+    try {
+      await saveCarnetDraft({ id: input.clientRef, userId, businessId, savedAt: fixing?.savedAt ?? at, updatedAt: at, state, input });
+      setNotice(`${L('Gardé sur ce téléphone, pas encore dans ton carnet. Envoie-le dès que le réseau revient.')}${photo ? ` ${L('La photo n’est pas gardée : ajoute-la après l’envoi.')}` : ''}`);
+      setMode(null); setPhoto(null); setKeepOffer(null); setFixing(null); setError(null);
+    } catch (x) { setError({ field: 'keep', message: `${L('Ce téléphone n’a pas pu garder l’opération. Ta saisie reste à l’écran.')} ${x instanceof Error ? L(x.message) : ''}`.trim() }); }
+    await refreshLocal(userId);
+  }
+  /** OFF-02 : envoi demandé par la personne, dans l'ordre de saisie, arrêté à la première opération non écrite. */
+  async function sendKept() {
+    if (!userId || busy) return;
+    setBusy(true); setSyncNote(''); setNotice(''); setError(null);
+    const last: { view: View | null } = { view: null };
+    try {
+      const r = await sendCarnetDrafts(userId, businessId, async (input): Promise<CarnetSendResult> => {
+        try { last.view = await request<View>(base, { method: 'POST', body: JSON.stringify(input) }); return { ok: true }; }
+        catch (e) { return e instanceof ApiRequestError ? { ok: false, status: e.status, code: e.code, message: e.message } : { ok: false }; }
+      });
+      if (last.view) show(last.view, userId);
+      const done = r.sent ? `${r.sent} ${L('opération(s) écrite(s) dans ton carnet.')}` : '';
+      if (r.busy) setSyncNote(L('Un envoi est déjà en cours dans un autre onglet.'));
+      else if (r.stopped) setSyncNote(`${done} ${L(r.stopped)}`.trim());
+      else setNotice(done);
+    } catch (e) { setSyncNote(e instanceof Error ? L(e.message) : L('Envoi impossible.')); }
+    finally { setBusy(false); await refreshLocal(userId); }
+  }
+  async function removeKept(id: string) {
+    if (removing !== id) { setRemoving(id); return; }
+    setRemoving('');
+    try { await deleteCarnetDraft(userId, id); } catch (e) { setSyncNote(e instanceof Error ? L(e.message) : L('Suppression impossible.')); }
+    await refreshLocal(userId);
+  }
+  function fixKept(d: CarnetDraft) {
+    setMode(d.input.kind as Mode); setForm(formOf(d.input)); setRef(d.id); setFixing(d); setKeepOffer(null); setPhoto(null); setNotice(''); setSyncNote('');
+    setError(d.message ? { field: '', message: d.message } : null);
+  }
+  const keptText = (i: OpInput) => i.kind === 'SALE' ? `${plain(i.amount)} · ${L('reçu')} ${plain(receivedTotal(i.received))}${i.customer ? ` · ${i.customer}` : ''}`
+    : i.kind === 'TRANSFER' ? `${plain(i.amount)} · ${L(ACCOUNT_LABEL[i.account ?? 'CASH'])} → ${L(ACCOUNT_LABEL[i.toAccount ?? 'MOBILE'])}`
+    : `${plain(i.amount)}${i.account ? ` · ${L(ACCOUNT_LABEL[i.account])}` : ''}${i.customer ? ` · ${i.customer}` : ''}`;
   /** The operation is already saved when the photo leaves: a failed photo never loses or repeats the operation. */
   async function attach(opId: string, picked: PickedPhoto, done: string) {
     setBusy(true);
     try {
       await sendPhoto(businessId, opId, picked);
-      setView(await request<View>(base, { fresh: true })); setPending(null); setAttaching(null); setNotice(`${done} ${L('La photo est jointe.')}`);
+      show(await request<View>(base, { fresh: true }), userId); setPending(null); setAttaching(null); setNotice(`${done} ${L('La photo est jointe.')}`);
     } catch (e) {
       setPending({ opId, photo: picked }); setNotice('');
       setError({ field: 'photo', message: `${L('L’opération est enregistrée, mais la photo n’est pas partie.')} ${e instanceof Error ? e.message : ''}`.trim() });
@@ -136,6 +252,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
   return <section className="c5-panel cn" aria-label={L('Mon carnet du jour')}>
     <h2 className="c5-panel-title"><BookOpenCheck size={18} aria-hidden /> {L('Mon carnet du jour')} <small className="cn-date">{dateText(view.today)}</small></h2>
     <AmountToggle />
+    {offlineView && <p className="c5-note" role="status" data-testid="carnet-stale"><WifiOff size={15} aria-hidden /> {L('Hors connexion : chiffres connus le')} {new Date(stale).toLocaleString(appLocale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</p>}
     <dl className="cn-figures">
       <div><dt><ShoppingBag size={18} aria-hidden /> {L('Vendu aujourd’hui')}</dt><dd>{money(view.day.sold)}</dd><small>{L('Ce que mes clients ont acheté.')}</small></div>
       <div><dt><Wallet size={18} aria-hidden /> {L('Reçu aujourd’hui')}</dt><dd>{money(view.day.received)}</dd><small>{L('L’argent vraiment entré.')}</small></div>
@@ -156,7 +273,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
       <button type="button" className="c5-btn secondary" onClick={() => open('EXPENSE')}><Receipt size={18} aria-hidden /> {L('Une dépense')}</button>
       <button type="button" className="c5-btn secondary" onClick={() => open('SETTLEMENT')}><HandCoins size={18} aria-hidden /> {L('Un client me paie')}</button>
       <button type="button" className="c5-btn secondary" aria-expanded={more} onClick={() => setMore(!more)}><ArrowLeftRight size={18} aria-hidden /> {L('Autre mouvement')}</button>
-      <button type="button" className="c5-btn secondary" onClick={() => open('CLOSE')}><Lock size={18} aria-hidden /> {L('Clôturer ma journée')}</button>
+      {!offlineView && <button type="button" className="c5-btn secondary" onClick={() => open('CLOSE')}><Lock size={18} aria-hidden /> {L('Clôturer ma journée')}</button>}
     </div>}
     {view.canWrite && !mode && !dayClosed && more && <div className="c5-chips-row" role="group" aria-label={L('Autre mouvement')}>{OTHER.map(m => <button key={m} type="button" className="c5-opt c5-opt-sm" onClick={() => open(m)}>{m === 'OPENING' || m === 'OWNER_IN' ? <PiggyBank size={15} aria-hidden /> : <ArrowLeftRight size={15} aria-hidden />} {L(TITLE[m])}</button>)}</div>}
 
@@ -191,11 +308,29 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
         {form.amount !== '' && counted !== s.balances.CASH && <label>{L('Explique l’écart si tu le connais (facultatif)')}<input value={form.reason} maxLength={300} onChange={e => set({ reason: e.target.value })} /></label>}
         <p className="cn-hint">{L('Après la clôture, cette journée ne peut plus être changée. L’écart est noté, aucune dépense n’est créée à ta place.')}</p>
       </>}
-      {mode !== 'CLOSE' && <PhotoField businessId={businessId} value={photo} onChange={setPhoto} onRead={applyReading} disabled={busy} />}
+      {mode !== 'CLOSE' && !offlineView && <PhotoField businessId={businessId} value={photo} onChange={setPhoto} onRead={applyReading} disabled={busy} />}
       <label>{L('Date')}<input type="date" max={view.today} value={form.opDate} onChange={e => set({ opDate: e.target.value })} {...describe('opDate')} /></label>
       {error && <p className="one-r-error" role="alert" id={`${uid}-err`}>{error.message}</p>}
-      <div className="cn-actions"><button className="c5-btn" disabled={busy}>{busy ? L('Enregistrement…') : mode === 'CLOSE' ? L('Clôturer') : L('Enregistrer')}</button><button type="button" className="c5-btn secondary" disabled={busy} onClick={() => { setMode(null); setError(null); }}>{L('Annuler')}</button></div>
+      {keepOffer && userId && <div className="cn-keep" data-testid="carnet-keep"><DeskVaultGate userId={userId} copy={VAULT_COPY}><button type="button" className="c5-btn" disabled={busy} onClick={() => void keep(keepOffer.input, keepOffer.state)}><Smartphone size={16} aria-hidden /> {L('Garder sur ce téléphone')}</button></DeskVaultGate></div>}
+      <div className="cn-actions"><button className="c5-btn" disabled={busy}>{busy ? L('Enregistrement…') : mode === 'CLOSE' ? L('Clôturer') : L('Enregistrer')}</button><button type="button" className="c5-btn secondary" disabled={busy} onClick={() => { setMode(null); setError(null); setKeepOffer(null); setFixing(null); }}>{L('Annuler')}</button></div>
     </form>}
+
+    {(drafts.length > 0 || keptCount > 0) && <div className="cn-pending" data-testid="carnet-pending">
+      <h3 className="cn-sub"><Smartphone size={16} aria-hidden /> {L('En attente d’envoi')} ({drafts.length || keptCount})</h3>
+      {vault !== 'unlocked' && userId ? <DeskVaultGate userId={userId} copy={VAULT_COPY}><span /></DeskVaultGate> : <>
+        <p className="cn-hint">{L('Gardées sur ce téléphone, pas encore dans ton carnet : les chiffres du dessus ne les comptent pas.')}</p>
+        <p className="cn-rest">{L('Ventes')} <b>{plain(waiting.sold)}</b> · {L('reçu')} <b>{plain(waiting.received)}</b> · {L('dépenses')} <b>{plain(waiting.spent)}</b></p>
+        <ul className="cn-list">{drafts.map(d => <li key={d.id}>
+          <span><b>{L(KIND_LABEL[d.input.kind])}</b> · {keptText(d.input)}<small>{dateText(d.input.opDate)}{d.input.label ? ` · ${d.input.label}` : ''} · {L(CARNET_DRAFT_LABELS[d.state])}{d.state === 'REJECTED' && d.message ? ` · ${d.message}` : ''}</small></span>
+          {!mode && <span className="cn-row-actions">
+            {d.state === 'REJECTED' && <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => fixKept(d)}><Pencil size={14} aria-hidden /> {L('Corriger')}</button>}
+            <button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => void removeKept(d.id)}><Trash2 size={14} aria-hidden /> {removing === d.id ? L('Confirmer le retrait') : L('Retirer')}</button>
+          </span>}
+        </li>)}</ul>
+        {syncNote && <p className="one-r-error" role="alert">{syncNote}</p>}
+        {!mode && <div className="cn-actions"><button type="button" className="c5-btn" disabled={busy || !online || drafts.length === 0} onClick={() => void sendKept()}><CloudUpload size={16} aria-hidden /> {busy ? L('Envoi…') : L('Envoyer maintenant')}</button>{!online && <span className="cn-hint">{L('L’envoi attend le retour du réseau.')}</span>}</div>}
+      </>}
+    </div>}
 
     {pending && !mode && <div className="c5-note" role="alert"><p>{error?.field === 'photo' ? error.message : L('L’opération est enregistrée, mais la photo n’est pas partie.')}</p>
       <div className="cn-actions"><button type="button" className="c5-btn small" disabled={busy} onClick={() => { setError(null); void attach(pending.opId, pending.photo, L('C’est enregistré.')); }}><Camera size={14} aria-hidden /> {busy ? L('Envoi…') : L('Renvoyer la photo')}</button><button type="button" className="c5-btn secondary small" disabled={busy} onClick={() => { setPending(null); setError(null); }}>{L('Laisser sans photo')}</button></div></div>}
@@ -223,12 +358,12 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
       const off = cancelled.has(o.id);
       const locked = o.kind !== 'CLOSE' && s.closedThrough !== null && o.opDate <= s.closedThrough;
       const photos = o.photos ?? [];
-      const canAttach = view.canWrite && o.kind !== 'CANCEL' && photos.length < (view.maxPhotos ?? 3);
-      const canCancel = view.canWrite && !off && o.kind !== 'CANCEL' && !locked && (o.kind !== 'CLOSE' || s.lastClose?.id === o.id);
+      const canAttach = view.canWrite && !offlineView && o.kind !== 'CANCEL' && photos.length < (view.maxPhotos ?? 3);
+      const canCancel = view.canWrite && !offlineView && !off && o.kind !== 'CANCEL' && !locked && (o.kind !== 'CLOSE' || s.lastClose?.id === o.id);
       return <li key={o.id} className={off ? 'cn-off' : ''}>
         <span><b>{L(KIND_LABEL[o.kind])}</b> · {opText(o)}<small>{dateText(o.opDate)}{o.label ? ` · ${o.label}` : ''}{off ? ` · ${L('annulée')}` : ''}{locked ? ` · ${L('journée clôturée')}` : ''}</small></span>
         <span className="cn-row-actions">
-          {photos.map((p, i) => <button key={p.id} type="button" className="c5-btn secondary small" aria-expanded={viewing?.id === p.id} onClick={() => setViewing(viewing?.id === p.id ? null : p)}><ImageIcon size={14} aria-hidden /> {L('Voir la photo')}{photos.length > 1 ? ` ${i + 1}` : ''}<span className="aux-visually-hidden"> · {L(PHOTO_TYPE_LABEL[p.docType as PhotoType] ?? PHOTO_TYPE_LABEL.OTHER)}</span></button>)}
+          {!offlineView && photos.map((p, i) => <button key={p.id} type="button" className="c5-btn secondary small" aria-expanded={viewing?.id === p.id} onClick={() => setViewing(viewing?.id === p.id ? null : p)}><ImageIcon size={14} aria-hidden /> {L('Voir la photo')}{photos.length > 1 ? ` ${i + 1}` : ''}<span className="aux-visually-hidden"> · {L(PHOTO_TYPE_LABEL[p.docType as PhotoType] ?? PHOTO_TYPE_LABEL.OTHER)}</span></button>)}
           {canAttach && attaching?.opId !== o.id && <button type="button" className="c5-btn secondary small" onClick={() => { setAttaching({ opId: o.id, photo: null }); setError(null); }}><Camera size={14} aria-hidden /> {L('Ajouter une photo')}</button>}
           {canCancel && cancelling?.id !== o.id && <button type="button" className="c5-btn secondary small" onClick={() => { setCancelling({ id: o.id, reason: '', ref: newRef() }); setError(null); }}><Undo2 size={14} aria-hidden /> {L(o.kind === 'CLOSE' ? 'Rouvrir' : 'Annuler')}</button>}
         </span>
@@ -246,6 +381,11 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
       </li>;
     })}</ul>}
     <p className="cn-hint">{L('Le carnet suit l’argent qui entre et qui sort. Il ne calcule pas ton bénéfice et ne remplace pas une comptabilité.')}</p>
+    {view.canWrite && userId && vault !== 'unsupported' && <div className="cn-prepare">
+      {vault === 'unlocked' ? <p className="cn-hint" data-testid="carnet-ready"><Smartphone size={14} aria-hidden /> {L('Ce téléphone est prêt pour continuer sans réseau.')}</p>
+        : <><button type="button" className="c5-btn secondary small" aria-expanded={prepare} onClick={() => setPrepare(!prepare)}><Smartphone size={14} aria-hidden /> {L('Continuer mon carnet sans réseau')}</button>
+          {prepare && <DeskVaultGate userId={userId} copy={VAULT_COPY}><span /></DeskVaultGate>}</>}
+    </div>}
   </section>;
 }
 
