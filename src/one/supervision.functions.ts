@@ -47,5 +47,5 @@ export const waveSetupStatus = createServerFn({ method: 'POST' })
     if (error || isAdmin !== true) throw new Error('Accès réservé à l’administration.');
     const { assertGlobalAdmin } = await import('./adminScope');
     await assertGlobalAdmin(context.supabase as never, context.userId);
-    return { apiKey: Boolean(process.env['WAVE_API_KEY']?.trim()), webhookSecret: Boolean(process.env['WAVE_WEBHOOK_SECRET']?.trim()) };
+    return { apiKey: Boolean(process.env['UDC_WAVE_BUSINESS_PAYMENTS_API_KEY']?.trim() || process.env['WAVE_API_KEY']?.trim()), webhookSecret: Boolean(process.env['WAVE_WEBHOOK_SECRET']?.trim()) };
   });

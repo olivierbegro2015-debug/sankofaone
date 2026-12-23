@@ -49,3 +49,24 @@ describe('Wave : confirmation et rapprochement', () => {
     expect(rpc[0]).toMatchObject({ p_status: 'PAID', p_amount: 5000, p_currency: 'XOF' });
   });
 });
+
+describe('Wave : connexion Wave Business', () => {
+  it('passe par la connexion quand elle est reliée, sinon par la clé du projet, jamais sans secret de confirmation', async () => {
+    const { waveConfig, WAVE_GATEWAY } = await import('./wave.server');
+    const linked = waveConfig({ LOVABLE_API_KEY: 'lov', UDC_WAVE_BUSINESS_PAYMENTS_API_KEY: 'conn', WAVE_API_KEY: 'old', WAVE_WEBHOOK_SECRET: 'w' })!;
+    expect(linked.via).toBe('connection');
+    expect(linked.base).toBe(WAVE_GATEWAY);
+    expect(linked.headers).toMatchObject({ Authorization: 'Bearer lov', 'X-Connection-Api-Key': 'conn' });
+    expect(JSON.stringify(linked)).not.toContain('old');
+    expect(waveConfig({ WAVE_API_KEY: 'old', WAVE_WEBHOOK_SECRET: 'w' })!.via).toBe('key');
+    expect(waveConfig({ LOVABLE_API_KEY: 'lov', UDC_WAVE_BUSINESS_PAYMENTS_API_KEY: 'conn' })).toBeNull();
+  });
+  it('ouvre la session de paiement à l’adresse de la connexion', async () => {
+    const { waveConfig, waveInit, WAVE_GATEWAY } = await import('./wave.server');
+    const cfg = waveConfig({ LOVABLE_API_KEY: 'lov', UDC_WAVE_BUSINESS_PAYMENTS_API_KEY: 'conn', WAVE_WEBHOOK_SECRET: 'w' })!;
+    let called = '';
+    const fetcher = (async (u: string) => { called = u; return new Response(JSON.stringify({ id: 'cos-1', wave_launch_url: 'https://pay.wave.com/c/cos-1' })); }) as unknown as typeof fetch;
+    expect(await waveInit(cfg, { transactionId: 'T', amount: 100, base: 'https://x', hash: '' }, fetcher)).toEqual({ id: 'cos-1', url: 'https://pay.wave.com/c/cos-1' });
+    expect(called).toBe(`${WAVE_GATEWAY}/checkout/sessions`);
+  });
+});

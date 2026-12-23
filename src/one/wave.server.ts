@@ -4,13 +4,25 @@ import { isSankofaTransaction } from './joonapay.server';
 
 type Db = { from: (t: string) => any; rpc: (fn: string, args: Record<string, unknown>) => any };
 
-/** Both secrets are required: no checkout without a way to verify Wave's confirmations. */
+/** Wave Business connection (Lovable connector gateway): the key stays in the connection, never in the project. */
+export const WAVE_GATEWAY = 'https://connector-gateway.lovable.dev/udc_wave_business_payments/v1';
+
+/**
+ * The webhook secret is always required: no checkout without a way to verify Wave's confirmations.
+ * Calls go through the linked Wave Business connection when it exists, otherwise directly with WAVE_API_KEY.
+ */
 export function waveConfig(env: Record<string, string | undefined> = process.env) {
-  const key = env['WAVE_API_KEY']?.trim(), secret = env['WAVE_WEBHOOK_SECRET']?.trim();
-  if (!key || !secret) return null;
+  const secret = env['WAVE_WEBHOOK_SECRET']?.trim();
+  if (!secret) return null;
+  const gateway = env['LOVABLE_API_KEY']?.trim(), connection = env['UDC_WAVE_BUSINESS_PAYMENTS_API_KEY']?.trim();
+  if (gateway && connection) {
+    return { secret, signing: null, base: WAVE_GATEWAY, via: 'connection' as const, headers: { Authorization: `Bearer ${gateway}`, 'X-Connection-Api-Key': connection, 'Content-Type': 'application/json' } };
+  }
+  const key = env['WAVE_API_KEY']?.trim();
+  if (!key) return null;
   // Some Wave API keys require signed requests (Wave answers 401 missing-signature otherwise): optional third secret.
   const signing = env['WAVE_SIGNING_SECRET']?.trim() || null;
-  return { key, secret, signing, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' } };
+  return { secret, signing, base: WAVE_API, via: 'key' as const, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' } };
 }
 
 async function hmacHex(secret: string, data: string) {
@@ -48,12 +60,12 @@ export async function verifyWaveWebhook(raw: string, headers: { get(name: string
 
 export async function waveInit(cfg: NonNullable<ReturnType<typeof waveConfig>>, p: { transactionId: string; amount: number; base: string; hash: string }, fetcher: typeof fetch = fetch) {
   const payload = JSON.stringify({ amount: String(p.amount), currency: 'XOF', client_reference: p.transactionId, success_url: `${p.base}/?paiement=${p.transactionId}${p.hash}`, error_url: `${p.base}/?paiement=echec${p.hash}` });
-  const res = await fetcher(`${WAVE_API}/checkout/sessions`, {
+  const res = await fetcher(`${cfg.base}/checkout/sessions`, {
     method: 'POST', headers: { ...(await waveRequestHeaders(cfg, payload)), 'Idempotency-Key': p.transactionId }, signal: AbortSignal.timeout(10000),
     body: payload,
   }).catch(() => null);
   const body = await res?.json().catch(() => null) as WaveSession | null;
-  if (!res?.ok || !body?.id || !body.wave_launch_url?.startsWith('https://')) { console.error('wave init', res?.status); return null; }
+  if (!res?.ok || !body?.id || !body.wave_launch_url?.startsWith('https://')) { console.error('wave init', cfg.via, res?.status, body && (body as { code?: string }).code); return null; }
   return { id: body.id, url: body.wave_launch_url };
 }
 
@@ -68,7 +80,7 @@ export async function rememberWaveReference(db: Db, transactionId: string, init:
 /** Re-fetches the checkout session from Wave and finalizes with Wave's amount/currency/status only. */
 export async function applyWavePayment(db: Db, cfg: NonNullable<ReturnType<typeof waveConfig>>, sessionId: string, fetcher: typeof fetch = fetch) {
   if (!/^[A-Za-z0-9_-]{4,80}$/.test(sessionId)) return 'IGNORED' as const;
-  const check = await fetcher(`${WAVE_API}/checkout/sessions/${sessionId}`, { headers: await waveRequestHeaders(cfg), signal: AbortSignal.timeout(8000) }).catch(() => null);
+  const check = await fetcher(`${cfg.base}/checkout/sessions/${sessionId}`, { headers: await waveRequestHeaders(cfg), signal: AbortSignal.timeout(8000) }).catch(() => null);
   const s = await check?.json().catch(() => null) as WaveSession | null;
   if (!check?.ok || !s) return 'CHECK_FAILED' as const;
   const tx = String(s.client_reference ?? '');
