@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INITIAL_STATE, normalizeState } from '@/one/whatsappBot';
-import { readTransaction, transactionTurn, waFeatureAccess } from '@/one/whatsappTransaction';
+import { readTransaction, transactionMenu, transactionTurn, waFeatureAccess } from '@/one/whatsappTransaction';
 import { availableWaFeatures, searchWaFeatures, sectionFeatures, WA_LANGS, WA_MENU_PAGE_SIZE, WA_SECTIONS, waFeatureUrl } from '@/one/whatsappTransactionCatalog';
 import { resolveWaIntent } from '@/one/whatsappIntent';
 import { PNRI_KEY, readPnri } from '@/one/whatsappPnri';
@@ -134,3 +134,15 @@ describe('Accès à toutes les fonctions WhatsApp existantes', () => {
     expect(transactionTurn(initial, 'SUIVI PNRI', base).replies.join('\n')).toContain('/suivi-pnri?country=CI');
   });
 });
+
+describe('raccourcis du menu d’accueil', () => {
+  it('chaque mot annoncé à l’accueil ouvre bien le carnet ou les devis et factures, dans les cinq langues', () => {
+    for (const lang of ['fr', 'en', 'pt', 'es', 'ar'] as const) {
+      const line = transactionMenu(lang).split('\n').find(l => l.startsWith('🧾')) ?? '';
+      const words = line.match(/\b(CARNET|DEVIS|FACTURE|QUOTE|INVOICE)\b/g) ?? [];
+      expect(words).toHaveLength(3);
+      expect(words.map(w => resolveWaIntent(w)?.feature)).toEqual(['carnet', 'invoices', 'invoices']);
+    }
+  });
+});
+

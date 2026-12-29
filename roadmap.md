@@ -144,3 +144,4 @@
 - [ ] Tutoriel (vidéo et guide) du carnet, dont le carnet WhatsApp : pas encore enregistré.
 - [x] 29 déc. 15:22 : WhatsApp en langue officielle du pays et en langues traditionnelles (traduction d’essai sous le texte officiel ; essais simulés, non publié). Restent : simulateur hors français, relecture par des locuteurs, voix enregistrées.
 - [ ] 29 déc. 15:22 : audit commencé (scénarios 1, 6, 10 ; facture soldée corrigée). Reste : 22 scénarios et audits par module.
+- [ ] 29 déc. : mettre la version revue de WhatsApp en ligne sur +225 07 01 96 99 65 (numéro actif et connecté chez Meta) ; rendre carnet, devis et factures visibles dès le menu d'accueil ; nom affiché « Sankofa one » refusé par Meta, à redemander par Olivier dans WhatsApp Manager.

@@ -60,8 +60,16 @@ const TIP: Record<WaLang, string> = {
   es: '💡 En cualquier momento: MENU para volver, VOLVER para corregir, IDIOMA o PAIS para cambiar.',
   ar: '💡 في أي وقت: MENU للعودة، RETOUR للتصحيح، LANGUE أو PAYS للتغيير.',
 };
+/** Raccourcis montrés dès l'accueil : ces mots ne sont dans aucun des chiffres du menu. */
+const SHORTCUTS: Record<WaLang, string> = {
+  fr: '🧾 Raccourcis : CARNET (ventes et dépenses) · DEVIS · FACTURE.',
+  en: '🧾 Shortcuts: CARNET (sales and expenses) · QUOTE · INVOICE.',
+  pt: '🧾 Atalhos: CARNET (vendas e despesas) · DEVIS (orçamento) · FACTURE (fatura).',
+  es: '🧾 Atajos: CARNET (ventas y gastos) · DEVIS (presupuesto) · FACTURE (factura).',
+  ar: '🧾 اختصارات: CARNET (المبيعات والمصاريف) · DEVIS (عرض سعر) · FACTURE (فاتورة).',
+};
 export function transactionMenu(lang: WaLang): string {
-  return [HELLO[lang][0], ...WA_SECTIONS.map((s, i) => `${i + 1} · *${waLabel(WA_SECTION_LABELS[s], lang)}* — ${HINT[s]?.[lang] ?? ''}`), HELLO[lang][1], TIP[lang], discoveryText(lang)].join('\n');
+  return [HELLO[lang][0], ...WA_SECTIONS.map((s, i) => `${i + 1} · *${waLabel(WA_SECTION_LABELS[s], lang)}* — ${HINT[s]?.[lang] ?? ''}`), HELLO[lang][1], SHORTCUTS[lang], TIP[lang], discoveryText(lang)].join('\n');
 }
 const DISCOVERY: Record<WaLang, string> = {
   fr: '🔎 FONCTIONS : tous les menus · RECHERCHE suivi du besoin (ex. RECHERCHE stock).',
