@@ -1,3 +1,6 @@
+import { leavesCarnet } from '@/one/whatsappCarnet';
+import { leavesSales } from '@/one/whatsappSales';
+import { toOfficial } from '@/one/whatsappOfficial';
 import { describe, expect, it } from 'vitest';
 import { INITIAL_STATE, normalizeState } from '@/one/whatsappBot';
 import { readTransaction, transactionMenu, transactionTurn, waFeatureAccess } from '@/one/whatsappTransaction';
@@ -146,3 +149,24 @@ describe('raccourcis du menu d’accueil', () => {
   });
 });
 
+
+describe('défauts trouvés à la relecture', () => {
+  it('une commande du menu n’est jamais prise pour un nom de client', () => {
+    for (const word of ['LANGUE EN', 'PAYS SN', 'ASSISTANCE', 'ACCUEIL', 'STOP IA', 'QUOTE']) {
+      expect(leavesCarnet(word, { step: 'customer' }), word).toBe(true);
+      expect(leavesSales(word, { step: 'client' }), word).toBe(true);
+    }
+    for (const name of ['Awa Koné', 'Boutique Aide Sociale', 'Pays Bas Services']) { expect(leavesCarnet(name, { step: 'customer' }), name).toBe(false); expect(leavesSales(name, { step: 'client' }), name).toBe(false); }
+  });
+  it('les phrases à valeur sont rendues dans la langue choisie, la valeur intacte', () => {
+    expect(toOfficial('Statut FNE : PENDING.', 'en')).toBe('FNE status: PENDING.');
+    expect(toOfficial('⚠️ La journée du 2026-12-28 est clôturée : choisis une date après, ou rouvre la clôture avec un motif.', 'es')).toContain('El día 2026-12-28 está cerrado');
+  });
+  it('STOP est confirmé dans la langue choisie et efface le reste', () => {
+    const state = transactionTurn({ ...INITIAL_STATE, country: 'CI' }, 'LANGUE EN', null).state;
+    const stopped = transactionTurn({ ...state, answers: { ...state.answers, _waDraft: 'x' } }, 'STOP', null);
+    expect(stopped.action).toBe('optout');
+    expect(readTransaction(stopped.state).lang).toBe('en');
+    expect(Object.keys(stopped.state.answers)).toHaveLength(1);
+  });
+});

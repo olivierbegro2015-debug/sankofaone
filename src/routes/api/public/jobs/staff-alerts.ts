@@ -19,7 +19,10 @@ export const Route = createFileRoute('/api/public/jobs/staff-alerts')({
           // WhatsApp: the translation of a traditional language asked for by someone is prepared here, one per run.
           const { produceWaTranslations } = await import('@/one/whatsappTrad.server');
           const wa = await produceWaTranslations(supabaseAdmin).catch(e => { console.error('whatsapp translations', (e as Error).message); return { waTranslated: null }; });
-          return Response.json({ success: true, ...sweep, ...esc, ...wa });
+          // Réponses et messages WhatsApp en échec : repris même quand personne d'autre n'écrit.
+          const { processPendingDeliveries } = await import('@/one/whatsappInbox.server');
+          const catchUp = await processPendingDeliveries(supabaseAdmin, { limit: 10, budgetMs: 4000 }).catch(e => { console.error('whatsapp catch-up', (e as Error).message); return { processed: -1, failed: 0 }; });
+          return Response.json({ success: true, ...sweep, ...esc, ...wa, waRecovered: catchUp.processed });
         } catch (e) {
           console.error('staff alerts', (e as Error).message);
           return Response.json({ success: false }, { status: 500 });

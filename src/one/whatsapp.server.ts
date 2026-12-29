@@ -285,7 +285,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     const { logWhatsAppMessage } = await import('./whatsappMessages.server');
     const { inboundMediaRef, mediaLabel } = await import('./whatsappMedia');
     const ref = inboundMediaRef(m as Record<string, unknown>);
-    await logWhatsAppMessage(db, { wa_id: wa, direction: 'in', author: 'client', kind: String(m.type ?? 'unknown').slice(0, 20), body: inCarnet || inSales ? '[réponse privée]' : input ?? (ref ? (ref.caption ?? mediaLabel(ref.kind)) : `[${String(m.type ?? 'message').slice(0, 20)}]`), meta_message_id: id, ...(ref ? { media_id: ref.mediaId, mime: ref.mime, filename: ref.filename } : {}) });
+    await logWhatsAppMessage(db, { wa_id: wa, direction: 'in', author: 'client', kind: String(m.type ?? 'unknown').slice(0, 20), body: /^\s*\d{6}\s*$/.test(input ?? '') ? '[code secret masqué]' : inCarnet || inSales ? '[réponse privée]' : input ?? (ref ? (ref.caption ?? mediaLabel(ref.kind)) : `[${String(m.type ?? 'message').slice(0, 20)}]`), meta_message_id: id, ...(ref ? { media_id: ref.mediaId, mime: ref.mime, filename: ref.filename } : {}) });
   }
   // Shown with the answer so the person can see what was understood.
   const heardPrefix = heard ? `🎙️ « ${heard.slice(0, 300)}${heard.length > 300 ? '…' : ''} »\n\n` : '';
@@ -346,7 +346,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     } else {
       const { data: generation, error: generationError } = await db.from('whatsapp_events').select('outcome').eq('kind', 'message').eq('external_id', id).maybeSingle();
       if (generationError) throw new Error(`whatsapp generation read failed: ${generationError.code}`);
-      let answer = 'La réponse précédente n’a pas pu être conservée. Renvoie ta question pour demander une nouvelle réponse à Djeli.';
+      let answer = (await import('./whatsappOfficial')).toOfficial('La réponse précédente n’a pas pu être conservée. Renvoie ta question pour demander une nouvelle réponse à Djeli.', readTransaction(turn.state).lang);
       if (generation?.outcome !== 'djeli_started') {
         const { error: markError } = await db.from('whatsapp_events').update({ outcome: 'djeli_started' }).eq('kind', 'message').eq('external_id', id);
         if (markError) throw new Error(`whatsapp generation claim failed: ${markError.code}`);
@@ -392,6 +392,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     const out = await runPinnedAction(db, contact.user_id, answers, turn.pin, publicBaseUrl());
     if (out.clear) { const { WA_DRAFT_KEY } = await import('./whatsappNative'); delete answers[WA_DRAFT_KEY]; }
     replies.push(out.reply);
+    turn.privateLog = true; // lien de signature personnel ou référence fiscale : jamais recopiés au back-office
   }
   if (turn.action === 'census') {
     const { SELF_CENSUS_KEY } = await import('./whatsappTransaction');
@@ -404,7 +405,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   if (turn.action === 'handoff') {
     await notifyAdvisors(db, wa, Boolean(contact.user_id));
     patch['handoff_at'] = new Date().toISOString();
-    replies.push('Un conseiller Legalis Africa va te répondre ici, aux heures ouvrables. Écris MENU pour revenir à l’assistant.');
+    replies.push('Un conseiller Legalis Africa va te répondre ici, aux heures ouvrables. Tant qu’il n’a pas pris la conversation, MENU te ramène à l’assistant.');
   }
   if (turn.action === 'link') {
     // linkAccount already cleared old-account answers. Do not restore them from the pre-link turn below.
@@ -425,7 +426,15 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   // The reply is stored in the outbox before the turn is marked processed: a retry never re-applies the turn,
   // and a failed send is retried from the outbox instead of being lost.
   const { queueReply, sendQueuedReply } = await import('./whatsappReplies.server');
-  if (body) await queueReply(db, id, wa, body, inboundAt, turn.privateLog ? '[chiffres privés envoyés au téléphone]' : undefined);
+  if (body) {
+    try { await queueReply(db, id, wa, body, inboundAt, turn.privateLog ? '[chiffres privés envoyés au téléphone]' : undefined); }
+    catch (e) {
+      // La réponse n'a pas pu être gardée : la conversation revient où elle était, pour que la reprise rejoue ce message
+      // (les écritures ont une référence unique, elles ne se font pas deux fois).
+      if (turn.action !== 'link') await saveContact(db, wa, { step: contact.step, country: contact.country, answers: contact.answers, handoff_at: contact.handoff_at, handoff_by: contact.handoff_by });
+      throw e;
+    }
+  }
   await finishEvent(db, 'message', id, body ? 'reply_queued' : 'no_reply');
   if (!body) return;
   const [status] = await Promise.all([sendQueuedReply(db, id, sendWhatsAppText).catch(() => 'retry_later'), markWhatsAppRead(id)]);

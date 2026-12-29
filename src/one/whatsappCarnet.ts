@@ -3,7 +3,7 @@
 // de la personne, et le serveur applique ensuite les mêmes règles que sur le site (carnet.server.ts).
 import { ACCOUNTS, inputError, type Account, type OpInput, type OpKind } from './carnet';
 import { CASHIER_ACCOUNTS } from './cashier';
-import { normalizeWaCommand, resolveWaIntent } from './whatsappIntent';
+import { normalizeWaCommand, resolveWaIntent, WA_GLOBAL_COMMAND } from './whatsappIntent';
 import type { WaLang } from './whatsappTransactionCatalog';
 
 export const WA_CARNET_KEY = '_waCarnet';
@@ -106,7 +106,8 @@ export function leavesCarnet(input: string, d: Pick<WaCarnet, 'step'>): boolean 
   const word = normalizeWaCommand(input);
   // Linking the number to another account always leaves the conversation.
   if (/^(MENU|STOP|ARRET|DESABONNER|START|BONJOUR|SALUT|HELLO)$/.test(word) || /^(LIER|LINK) [A-Z0-9-]{6,}$/.test(word) || (word.startsWith('WA:') && !/^WA:(ANSWER:\d+|BACK)$/.test(word))) return true;
-  if (d.step === 'customer' || d.step === 'reason') return word === 'CARNET';
+  if (WA_GLOBAL_COMMAND.test(word)) return true;
+  if (d.step === 'customer' || d.step === 'reason') return false;
   if (d.step === 'menu' && /^(VENTE|DEPENSE|SOLDE)$/.test(word)) return false;
   return /^(AIDE|LANGUE|LANGUAGE|IDIOMA|PAYS|COUNTRY|PAIS|DJELI|ASSISTANCE|CONSEILLER|SUPPORT|FONCTIONS|SIMULATEUR|CREER|SECURISER|GERER|DEVELOPPER)\b|^RECHERCHE /.test(word) || Boolean(resolveWaIntent(input));
 }
@@ -160,7 +161,7 @@ function lines(d: WaCarnet, lang: WaLang): string[] {
 export function prompt(d: WaCarnet, lang: WaLang, businesses: WaCarnetBusiness[] = []): string {
   // Where « 0 » is an amount (cash, Mobile Money, counted till), going back is written RETOUR.
   const zeroIsValue = d.step === 'cash' || d.step === 'mobile' || (d.step === 'amount' && d.action === 'CLOSE');
-  const back = zeroIsValue ? 'RETOUR · ANNULER · MENU' : t(lang, BACK);
+  const back = zeroIsValue ? t(lang, ['RETOUR · ANNULER · MENU', 'BACK · CANCEL · MENU', 'VOLTAR · CANCELAR · MENU', 'VOLVER · CANCELAR · MENU', 'RETOUR · ANNULER · MENU']) : t(lang, BACK);
   const join = (...x: string[]) => [...x, back].join('\n');
   switch (d.step) {
     case 'business': return [`🏢 ${t(lang, ['Quel carnet ? Envoie le numéro.', 'Which cash book? Send the number.', 'Que livro? Envia o número.', '¿Qué libro? Envía el número.', 'أي دفتر؟ أرسل الرقم.'])}`, ...businesses.map((b, i) => `${i + 1} · ${b.name}`), 'MENU'].join('\n');

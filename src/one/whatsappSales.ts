@@ -4,7 +4,7 @@
 import { isQuote, quoteConverted, quoteExpired } from './salesChain';
 import { invoiceAmount } from './insights';
 import { money, parseAmount, parseDue, t } from './whatsappCarnet';
-import { normalizeWaCommand, resolveWaIntent } from './whatsappIntent';
+import { normalizeWaCommand, resolveWaIntent, WA_GLOBAL_COMMAND } from './whatsappIntent';
 import type { WaLang } from './whatsappTransactionCatalog';
 import type { RecordItem } from './types';
 
@@ -69,7 +69,8 @@ export function leavesSales(input: string, d: Pick<WaSales, 'step'>): boolean {
   const word = normalizeWaCommand(input);
   // Linking the number to another account always leaves the conversation.
   if (/^(MENU|STOP|ARRET|DESABONNER|START|BONJOUR|SALUT|HELLO)$/.test(word) || /^(LIER|LINK) [A-Z0-9-]{6,}$/.test(word) || (word.startsWith('WA:') && !/^WA:(ANSWER:\d+|BACK)$/.test(word))) return true;
-  if (d.step === 'client' || d.step === 'description') return /^(CARNET|MON CARNET|FACTURE|DEVIS)$/.test(word);
+  if (WA_GLOBAL_COMMAND.test(word)) return true;
+  if (d.step === 'client' || d.step === 'description') return false;
   return /^(AIDE|LANGUE|LANGUAGE|IDIOMA|PAYS|COUNTRY|PAIS|DJELI|ASSISTANCE|CONSEILLER|SUPPORT|FONCTIONS|SIMULATEUR|CREER|SECURISER|GERER|DEVELOPPER)\b|^RECHERCHE /.test(word) || Boolean(resolveWaIntent(input));
 }
 
@@ -189,7 +190,7 @@ function codeAsk(d: WaSales, lang: WaLang): string {
 
 export function salesPrompt(d: WaSales, lang: WaLang, businesses: WaSalesBusiness[] = []): string {
   const zeroIsValue = d.step === 'cash' || d.step === 'mobile';
-  const join = (...x: string[]) => [...x, zeroIsValue ? 'RETOUR · ANNULER · MENU' : t(lang, BACK)].join('\n');
+  const join = (...x: string[]) => [...x, zeroIsValue ? t(lang, ['RETOUR · ANNULER · MENU', 'BACK · CANCEL · MENU', 'VOLTAR · CANCELAR · MENU', 'VOLVER · CANCELAR · MENU', 'RETOUR · ANNULER · MENU']) : t(lang, BACK)].join('\n');
   switch (d.step) {
     case 'business': return [`🏢 ${t(lang, ['Quelle entreprise ? Envoie le numéro.', 'Which business? Send the number.', 'Que empresa? Envia o número.', '¿Qué empresa? Envía el número.', 'أي شركة؟ أرسل الرقم.'])}`, ...businesses.map((b, i) => `${i + 1} · ${b.name}`), 'MENU'].join('\n');
     case 'menu': return salesMenu(d, lang);

@@ -1,4 +1,5 @@
 // Pure guided collection. A linked phone stages answers, never authorizes a business mutation.
+import { toOfficial } from './whatsappOfficial';
 import { formName, nationalFormOptions } from './countryForms';
 import { KORA_TEMPLATES, koraTemplate } from './kora';
 import { koraCountry } from './koraNational';
@@ -93,12 +94,12 @@ export function nativePayload(d: WaDraft): { title: string; data: Values } {
   return { title: heading, data: values };
 }
 export function nativePrompt(d: WaDraft, lang: WaLang, businesses: WaNativeContext['businesses']): string {
-  if (d.phase === 'business') return [waNativeMessage('business', lang), ...businesses.filter(b => b.country === d.country).map((b, i) => `${i + 1} · ${b.name}`), waNativeMessage('commands', lang)].join('\n');
+  if (d.phase === 'business') return [waNativeMessage('business', lang), ...businesses.filter(b => b.country === d.country).map((b, i) => `${i + 1} · ${b.name.length > 50 ? `${b.name.slice(0, 49)}…` : b.name}`), waNativeMessage('commands', lang)].join('\n');
   const fields = nativeFields(d);
-  if (d.phase === 'review' || d.phase === 'ready') return [d.businessName || d.country, ...fields.slice(0, 15).map(field => `${nativeText(lang, field.label)} : ${field.type === 'media' ? 'PDF / JPG / PNG' : field.choices?.find(c => c.value === String(d.values[field.key]))?.label ?? String(d.values[field.key] ?? '').slice(0, 100)}`), ...(fields.length > 15 ? [nativeText(lang, ['Toutes les réponses sont disponibles dans ton compte.', 'All answers are available in your account.', 'Todas as respostas estão na tua conta.', 'Todas las respuestas están en tu cuenta.', 'جميع الإجابات متاحة في حسابك.'])] : []), waNativeMessage(d.phase === 'ready' ? 'ready' : 'review', lang)].join('\n');
+  if (d.phase === 'review' || d.phase === 'ready') return [d.businessName || d.country, ...fields.slice(0, 15).map(field => `${nativeText(lang, field.label)} : ${field.type === 'media' ? 'PDF / JPG / PNG' : toOfficial(field.choices?.find(c => c.value === String(d.values[field.key]))?.label ?? String(d.values[field.key] ?? '').slice(0, 100), field.choices ? lang : 'fr')}`), ...(fields.length > 15 ? [nativeText(lang, ['Toutes les réponses sont disponibles dans ton compte.', 'All answers are available in your account.', 'Todas as respostas estão na tua conta.', 'Todas las respuestas están en tu cuenta.', 'جميع الإجابات متاحة في حسابك.'])] : []), waNativeMessage(d.phase === 'ready' ? 'ready' : 'review', lang)].join('\n');
   const field = fields[d.index];
   if (!field) return waNativeMessage('invalid', lang);
-  return [`${d.index + 1}/${fields.length} · ${nativeText(lang, field.label)}`, ...(field.choices?.map((c, i) => `${i + 1} · ${c.label}`) ?? []), waNativeMessage('commands', lang)].join('\n');
+  return [`${d.index + 1}/${fields.length} · ${nativeText(lang, field.label)}`, ...(field.choices?.map((c, i) => `${i + 1} · ${toOfficial(c.label, lang)}`) ?? []), waNativeMessage('commands', lang)].join('\n');
 }
 export function startNative(feature: string, country: string, context: WaNativeContext, now: number): WaDraft | null {
   if (!NATIVE_FEATURES.some(f => f === feature)) return null;

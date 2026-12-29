@@ -11,6 +11,9 @@ const commands: Record<string, string> = {
   PRODUIT: 'products', PRODUITS: 'products', RENDEZVOUS: 'experts', 'RENDEZ-VOUS': 'experts', EXPERT: 'experts', VERIFICATION: 'registration', REPRENDRE_DOSSIER: 'record-action', CONSULTER: 'overview',
   PAIE: 'payroll', PAYROLL: 'payroll', STOCK: 'stock', ACHATS: 'purchases', CONGES: 'leave', CLIENTS: 'client-followups', RAPPROCHEMENT: 'bank-reconciliation', TUTORIELS: 'tutorials', OFFRES: 'offers', 'SUIVI PNRI': 'pnri-followup',
 };
+/** Commandes du menu comprises partout, même à la place d'un nom ou d'un motif : elles ne sont jamais enregistrées comme donnée. */
+export const WA_GLOBAL_COMMAND = /^(ACCUEIL|AIDE|ASSISTANCE|CONSEILLER|SUPPORT|FONCTIONS|DJELI|STOP (IA|AI)|(LANGUE|LANGUAGE|IDIOMA)( \S+)?|(PAYS|COUNTRY|PAIS)( [A-Z]{2})?|CARNET|MON CARNET|FACTURES?|DEVIS|MES DEVIS|INVOICE|QUOTE)$/;
+
 export function resolveWaIntent(input: string): WaIntent | null {
   const word = normalizeWaCommand(input);
   if (word.startsWith('WA:FEATURE:')) return { feature: word.slice(11).toLowerCase(), values: {} };

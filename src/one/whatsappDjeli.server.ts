@@ -1,4 +1,6 @@
 // Public information only: a linked number is not an authenticated web session.
+import { toOfficial } from './whatsappOfficial';
+import type { WaLang } from './whatsappTransactionCatalog';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { runDjeliTurn, DJELI_MODEL } from './djeli.server';
 import { buildAssistantSystemPrompt } from './assistant.functions';
@@ -6,7 +8,7 @@ import { officialLang, languageName } from './simulator';
 import { fixedLang, localizeFixed } from './djeliMessages';
 
 export async function answerWhatsAppDjeli(db: SupabaseClient<any>, userId: string | null, country: string, question: string, messageId: string, history: { role: 'user' | 'assistant'; content: string }[] = [], selectedLang?: string, trad?: string | null): Promise<string> {
-  if (!userId) return 'Pour poser ta question à Djeli, lie ce numéro à ton compte : SANKOFA ONE › Paramètres › WhatsApp, puis envoie LIER suivi du code. Tes quotas restent les mêmes sur le site et ici.';
+  if (!userId) return toOfficial('Pour poser ta question à Djeli, lie ce numéro à ton compte : SANKOFA ONE › Paramètres › WhatsApp, puis envoie LIER suivi du code. Tes quotas restent les mêmes sur le site et ici.', fixedLang(selectedLang ?? officialLang(country), 'fr') as WaLang);
   const lang = fixedLang(selectedLang ?? officialLang(country), 'fr');
   const { aiAllowed } = await import('./aiAvailability.server');
   if (!aiAllowed('assistant')) return `${localizeFixed('Djeli est momentanément indisponible. Réessaie dans quelques minutes, ou écris ASSISTANCE pour parler à un conseiller.', lang)}\nMENU · ASSISTANCE`;

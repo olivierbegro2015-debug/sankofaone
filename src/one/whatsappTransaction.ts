@@ -168,7 +168,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
   };
   if (/^(STOP|ARRET|DESABONNER|START)$/.test(word) || /^(LIER|LINK)\b/.test(word)) {
     const turn = botTurn(state, input, base, tx.lang);
-    if (turn.action === 'optout') return turn;
+    if (turn.action === 'optout') return { ...turn, state: { ...turn.state, country: state.country, answers: { [TX_KEY]: JSON.stringify({ ...tx, mode: 'transaction', expiresAt: 0, section: null, resume: null, page: 0, trad: null }) } } };
     tx.mode = 'transaction'; tx.section = null;
     turn.state.answers[TX_KEY] = JSON.stringify(tx);
     return turn.action === 'optin' ? { ...turn, replies: [transactionMenu(tx.lang)] } : turn;

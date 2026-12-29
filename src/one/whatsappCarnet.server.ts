@@ -128,7 +128,8 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaCarn
       const picks = v.ops.filter(open).slice(0, 5).map(o => ({ id: o.id, text: `${o.opDate.slice(8, 10)}/${o.opDate.slice(5, 7)} ${t(lang, KIND_WORDS[o.kind])} ${money(o.amount, cur)}${o.customer ? ` ${o.customer.slice(0, 30)}` : ''}` }));
       if (!picks.length) return turnOf(state, home, `${t(lang, ['Aucune ligne à annuler.', 'No line to cancel.', 'Nenhuma linha para anular.', 'Ninguna línea para anular.', 'لا يوجد سطر للإلغاء.'])}\n${menuText(home, lang)}`);
       const next: WaCarnet = { ...home, action: 'CANCEL', step: 'pick', picks };
-      return turnOf(state, next, `${forget}\n${prompt(next, lang)}`);
+      const older = v.ops.filter(open).length > picks.length ? `\n${t(lang, ['Les lignes plus anciennes s’annulent dans ton compte → Carnet.', 'Older lines are cancelled in your account → Cash book.', 'As linhas mais antigas anulam-se na tua conta → Carnet.', 'Las líneas más antiguas se anulan en tu cuenta → Carnet.', 'تُلغى السطور الأقدم من حسابك ← الدفتر.'])}` : '';
+      return turnOf(state, next, `${forget}\n${prompt(next, lang)}${older}`);
     }
     const res = await engine.handle('POST', path, carnetInput(data)) as CarnetView & { op?: CarnetOp };
     const gap = data.action === 'CLOSE' && res.op ? res.op.amount - (res.op.expected ?? 0) : 0;
