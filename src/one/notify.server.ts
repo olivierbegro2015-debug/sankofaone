@@ -27,8 +27,9 @@ export async function notifyUsers(db: Db, userIds: string[], n: { businessId?: s
     const { error } = await db.from('notifications').insert(rows);
     if (error) throw new Error(`notifications insert failed: ${error.code ?? error.message}`);
   }
-  if (n.alert && notified.length) {
-    for (const u of notified) {
+  // WhatsApp has its own dedupe key: a queueing failure is retried on the next run even if the in-app note exists.
+  if (n.alert) {
+    for (const u of users) {
       try { await enqueueAlert(db, u, n.businessId ?? null, n.alert); } catch (e) { console.error('wa alert queue', (e as Error).message); }
     }
   }

@@ -52,7 +52,7 @@ export const startChangePayment = createServerFn({ method: 'POST' })
     const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
     const { data: reserved, error } = await supabaseAdmin.rpc('prepare_corporate_change_payment', { p_user: context.userId, p_change: data.changeId, p_transaction: transactionId });
     if (error) { console.error('change payment', error.message); return { ok: false as const, message: /not owned/.test(error.message) ? 'Seul le dirigeant, ou le mandataire dont le mandat a été vérifié, peut payer.' : /change not found|change not payable/.test(error.message) ? 'Rien à payer pour cette demande pour le moment.' : 'Paiement impossible pour le moment. Rien n’a été payé. Réessaie.' }; }
-    const r = (reserved ?? {}) as { existing?: boolean; transaction?: string; amount?: number };
+    const r = (reserved ?? {}) as { existing?: boolean; transaction?: string; amount?: number; vatRateBp?: number };
     const { REPLAY_MESSAGE, replayDecision } = await import('./paymentRequest');
     if (r.existing) {
       const { data: row, error: rowErr } = await supabaseAdmin.from('payments').select('status, provider_payload').eq('transaction_id', String(r.transaction)).eq('user_id', context.userId).maybeSingle();
@@ -61,7 +61,10 @@ export const startChangePayment = createServerFn({ method: 'POST' })
       return d.kind === 'link' ? { ok: true as const, url: d.url } : { ok: false as const, message: REPLAY_MESSAGE[d.kind === 'new' ? 'pending' : d.kind] };
     }
     const amount = Number(r.amount);
-    if (!Number.isSafeInteger(amount) || amount <= 0 || amount > PAYABLE.MODIFICATION.amount) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
+    // The reserved amount includes VAT: the ceiling must include it too.
+    const { MAX_VAT_BP, withVat } = await import('./vat');
+    const vatBp = Number(r.vatRateBp ?? 0);
+    if (!Number.isInteger(vatBp) || vatBp < 0 || vatBp > MAX_VAT_BP || !Number.isSafeInteger(amount) || amount <= 0 || amount > withVat(PAYABLE.MODIFICATION.amount, vatBp)) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
     return openCheckout(adminDb as never, ready, { transactionId, amount, label: PAYABLE.MODIFICATION.label, base, hash: '#documents' });
   });
 

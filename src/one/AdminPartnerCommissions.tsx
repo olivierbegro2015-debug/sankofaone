@@ -5,11 +5,11 @@ import { request } from './api';
 import { countryName } from './countries';
 import { bpToPercent, percentToBp } from './partnerClientele';
 
-type Item = { id: string; organization: string; country: string; phone: string; product: string; base: number; rateBp: number; amount: number; status: 'DUE' | 'PAID'; createdAt: string; paidAt: string | null; paidReference: string | null };
+type Item = { id: string; organization: string; country: string; phone: string; product: string; base: number; rateBp: number; amount: number; status: 'DUE' | 'PAID' | 'CANCELLED'; createdAt: string; paidAt: string | null; paidReference: string | null };
 type Data = { rateBp: number; updatedAt: string | null; items: Item[] };
 const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
 const day = (iso: string) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' }).format(new Date(iso));
-const PRODUCT: Record<string, string> = { FORMALISATION: 'Création', TPE: 'Abonnement TPE', PME: 'Abonnement PME' };
+const PRODUCT: Record<string, string> = { FORMALISATION: 'Création', TPE: 'Abonnement TPE', PME: 'Abonnement PME', TPE_AN: 'Abonnement TPE à l’année', PME_AN: 'Abonnement PME à l’année', UPGRADE: 'Passage à PME' };
 
 export function AdminPartnerCommissions() {
   const [d, setD] = useState<Data | null>(null);
@@ -49,6 +49,7 @@ export function AdminPartnerCommissions() {
       <div className="c5-actions"><input className="c5-input" aria-label="Référence du versement" placeholder="Référence du versement" maxLength={120} value={refs[i.id] ?? ''} onChange={e => setRefs({ ...refs, [i.id]: e.target.value })} />
         <button type="button" className="c5-btn small" disabled={!(refs[i.id] ?? '').trim()} onClick={() => void paid(i)}>Marquer versée</button></div>
     </article>)}</div>}
+    {d.items.some(i => i.status === 'CANCELLED') && <details><summary>Annulées (client remboursé)</summary><ul>{d.items.filter(i => i.status === 'CANCELLED').map(i => <li key={i.id}>{fcfa(i.amount)} · {i.organization} · {day(i.createdAt)}</li>)}</ul></details>}
     {d.items.some(i => i.status === 'PAID') && <details><summary>Déjà versées</summary><ul>{d.items.filter(i => i.status === 'PAID').map(i => <li key={i.id}>{fcfa(i.amount)} · {i.organization} · réf. {i.paidReference} · {i.paidAt ? day(i.paidAt) : ''}</li>)}</ul></details>}
   </section>;
 }

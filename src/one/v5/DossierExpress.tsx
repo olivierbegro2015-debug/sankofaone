@@ -132,8 +132,8 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
       setNotice(L('Gardé sur ce téléphone, protégé. Envoie-le quand Internet revient.'));
       return;
     }
-    if (record) await patch({ title: `Création · ${fields.companyName}`, data: fields, expectedRevision: record.revision });
-    else { const created = await request<RecordItem>(`/v2/businesses/${business.id}/formalizations`, { method: 'POST', body: JSON.stringify({ title: `Création · ${fields.companyName}`, data: { ...fields, legalForm: business.legalForm } }) }); onCreated(created.id); }
+    if (record) await patch({ title: `Création · ${fields.companyName}`.slice(0, 160), data: fields, expectedRevision: record.revision });
+    else { const created = await request<RecordItem>(`/v2/businesses/${business.id}/formalizations`, { method: 'POST', body: JSON.stringify({ title: `Création · ${fields.companyName}`.slice(0, 160), data: { ...fields, legalForm: business.legalForm } }) }); onCreated(created.id); }
     await onRefresh(); go(1);
   }); };
   const saveInfo = (e: FormEvent) => { e.preventDefault(); const err = needPhone && !isPhoneNumber(info.contact) ? 'Écris ton numéro de téléphone personnel, à ton nom.' : contactError(info.contact); if (err) { setError(L(err)); return; } void run(async () => {
@@ -174,6 +174,15 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
     await patch({ status: 'IN_REVIEW', data: ent ? { mandate: true, honourDeclaration: true, transmissionConsent: transmission } : { mandate: true }, expectedRevision: record!.revision });
     await onRefresh();
   }); };
+
+  // Capital and associates feed the generated statutes in every country, not only in Côte d’Ivoire.
+  const companyFields = !['EI', 'ASSOCIATION', 'ONG', 'FONDATION'].includes(legalForm) && <>
+            <label className="c5-field">{L('Capital : argent mis au départ (FCFA)')}<input inputMode="numeric" value={opt('capital')} onChange={e => setOptions(o => ({ ...o, capital: e.target.value.replace(/\D/g, '').slice(0, 13) }))} disabled={busy} /></label>
+            {(MULTI_ASSOCIATE_FORMS as readonly string[]).includes(legalForm) && <AssociatesEditor raw={opt('associates')} shareValue={opt('shareValue')} capital={Number(opt('capital')) || undefined} form={legalForm} disabled={busy} onChange={(associates, shareValue) => setOptions(o => ({ ...o, associates, shareValue }))} />}
+            <label className="c5-field">{L('Ville de signature')}<input value={opt('city')} maxLength={80} placeholder="Abidjan" onChange={e => setOptions(o => ({ ...o, city: e.target.value }))} disabled={busy} /></label>
+            {(legalForm === 'SARL' || legalForm === 'SARLU') && <label className="c5-field">{L('Ce que les associés apportent')}<select value={opt('contributionType')} onChange={e => setOptions(o => ({ ...o, contributionType: e.target.value }))} disabled={busy}><option value="">{L('De l’argent')}</option><option value="nature">{L('Des biens')}</option><option value="mixte">{L('Les deux')}</option></select></label>}
+            {legalForm === 'SARL' && isOhadaCountry(business.country) && <label className="c5-field">{L('Notaire')}<select value={opt('circuit')} onChange={e => setOptions(o => ({ ...o, circuit: e.target.value }))} disabled={busy}><option value="">{L('Sans notaire')}</option><option value="notarie">{L('Chez un notaire')}</option></select></label>}
+  </>;
 
   const vault = documents.filter(d => d.category !== 'Formalisation');
   // DOS-02 : papiers que l'équipe demande de refaire ; chacun disparaît de la liste dès qu'il est remplacé.
@@ -263,16 +272,11 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
           <label className="c5-field">{`${L('Domiciliation d’entreprise')} (${payableTariff(business.country, 25_000, lang, rates)} / ${L('mois')})`}<select value={opt('domiciliationMonths')} onChange={e => setOptions(o => ({ ...o, domiciliationMonths: e.target.value }))} disabled={busy}><option value="">{L('Pas de domiciliation (j’ai mon local)')}</option>{DOMICILIATION_DURATIONS.map(m => <option key={m} value={String(m)}>{m} {L('mois')} · {payableTariff(business.country, 25_000 * m, lang, rates)}</option>)}</select></label>
           <label className="c5-field">{`${L('Déclaration fiscale d’existence (DFE)')} · ${payableTariff(business.country, 25_000, lang, rates)}`}<select value={opt('dfeRequested')} onChange={e => setOptions(o => ({ ...o, dfeRequested: e.target.value }))} disabled={busy}><option value="">{L('Je la ferai moi-même')}</option><option value="oui">{L('Oui, Sankofa s’en occupe')}</option></select></label>
           <label className="c5-field">{`${L('Code import-export')} · ${payableTariff(business.country, 30_000, lang, rates)}`}<select value={opt('importExportRequested')} onChange={e => setOptions(o => ({ ...o, importExportRequested: e.target.value }))} disabled={busy}><option value="">{L('Je le ferai moi-même')}</option><option value="oui">{L('Oui, Sankofa s’en occupe')}</option></select></label>
-          {!['EI', 'ASSOCIATION', 'ONG', 'FONDATION'].includes(legalForm) && <>
-            <label className="c5-field">{L('Capital : argent mis au départ (FCFA)')}<input inputMode="numeric" value={opt('capital')} onChange={e => setOptions(o => ({ ...o, capital: e.target.value.replace(/\D/g, '').slice(0, 13) }))} disabled={busy} /></label>
-            {(MULTI_ASSOCIATE_FORMS as readonly string[]).includes(legalForm) && <AssociatesEditor raw={opt('associates')} shareValue={opt('shareValue')} capital={Number(opt('capital')) || undefined} form={legalForm} disabled={busy} onChange={(associates, shareValue) => setOptions(o => ({ ...o, associates, shareValue }))} />}
-            <label className="c5-field">{L('Ville de signature')}<input value={opt('city')} maxLength={80} placeholder="Abidjan" onChange={e => setOptions(o => ({ ...o, city: e.target.value }))} disabled={busy} /></label>
-            {(legalForm === 'SARL' || legalForm === 'SARLU') && <label className="c5-field">{L('Ce que les associés apportent')}<select value={opt('contributionType')} onChange={e => setOptions(o => ({ ...o, contributionType: e.target.value }))} disabled={busy}><option value="">{L('De l’argent')}</option><option value="nature">{L('Des biens')}</option><option value="mixte">{L('Les deux')}</option></select></label>}
-            {legalForm === 'SARL' && isOhadaCountry(business.country) && <label className="c5-field">{L('Notaire')}<select value={opt('circuit')} onChange={e => setOptions(o => ({ ...o, circuit: e.target.value }))} disabled={busy}><option value="">{L('Sans notaire')}</option><option value="notarie">{L('Chez un notaire')}</option></select></label>}
-          </>}
+          {companyFields}
           <a className="c5-btn secondary small c5-span" href={EDFE_URL} target="_blank" rel="noopener noreferrer">{L('Faire ma DFE en ligne')} ↗</a>
         </div></details>}
         {ent && <p className="c5-note">{L('Liste prévue par la loi OHADA. L’autorité peut en demander d’autres. Sankofa ne vérifie pas si les papiers sont authentiques.')}</p>}
+        {!ci && !ent && companyFields && <details className="c5-more"><summary>{L('Capital et associés')}</summary><div className="c5-form">{companyFields}</div></details>}
         {!ci && !ent && <details className="c5-more"><summary>{COUNTRIES.find(c => c.code === business.country)?.ohada ? NATIONAL_WORDS[lang].documents : L('Pièces nationales à confirmer')}</summary><NationalRequirements country={business.country} lang={lang} /></details>}
         <div className="c5-actions"><button className="c5-btn" type="submit" disabled={busy}>{busy ? <LoaderCircle size={16} className="one-r-spin" /> : null}{L('Continuer')} <ArrowRight size={16} /></button></div>
       </form>}

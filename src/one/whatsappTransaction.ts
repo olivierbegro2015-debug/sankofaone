@@ -72,12 +72,13 @@ export function transactionMenu(lang: WaLang): string {
   return [HELLO[lang][0], ...WA_SECTIONS.map((s, i) => `${i + 1} · *${waLabel(WA_SECTION_LABELS[s], lang)}*`), HELLO[lang][1], SHORTCUTS[lang], TIP[lang], discoveryText(lang)].join('\n');
 }
 const DISCOVERY: Record<WaLang, string> = {
-  fr: '🔎 FONCTIONS : tous les menus · RECHERCHE suivi du besoin (ex. RECHERCHE stock).',
-  en: '🔎 FEATURES: all menus · SEARCH followed by your need (e.g. SEARCH stock).',
-  pt: '🔎 FUNCOES: todos os menus · PESQUISA seguida da necessidade (ex. PESQUISA stock).',
-  es: '🔎 FUNCIONES: todos los menús · BUSCAR seguido de tu necesidad (ej. BUSCAR stock).',
-  ar: '🔎 وظائف: كل القوائم · بحث ثم حاجتك (مثال: بحث المخزون).',
+  fr: '🔎 Pour trouver vite, écris RECHERCHE et un mot (ex. RECHERCHE stock). Tout voir : FONCTIONS.',
+  en: '🔎 To find something fast, type SEARCH and a word (e.g. SEARCH stock). See all: FEATURES.',
+  pt: '🔎 Para encontrar depressa, escreve PESQUISA e uma palavra (ex. PESQUISA stock). Ver tudo: FUNCOES.',
+  es: '🔎 Para encontrar rápido, escribe BUSCAR y una palabra (ej. BUSCAR stock). Ver todo: FUNCIONES.',
+  ar: '🔎 للبحث السريع أرسل بحث ثم كلمة (مثال: بحث المخزون). لعرض الكل: وظائف.',
 };
+const ADVISOR = ['👤 Parler à une personne : envoie assistance', '👤 Talk to a person: send support', '👤 Falar com uma pessoa: envia support', '👤 Hablar con una persona: envía support', '👤 للتحدث مع شخص أرسل support'] as const;
 const discoveryText = (lang: WaLang) => DISCOVERY[lang];
 export function waFeatureAccess(feature: WaFeature, lang: WaLang): 'chat' | 'guided' | 'web' {
   if (['transition', 'carnet', 'invoices', 'diagnostic'].includes(feature.id)) return 'chat';
@@ -99,7 +100,7 @@ function sectionMenu(tx: Tx, country: string | null): string {
   const features = sectionFeatures(tx.section, country);
   const pages = Math.max(1, Math.ceil(features.length / WA_MENU_PAGE_SIZE));
   const page = Math.min(tx.page, pages - 1);
-  return [`*${waLabel(WA_SECTION_LABELS[tx.section], tx.lang)}* · ${page + 1}/${pages}`, ...features.slice(page * WA_MENU_PAGE_SIZE, (page + 1) * WA_MENU_PAGE_SIZE).map((f, i) => `${i + 1} · ${waLabel(f.labels, tx.lang)} — ${accessLabel(f, tx.lang)}`), ...((page + 1) * WA_MENU_PAGE_SIZE < features.length ? [`10 · ${waLabel(['Suite', 'Next', 'Seguinte', 'Siguiente', 'التالي'], tx.lang)} (${page + 2}/${pages})`] : []), ...(tx.section === 'help' ? ['ASSISTANCE'] : []), WORDS[tx.lang].choose, discoveryText(tx.lang)].join('\n');
+  return [`*${waLabel(WA_SECTION_LABELS[tx.section], tx.lang)}*${pages > 1 ? ` · ${page + 1}/${pages}` : ''}`, ...features.slice(page * WA_MENU_PAGE_SIZE, (page + 1) * WA_MENU_PAGE_SIZE).map((f, i) => `${i + 1} · ${waLabel(f.labels, tx.lang)} — ${accessLabel(f, tx.lang)}`), ...((page + 1) * WA_MENU_PAGE_SIZE < features.length ? [`10 · ${waLabel(['Suite', 'Next', 'Seguinte', 'Siguiente', 'التالي'], tx.lang)} (${page + 2}/${pages})`] : []), ...(tx.section === 'help' ? [waLabel(ADVISOR, tx.lang)] : []), WORDS[tx.lang].choose].join('\n');
 }
 
 /** Every fixed screen of the menus, to prepare the traditional-language translations. */

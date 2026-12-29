@@ -11,3 +11,4 @@
 - 29 déc. : stock automatique site/WhatsApp ajouté avec choix explicite, annulation et dépassement à zéro ; ajout à la base autorisé. Catalogue WhatsApp borné à huit articles par écran (constat indépendant corrigé).
 - WhatsApp : menu raccourci, consignes sans commandes en majuscules, listes et boutons ; envois simulés seulement.
 - Audit Gérer/Développer : A-26 et A-27 corrigées et testées ; périmètre et limites dans 03-GERER-DEVELOPPER.md. Audits des autres modules, coûts, notation et rapport final restent ouverts.
+- 29 déc. 16:35 : audit module par module terminé ; 12-RAPPORT-FINAL.md écrit ; A-29 à A-53 traitées. Reste : actions externes du rapport (section 22).

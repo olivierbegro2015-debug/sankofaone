@@ -157,3 +157,9 @@
 - [x] WhatsApp : sept entrées conservées, menus courts et cliquables, consignes en minuscules ; stock paginé et reprise sur catalogue fictif de 2 000 articles. Essai réel après publication restant à faire.
 - [x] Audit Gérer/Développer : correction des brouillons/avoirs dans les recettes et la capacité indicative ; tests conservés ; détails dans docs/audit/03-GERER-DEVELOPPER.md.
 - [ ] Audit complet : autres modules détaillés, coûts, notation et rapport final à poursuivre ; opérations réelles, restauration et validations réglementaires attendent leurs éléments externes.
+
+## Audit du 29 décembre, suite
+- [x] Corriger les défauts trouvés par l'audit module par module (paiements, back-office, Créer, Sécuriser) et les boutons WhatsApp illisibles (relecture propre, 369 fichiers d'essais réussis).
+- [x] Commissions partenaires sur les abonnements annuels (base corrigée, accord d'Olivier du 29 déc. 16:23).
+- [x] Rapport final mis à jour (docs/audit/12-RAPPORT-FINAL.md).
+- [ ] Essai WhatsApp sur le téléphone d'Olivier : attend la publication puis son message « menu ».

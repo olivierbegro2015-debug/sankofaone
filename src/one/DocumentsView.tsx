@@ -119,8 +119,8 @@ export function DocumentsView({ business, documents, records = [], onRefresh }: 
     if (!name) { setError(L('Écris le nom du document.')); return; }
     setUploading(true); setError('');
     try {
-      await request(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name, category: proposal.category, mimeType: proposal.mimeType, contentBase64: proposal.b64 }) });
-      setSuccess(`${name} a été ajouté au coffre. L’ajout d’une pièce ne constitue pas une validation officielle.`);
+      const stored = await request<{ name: string; category: string; duplicate?: boolean }>(`/v2/businesses/${business.id}/documents`, { method: 'POST', body: JSON.stringify({ name, category: proposal.category, mimeType: proposal.mimeType, contentBase64: proposal.b64 }) });
+      setSuccess(stored.duplicate ? `${L('Ce fichier était déjà dans ton coffre')} : ${stored.name} (${L(stored.category)}). ${L('Rien n’a été ajouté.')}` : `${name} a été ajouté au coffre. L’ajout d’une pièce ne constitue pas une validation officielle.`);
       setProposal(null); onRefresh();
     } catch (failure) { setError(userErrorText(failure, L("Le document n’a pas pu être enregistré."))); }
     finally { setUploading(false); }

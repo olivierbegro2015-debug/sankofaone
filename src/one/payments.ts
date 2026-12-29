@@ -136,8 +136,13 @@ export function planPeriods(rows: readonly PayRow[], opts: boolean | SubOptions 
     // Période en cours ou en grâce : la nouvelle commence à sa fin (pendant la grâce, à l'ancienne fin).
     if (o.stack) { const le = liveEnd(product === 'TPE' && o.planChange ? ['TPE', 'PME'] : [product]); if (Number.isFinite(le)) start = le; }
     if (product === 'PME' && o.planChange) {
-      // Un PME payé passe avant les jours TPE déjà prévus après lui : ceux-ci sont décalés de 30 jours.
-      for (const x of out) if (x.product === 'TPE' && x.start >= start) { x.start += DUR; x.end += DUR; }
+      // Un PME payé passe avant les jours TPE : ceux prévus après sont décalés, ceux de la période en cours
+      // reprennent après le PME (aucun jour payé perdu).
+      for (const x of [...out]) {
+        if (x.product !== 'TPE') continue;
+        if (x.start >= start) { x.start += DUR; x.end += DUR; }
+        else if (x.end > start) { out.push({ ...x, start: start + DUR, end: x.end + DUR }); x.end = start; }
+      }
     }
     out.push(pp.days === ANNUAL_DAYS ? { product, start, end: start + DUR, annual: true } : { product, start, end: start + DUR });
   }

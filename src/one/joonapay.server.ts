@@ -1,3 +1,4 @@
+import { finalizeSankofaPayment } from './paymentFinalize.server';
 // JoonaPay helpers (server only). Keys come from env; never trust webhook bodies for status/amount.
 const enc = new TextEncoder();
 
@@ -90,7 +91,7 @@ export async function applyJoonapayPayment(db: Db, cfg: NonNullable<ReturnType<t
   if (!payment) return 'IGNORED' as const;
   const status = joonapayStatus(p, payment.amount);
   if (status === 'PENDING') return 'PENDING' as const;
-  const { error } = await db.rpc('finalize_sankofa_payment', { p_transaction: tx, p_status: status, p_amount: Number(p.paid_amount ?? p.amount) || 0, p_currency: p.currency ?? '', p_payload: p as never });
+  const { error } = await finalizeSankofaPayment(db, { p_transaction: tx, p_status: status, p_amount: Number(p.paid_amount ?? p.amount) || 0, p_currency: p.currency ?? '', p_payload: p as never });
   if (error) { console.error('payment finalization failed', error.code); return 'PERSISTENCE_FAILED' as const; }
   return status;
 }

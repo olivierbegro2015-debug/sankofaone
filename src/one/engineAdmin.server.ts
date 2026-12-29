@@ -1,3 +1,4 @@
+import { commissionState, refundedPayments } from './partnerClientele';
 // Engine routes of the Legalis Africa back-office (review queue, proofs, partners, country scope, steering); reached only through createEngine.
 import { isSpotCheckPending } from './spotCheck';
 import { steeringStats } from './adminStats';
@@ -94,11 +95,12 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     if (!parts[2] && method === 'GET') {
       const [settings, rows] = await Promise.all([
         q(db.from('partner_commission_settings').select('rate_bp, updated_at').eq('id', 1).maybeSingle()) as Promise<Row | null>,
-        q(db.from('partner_commissions').select('*').order('created_at', { ascending: false }).limit(300)) as Promise<Row[]>,
+        readPages((from, to) => q(db.from('partner_commissions').select('*').order('created_at', { ascending: false }).order('id').range(from, to)) as Promise<Row[]>),
       ]);
       const partnerIds = [...new Set(rows.map(r => r.partner_id as string))];
+      const refunded = await refundedPayments(db, q, rows.map(r => r.payment_id as string));
       const apps = partnerIds.length ? await q(db.from('partner_applications').select('user_id, organization, country, phone').in('user_id', partnerIds)) as Row[] : [];
-      return { rateBp: Number(settings?.rate_bp ?? 0), updatedAt: settings?.updated_at ?? null, items: rows.map(r => { const a = apps.find(x => x.user_id === r.partner_id); return { id: r.id, organization: a?.organization ?? '', country: a?.country ?? '', phone: a?.phone ?? '', product: r.product, base: r.base_amount, rateBp: r.rate_bp, amount: r.amount, status: r.status, createdAt: r.created_at, paidAt: r.paid_at, paidReference: r.paid_reference }; }) };
+      return { rateBp: Number(settings?.rate_bp ?? 0), updatedAt: settings?.updated_at ?? null, items: rows.map(r => { const a = apps.find(x => x.user_id === r.partner_id); return { id: r.id, organization: a?.organization ?? '', country: a?.country ?? '', phone: a?.phone ?? '', product: r.product, base: r.base_amount, rateBp: r.rate_bp, amount: r.amount, status: commissionState(r.status, refunded.has(r.payment_id)), createdAt: r.created_at, paidAt: r.paid_at, paidReference: r.paid_reference }; }) };
     }
     if (parts[2] === 'rate' && method === 'POST') {
       const bp = Number(object(body).rateBp);
@@ -108,6 +110,8 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     }
     if (parts[2] && parts[3] === 'paid' && method === 'POST') {
       const reference = text(object(body).reference, 'Référence du versement', 120);
+      const target = await q(db.from('partner_commissions').select('payment_id').eq('id', text(parts[2], 'Commission', 40)).maybeSingle()) as Row | null;
+      if (target && (await refundedPayments(db, q, [String(target.payment_id)])).size) fail(409, 'INVALID_STATE', 'Le client a été remboursé : cette commission n’est plus à verser.');
       const rows = await q(db.from('partner_commissions').update({ status: 'PAID', paid_reference: reference, paid_at: now(), paid_by: actor.id }).eq('id', text(parts[2], 'Commission', 40)).eq('status', 'DUE').select('partner_id, amount')) as Row[];
       if (!rows.length) fail(409, 'INVALID_STATE', 'Cette commission est déjà marquée payée.');
       try { await notifyUsers(db, [String(rows[0].partner_id)], { title: 'Commission versée', body: `Ta commission de ${Number(rows[0].amount).toLocaleString('fr-FR')} FCFA a été versée (réf. ${reference}).` }); } catch (e) { console.error('commission notify', (e as Error).message); }
@@ -127,15 +131,17 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     if (!scope.global) fail(403, 'FORBIDDEN', 'Réservé aux administrateurs globaux.');
     // Pending applications are always all listed (bounded), then the latest reviewed ones: a waiting application is never hidden by the cap.
     const [pending, reviewed] = await Promise.all([
-      q(db.from('partner_applications').select('*').eq('status', 'PENDING').order('created_at', { ascending: false }).limit(1000)) as Promise<Row[]>,
+      readPages((from, to) => q(db.from('partner_applications').select('*').eq('status', 'PENDING').order('created_at', { ascending: false }).order('id').range(from, to)) as Promise<Row[]>),
       q(db.from('partner_applications').select('*').neq('status', 'PENDING').order('created_at', { ascending: false }).limit(200)) as Promise<Row[]>,
     ]);
     const rows = [...pending, ...reviewed];
     const ids = rows.map(r => r.user_id as string);
-    const [profiles, contracts] = ids.length ? await Promise.all([
-      q(db.from('profiles').select('id, name, email').in('id', ids)) as Promise<Row[]>,
-      q(db.from('partner_contracts').select('id, user_id, kind, parent_id, fingerprint, created_at, signed_at, signer_name').in('user_id', ids).order('created_at', { ascending: true })) as Promise<Row[]>,
-    ]) : [[], []];
+    const profiles: Row[] = [], contracts: Row[] = [];
+    for (let i = 0; i < ids.length; i += 100) {
+      const group = ids.slice(i, i + 100);
+      profiles.push(...await q(db.from('profiles').select('id, name, email').in('id', group)) as Row[]);
+      contracts.push(...await readPages((from, to) => q(db.from('partner_contracts').select('id, user_id, kind, parent_id, fingerprint, created_at, signed_at, signer_name').in('user_id', group).order('created_at', { ascending: true }).order('id').range(from, to)) as Promise<Row[]>));
+    }
     const PC = await import('./partnerContract.server');
     return Promise.all(rows.map(async r => {
       const p = profiles.find(x => x.id === r.user_id);
@@ -259,7 +265,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const settingsRow = await q(db.from('ai_cost_settings').select('input_usd_per_mtok, output_usd_per_mtok, user_cap_usd, feature_caps, updated_at').eq('id', 'main').maybeSingle()) as Row | null;
     if (method === 'GET' && !parts[2]) {
       const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
-      const rows = await q(db.from('ai_interactions').select('user_id, feature, input_tokens, output_tokens').gte('created_at', monthStart.toISOString()).limit(100000)) as Row[];
+      const rows = await readPages((from, to) => q(db.from('ai_interactions').select('user_id, feature, input_tokens, output_tokens').gte('created_at', monthStart.toISOString()).order('id').range(from, to)) as Promise<Row[]>, 100000);
       const ri = settingsRow?.input_usd_per_mtok, ro = settingsRow?.output_usd_per_mtok;
       const envI = Number(process.env['DJELI_USD_PER_MTOK_INPUT']), envO = Number(process.env['DJELI_USD_PER_MTOK_OUTPUT']);
       const rates = ri !== null && ri !== undefined && ro !== null && ro !== undefined ? { inputPerMillion: Number(ri), outputPerMillion: Number(ro) }
@@ -462,7 +468,7 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
       readAll(() => inIds(db.from('profiles').select('created_at'), 'id', scopedUsers)),
       readAll(() => inIds(db.from('businesses').select('country, created_at'), 'id', scopedIds)),
       readAll(() => inIds(db.from('records').select('id, title, kind, status, business_id, created_at, updated_at').eq('kind', 'formalizations'), 'business_id', scopedIds)),
-      readAll(() => inIds(db.from('payments').select('amount, currency, product, status, created_at, business_id'), 'business_id', scopedIds)),
+      readAll(() => inIds(db.from('payments').select('amount, currency, product, status, created_at, paid_at, business_id'), 'business_id', scopedIds)),
       q(inIds(db.from('business_passports').select('business_id, recipient_kind, expires_at, revoked_at, view_count').eq('purpose', 'FINANCING'), 'business_id', scopedIds)),
     ]) as [Row[], Row[], Row[], Row[], Row[]];
     const since = (days: number) => Date.now() - days * 864e5;
@@ -472,12 +478,12 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const paidFcfa = paid.filter(isFcfa);
     const tally = (rows: Row[], key: (r: Row) => string) => Object.entries(rows.reduce<Record<string, number>>((a, r) => { const k = key(r); a[k] = (a[k] ?? 0) + 1; return a; }, {})).map(([k, n]) => ({ key: k, count: n })).sort((a, b) => b.count - a.count);
     const months: { month: string; clients: number; revenue: number }[] = [];
-    for (let i = 5; i >= 0; i--) { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); const m = d.toISOString().slice(0, 7); months.push({ month: m, clients: profiles.filter(p => String(p.created_at).startsWith(m)).length, revenue: paidFcfa.filter(p => String(p.created_at).startsWith(m)).reduce((t, p) => t + Number(p.amount), 0) }); }
+    for (let i = 5; i >= 0; i--) { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); const m = d.toISOString().slice(0, 7); months.push({ month: m, clients: profiles.filter(p => String(p.created_at).startsWith(m)).length, revenue: paidFcfa.filter(p => String(p.paid_at ?? p.created_at).startsWith(m)).reduce((t, p) => t + Number(p.amount), 0) }); }
     const bizCountry = new Map((await readAll(() => db.from('businesses').select('id, country')) as Row[]).map(b => [b.id, b.country]));
     return {
       clients: { total: profiles.length, last30: profiles.filter(p => Date.parse(p.created_at) >= since(30)).length },
       businesses: businesses.length,
-      revenue: { total: paidFcfa.reduce((t, p) => t + Number(p.amount), 0), last30: paidFcfa.filter(p => Date.parse(p.created_at) >= since(30)).reduce((t, p) => t + Number(p.amount), 0), pending: payments.filter(p => p.status === 'PENDING').length },
+      revenue: { total: paidFcfa.reduce((t, p) => t + Number(p.amount), 0), last30: paidFcfa.filter(p => Date.parse(p.paid_at ?? p.created_at) >= since(30)).reduce((t, p) => t + Number(p.amount), 0), pending: payments.filter(p => p.status === 'PENDING').length },
       months,
       businessesByCountry: tally(businesses, b => b.country),
       dossiersByCountry: tally(records, r => bizCountry.get(r.business_id) ?? '??'),
@@ -589,13 +595,15 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const pay = ((await q(db.from('payments').select('id, user_id, business_id, status, provider, paid_at, created_at').eq(byId ? 'id' : 'transaction_id', reference).limit(1))) as Row[])[0];
     const paymentId = pay ? String(pay.id) : '';
     if (!pay) fail(404, 'NOT_FOUND', 'Paiement introuvable.');
-    if (pay.status !== 'PAID' || pay.provider === 'REFERRAL') fail(409, 'CONFLICT', 'Seul un paiement payé (hors mois offert) peut être marqué remboursé.');
+    // REFUND_DUE (money received after a cancellation) is also recorded here once it is given back.
+    if (!['PAID', 'REFUND_DUE'].includes(String(pay.status)) || pay.provider === 'REFERRAL') fail(409, 'CONFLICT', 'Seul un paiement payé ou à rembourser (hors mois offert) peut être marqué remboursé.');
     // Two refunds of the same payment at once: only the one that changed the row goes on (audit, referral reward).
-    const changed = await q(db.from('payments').update({ status: 'REFUNDED', updated_at: new Date().toISOString() }).eq('id', paymentId).eq('status', 'PAID').select('id')) as Row[];
+    const changed = await q(db.from('payments').update({ status: 'REFUNDED', updated_at: new Date().toISOString() }).eq('id', paymentId).eq('status', pay.status).select('id')) as Row[];
     if (!changed.length) fail(409, 'CONFLICT', 'Ce paiement vient déjà d’être marqué remboursé.');
     await audit(pay.business_id, 'PAYMENT_REFUNDED', paymentId);
     let reward: 'NONE' | 'REVOKED' | 'KEPT_STARTED' = 'NONE';
-    const ref = ((await q(db.from('referrals').select('id, referrer_id, status, reward_kind').eq('referred_id', pay.user_id).limit(1))) as Row[])[0];
+    // A REFUND_DUE payment never granted a referral reward: nothing to take back.
+    const ref = pay.status === 'PAID' ? ((await q(db.from('referrals').select('id, referrer_id, status, reward_kind').eq('referred_id', pay.user_id).limit(1))) as Row[])[0] : undefined;
     const earlier = ref ? ((await q(db.from('payments').select('id').eq('user_id', pay.user_id).in('status', ['PAID', 'REFUNDED']).neq('provider', 'REFERRAL').lt('paid_at', pay.paid_at ?? pay.created_at).limit(1))) as Row[]) : [];
     if (ref && ref.status === 'REWARDED' && ref.reward_kind === 'FREE_MONTH' && earlier.length === 0) {
       const rp = ((await q(db.from('payments').select('id, business_id').eq('provider', 'REFERRAL').eq('transaction_id', 'REF' + String(ref.id).replace(/-/g, '')).limit(1))) as Row[])[0];

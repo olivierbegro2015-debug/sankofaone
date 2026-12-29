@@ -24,14 +24,14 @@ export async function runDeskReminders(db: SupabaseClient, now = Date.now()) {
     const [{ data: charges, error: cErr }, { data: checks, error: eErr }, { data: heads, error: hErr }] = await Promise.all([
       db.from('desk_charges').select('census_id, amount').in('census_id', ids).eq('payer', 'ENTREPRENEUR').eq('status', 'DUE'),
       db.from('desk_dossier_events').select('census_id, note, created_at').in('census_id', ids).eq('action', 'FOLLOWUP_DONE'),
-      // Référents du guichet (SV-02, J+21) : les responsables actifs du même guichet.
-      apps.length ? db.from('desk_agents').select('application_id, user_id').in('application_id', apps).eq('role', 'HEAD').eq('active', true) : Promise.resolve({ data: [], error: null }),
+      // Référent du guichet (SV-02, J+21) : le titulaire de la candidature partenaire du même guichet.
+      apps.length ? db.from('partner_applications').select('id, user_id').in('id', apps).eq('status', 'APPROVED') : Promise.resolve({ data: [], error: null }),
     ]);
     if (cErr || eErr || hErr) throw new Error('desk reminders extras read failed');
     const due = new Map<string, number>(); for (const c of (charges ?? []) as Row[]) due.set(c.census_id, (due.get(c.census_id) ?? 0) + c.amount);
     const done = new Map<string, Partial<Record<FollowupStepId, string>>>();
     for (const e of (checks ?? []) as Row[]) { const s = String(e.note ?? '').split(':')[0] as FollowupStepId; if (FOLLOWUP_STEPS.some(f => f.id === s)) done.set(e.census_id, { ...done.get(e.census_id), [s]: e.created_at }); }
-    const referents = (r: Row): string[] => { const ids = ((heads ?? []) as Row[]).filter(h => h.application_id === r.application_id).map(h => h.user_id as string); return ids.length ? ids : [r.agent_user_id]; };
+    const referents = (r: Row): string[] => { const ids = ((heads ?? []) as Row[]).filter(h => h.id === r.application_id).map(h => h.user_id as string); return ids.length ? ids : [r.agent_user_id]; };
     for (const r of rows) {
       if (sent >= MAX_SENDS) break;
       const plan = followupPlan(r.followup_started_at, done.get(r.id) ?? {}, now);
@@ -49,10 +49,23 @@ export async function runDeskReminders(db: SupabaseClient, now = Date.now()) {
         }),
       ] as { key: string; title: string; body: string; to?: string[] }[];
       for (const it of items) {
-        const notified = await notifyUsers(db as never, it.to ?? [r.agent_user_id], { title: it.title, body: it.body, dedupeKey: it.key }).catch(e => { errors++; console.error('desk reminder notify', e instanceof Error ? e.message : ''); return []; });
-        if (!notified.length) continue;
-        for (const userId of notified) await sendActivityEmail(db as never, { userId, businessId: null, country: r.country, kind: 'action_reminder', key: it.key, vars: { company: name, title: it.title, body: it.body } });
-        sent++;
+        const to = [...new Set(it.to ?? [r.agent_user_id])].filter(Boolean) as string[];
+        const notified = await notifyUsers(db as never, to, { title: it.title, body: it.body, dedupeKey: it.key }).catch(e => { errors++; console.error('desk reminder notify', e instanceof Error ? e.message : ''); return null; });
+        if (notified === null) continue;
+        // The e-mail has its own log per person: a failed send is retried on the next run, a sent one never repeats.
+        const keys = to.map(userId => `${it.key}:${userId}`);
+        const { data: logged, error: lErr } = await db.from('email_notification_log').select('dedupe_key').in('dedupe_key', keys).in('status', ['SENT', 'SUPPRESSED']);
+        if (lErr) { errors++; continue; }
+        const done = new Set(((logged ?? []) as Row[]).map(l => l.dedupe_key));
+        let delivered = notified.length > 0;
+        for (const userId of to) {
+          const key = `${it.key}:${userId}`;
+          if (done.has(key)) continue;
+          const outcome = await sendActivityEmail(db as never, { userId, businessId: null, country: r.country, kind: 'action_reminder', key, vars: { company: name, title: it.title, body: it.body } });
+          if (outcome === 'FAILED') errors++;
+          if (outcome === 'SENT') delivered = true;
+        }
+        if (delivered) sent++;
       }
     }
     if (rows.length < PAGE) break;

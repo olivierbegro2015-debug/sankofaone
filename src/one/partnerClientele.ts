@@ -48,3 +48,15 @@ export const isHandoverToken = (t: string) => /^[A-Za-z0-9_-]{20,80}$/.test(t);
 /** Partner's personal link: opens sign-up on the partner's country page with the referral code. */
 export const partnerInviteLink = (origin: string, country: string, code: string) => `${origin}/pays/${country.toLowerCase()}?parrain=${encodeURIComponent(code)}&mode=signup#acces`;
 export const handoverLink = (origin: string, token: string) => `${origin}/confier/${token}`;
+
+/** A commission still to pay is cancelled once its client payment has been refunded; a paid one stays on record. */
+export const commissionState = (status: string, refunded: boolean): string => status === 'DUE' && refunded ? 'CANCELLED' : status;
+
+export async function refundedPayments(db: { from: (t: string) => any }, q: (x: any) => PromiseLike<unknown>, paymentIds: string[]): Promise<Set<string>> {
+  const ids = [...new Set(paymentIds.filter(Boolean))], out = new Set<string>();
+  for (let i = 0; i < ids.length; i += 100) {
+    const rows = await q(db.from('payments').select('id').in('id', ids.slice(i, i + 100)).eq('status', 'REFUNDED')) as { id: string }[];
+    for (const r of rows ?? []) out.add(r.id);
+  }
+  return out;
+}

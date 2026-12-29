@@ -61,7 +61,7 @@ export async function runFiscalAutomation(db: Db, now = new Date()) {
         const date = String(due).split('-').reverse().join('/');
         const sent = await notifyUsers(db, owners, {
           businessId: r.business_id, dedupeKey: `fiscal:${r.id}:${step}`,
-          title: days <= 1 ? 'Échéance fiscale demain' : `Échéance fiscale dans ${days} jours`,
+          title: days <= 0 ? 'Échéance fiscale aujourd’hui' : days === 1 ? 'Échéance fiscale demain' : `Échéance fiscale dans ${days} jours`,
           body: fiscalReminderBody(r.title, date, deadlineToConfirm(r.data)),
           alert: { type: 'tax_deadline', params: [r.title, date], key: `${r.id}:${step}` },
         });

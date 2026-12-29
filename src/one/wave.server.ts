@@ -1,4 +1,5 @@
 // Wave Business server helpers: config from secrets, signature check, session creation, re-fetch then finalization.
+import { finalizeSankofaPayment } from './paymentFinalize.server';
 import { WAVE_API, parseWaveSignature, waveStatus, waveTimestampFresh, type WaveSession } from './wave';
 import { isSankofaTransaction } from './joonapay.server';
 
@@ -90,7 +91,7 @@ export async function applyWavePayment(db: Db, cfg: NonNullable<ReturnType<typeo
   if (!payment) return 'IGNORED' as const;
   const status = waveStatus(s, payment.amount);
   if (status === 'PENDING') return 'PENDING' as const;
-  const { error } = await db.rpc('finalize_sankofa_payment', { p_transaction: tx, p_status: status, p_amount: Number(s.amount) || 0, p_currency: s.currency ?? '', p_payload: s as never });
+  const { error } = await finalizeSankofaPayment(db, { p_transaction: tx, p_status: status, p_amount: Number(s.amount) || 0, p_currency: s.currency ?? '', p_payload: s as never });
   if (error) { console.error('payment finalization failed', error.code); return 'PERSISTENCE_FAILED' as const; }
   return status;
 }

@@ -33,4 +33,21 @@ describe('WhatsApp simplifié et interactif',()=>{
     expect(waReplyPayload('2250700000000','x'.repeat(1025)+'\n1 · A').type).toBe('text');
     expect(waReplyPayload('2250700000000','Tout est bon ? Envoie ton code secret (6 chiffres).').type).toBe('text');
   });
+  it('chaque écran tient dans les limites du téléphone et les libellés restent lisibles',()=>{
+    const menus=[transactionMenu('fr'), ...['1','2','3','4','5','6'].map(n=>transactionTurn({...INITIAL_STATE,country:'CI',answers:{}},n,null).replies.join('\n')), 'As-tu déjà une activité ?\n1 · Oui, j’ai une activité\n2 · Non, je veux créer mon entreprise\n3 · Mon entreprise est déjà créée', 'Quel article ?\n1 · Pagne wax grand teint modèle 1\n2 · Pagne wax grand teint modèle 2'];
+    for (const body of menus) {
+      const p=waReplyPayload('2250700000000',body);
+      if (p.type!=='interactive') continue;
+      const rows=p.interactive!.action.sections?.[0]?.rows ?? p.interactive!.action.buttons!.map(b=>b.reply);
+      expect(new Set(rows.map(r=>r.title)).size).toBe(rows.length);
+      for (const r of rows) { expect(r.title.length).toBeLessThanOrEqual(p.interactive!.type==='button' ? 20 : 24); if (p.interactive!.type==='button') expect(r.title).not.toContain('…'); }
+    }
+    // Three long answers become a list: the whole answer stays readable.
+    expect(waReplyPayload('2250700000000',menus[7]!).interactive?.type).toBe('list');
+  });
+  it('les langues se choisissent d’un toucher',()=>{
+    const p=waReplyPayload('2250700000000','LANGUE FR · LANGUAGE EN · IDIOMA PT · IDIOMA ES · LANGUE AR\nLANGUE 4 · Baoulé');
+    expect(p.interactive?.action.sections?.[0]?.rows?.map(r=>r.id)).toContain('langue 4');
+    expect(transactionTurn({...INITIAL_STATE,country:'CI',answers:{}},'language en',null).replies.join('\n')).toContain('Hello');
+  });
 });

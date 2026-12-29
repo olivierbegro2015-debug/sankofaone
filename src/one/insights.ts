@@ -105,7 +105,13 @@ export function monthGrid(year: number, month: number, dl: Deadline[]): { date: 
 
 // ---- Calendrier juridique (contrats et vie sociale) — rappels indicatifs, jamais des délais officiels certifiés ----
 export interface LegalEvent { id: string; title: string; date: string; daysLeft: number; source: string }
-const addMonths = (iso: string, m: number) => { const d = new Date(iso.slice(0, 10) + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + m); return dayKey(d); };
+// Month arithmetic capped at the last day of the target month: 31 January + 1 month is 28/29 February, never March.
+const addMonths = (iso: string, m: number) => {
+  const d = new Date(iso.slice(0, 10) + 'T00:00:00Z'), day = d.getUTCDate();
+  d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + m);
+  d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+  return dayKey(d);
+};
 const ISO = /^\d{4}-\d{2}-\d{2}/;
 
 export function legalCalendar(records: RecordItem[], now = new Date(), horizonDays = 365, country = ''): LegalEvent[] {

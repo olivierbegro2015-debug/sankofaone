@@ -466,6 +466,8 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     const name = text(o.name, 'Nom du document', 180);
     if (/[\r\n\x00-\x1f]/.test(name)) fail(400, 'INVALID_INPUT', 'Nom de document invalide.');
     const category = text(o.category, 'Catégorie', 80);
+    // « Signés » and « Formalisation » are only written by SANKOFA ONE: an import can never pass for a signed or prepared act.
+    if (/^(signés|signes|formalisation)$/i.test(category.trim())) fail(400, 'INVALID_INPUT', 'Catégorie d’import invalide.');
     const mimeType = text(o.mimeType, 'Type de fichier', 80);
     if (!['application/pdf', 'image/png', 'image/jpeg', 'text/plain'].includes(mimeType)) fail(400, 'INVALID_FILE', 'Formats acceptés : PDF, PNG, JPEG et TXT.');
     const b64 = o.contentBase64;
@@ -482,7 +484,7 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     if (!matches) fail(400, 'INVALID_FILE', 'Le contenu ne correspond pas au type de fichier annoncé.');
     const checksum = await sha(content);
     const existing = await q(db.from('documents').select('*').eq('business_id', bid).eq('checksum', checksum).maybeSingle()) as Row | null;
-    if (existing) { await audit(bid, 'DOCUMENT_DUPLICATE_REUSED', existing.id); return toDoc(existing); }
+    if (existing) { await audit(bid, 'DOCUMENT_DUPLICATE_REUSED', existing.id); return { ...toDoc(existing), duplicate: true }; }
     const last = await q(db.from('documents').select('version').eq('business_id', bid).eq('name', name).order('version', { ascending: false }).limit(1).maybeSingle()) as Row | null;
     const id = crypto.randomUUID();
     const storagePath = `${bid}/${id}`;

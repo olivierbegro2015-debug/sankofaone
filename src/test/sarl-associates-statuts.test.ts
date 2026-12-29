@@ -31,3 +31,12 @@ describe('statuts SARL à apports mixtes', () => {
     expect(t).toContain('100 PARTS');
   });
 });
+describe('statuts SARL à apports mixtes avec plus de quatre associés', () => {
+  it('aucun associé ni bien apporté n’est perdu', async () => {
+    const associates = ['Awa', 'Yao', 'Koffi', 'Mariam', 'Serge'].map((name, i) => ({ name: `${name} Test`, address: 'Cocody', contribution: 100000, ...(i === 4 || i === 3 || i === 0 ? { inKind: 100000, inKindDescription: `bien ${name}` } : {}) }));
+    const v = formValues({ name: 'TEST SARL', legalForm: 'SARL', country: 'CI', city: 'Abidjan', activity: 'Commerce' } as never, { data: { legalForm: 'SARL', capital: '800000', shareValue: '10000', associates: JSON.stringify(associates) } } as never);
+    const t = new PizZip((await fillCepiciForm('STATUTS_SARL_MIXTE', v)).docx!).file('word/document.xml')!.asText().replace(/<[^>]+>/g, ' ');
+    for (const a of associates) expect(t).toContain(a.name);
+    for (const name of ['Awa', 'Mariam', 'Serge']) expect(t).toContain(`bien ${name}`);
+  });
+});

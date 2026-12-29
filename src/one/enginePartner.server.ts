@@ -1,3 +1,5 @@
+import { commissionState, refundedPayments } from './partnerClientele';
+import { readPages } from './pagedRead';
 import { CLIENT_ONLY_MESSAGE } from './navAccess';
 // Engine routes of the partner space (applications, portfolio, batches, marketplace offers, conventions); reached only through createEngine.
 import { portfolioCounts } from './partnerAccess';
@@ -142,10 +144,13 @@ export async function partnerRoutes(ctx: EngineContext, method: string, parts: s
     const clients = (await businessesFor()).filter(b => b.role === 'ASSISTANT');
     if (!clients.length) return [];
     const ids = clients.map(c => c.id);
-    const [records, journal] = await Promise.all([
-      q(db.from('records').select('business_id, kind, status').in('business_id', ids).in('kind', ['obligations', 'invoices'])) as Promise<Row[]>,
-      q(db.from('journal').select('business_id, status').in('business_id', ids)) as Promise<Row[]>,
-    ]);
+    const records: Row[] = [], journal: Row[] = [];
+    // Groups of 100 companies, each read page by page: counters never stop at 1000 rows across the portfolio.
+    for (let i = 0; i < ids.length; i += 100) {
+      const group = ids.slice(i, i + 100);
+      records.push(...await readPages((from, to) => q(db.from('records').select('business_id, kind, status').in('business_id', group).in('kind', ['obligations', 'invoices']).order('id').range(from, to)) as Promise<Row[]>));
+      journal.push(...await readPages((from, to) => q(db.from('journal').select('business_id, status').in('business_id', group).order('id').range(from, to)) as Promise<Row[]>));
+    }
     return clients.map(c => ({ id: c.id, name: c.name, legalForm: c.legalForm, country: c.country, city: c.city, ...portfolioCounts({ records: records.filter(r => r.business_id === c.id), journal: journal.filter(j => j.business_id === c.id) }) }));
   }
   if (parts[1] === 'clientele' || parts[1] === 'handover') {
@@ -167,28 +172,33 @@ export async function partnerRoutes(ctx: EngineContext, method: string, parts: s
     if (parts[1] !== 'clientele' || method !== 'GET') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     const [profile, refs, settings, commissions, owned] = await Promise.all([
       q(db.from('profiles').select('referral_code').eq('id', actor.id).maybeSingle()) as Promise<Row | null>,
-      q(db.from('referrals').select('id, referred_id, source, created_at').eq('referrer_id', actor.id).order('created_at', { ascending: false }).limit(500)) as Promise<Row[]>,
+      readPages((from, to) => q(db.from('referrals').select('id, referred_id, source, created_at').eq('referrer_id', actor.id).order('created_at', { ascending: false }).order('id').range(from, to)) as Promise<Row[]>),
       q(db.from('partner_commission_settings').select('rate_bp').eq('id', 1).maybeSingle()) as Promise<Row | null>,
-      q(db.from('partner_commissions').select('id, client_id, product, base_amount, amount, status, paid_at, created_at').eq('partner_id', actor.id).order('created_at', { ascending: false }).limit(500)) as Promise<Row[]>,
+      readPages((from, to) => q(db.from('partner_commissions').select('id, client_id, payment_id, product, base_amount, amount, status, paid_at, created_at').eq('partner_id', actor.id).order('created_at', { ascending: false }).order('id').range(from, to)) as Promise<Row[]>),
       q(db.from('memberships').select('business_id, businesses(id, name, country, created_at)').eq('user_id', actor.id).eq('role', 'OWNER')) as Promise<Row[]>,
     ]);
+    const refunded = await refundedPayments(db, q, commissions.map(c => c.payment_id as string));
+    for (const c of commissions) c.status = commissionState(c.status, refunded.has(c.payment_id));
     const clientIds = refs.map(r => r.referred_id as string);
     const none = ['00000000-0000-0000-0000-000000000000'];
-    const [people, ownerships] = await Promise.all([
-      q(db.from('profiles').select('id, name').in('id', clientIds.length ? clientIds : none)) as Promise<Row[]>,
-      q(db.from('memberships').select('user_id, business_id').eq('role', 'OWNER').in('user_id', clientIds.length ? clientIds : none)) as Promise<Row[]>,
-    ]);
+    const people: Row[] = [], ownerships: Row[] = [], forms: Row[] = [], pays: Row[] = [];
+    for (let i = 0; i < clientIds.length; i += 100) {
+      const group = clientIds.slice(i, i + 100);
+      people.push(...await q(db.from('profiles').select('id, name').in('id', group)) as Row[]);
+      ownerships.push(...await readPages((from, to) => q(db.from('memberships').select('user_id, business_id').eq('role', 'OWNER').in('user_id', group).order('user_id').order('business_id').range(from, to)) as Promise<Row[]>));
+    }
     const bizIds = [...new Set(ownerships.map(o => o.business_id as string))];
-    const [forms, pays] = await Promise.all([
-      q(db.from('records').select('business_id, status, updated_at').eq('kind', 'formalizations').in('business_id', bizIds.length ? bizIds : none).order('updated_at', { ascending: false })) as Promise<Row[]>,
-      q(db.from('payments').select('business_id, product, status, created_at, paid_at').eq('status', 'PAID').in('product', ['TPE', 'PME', 'TPE_AN', 'PME_AN', 'UPGRADE']).in('business_id', bizIds.length ? bizIds : none)) as Promise<Row[]>,
-    ]);
+    for (let i = 0; i < bizIds.length; i += 100) {
+      const group = bizIds.slice(i, i + 100);
+      forms.push(...await readPages((from, to) => q(db.from('records').select('business_id, status, updated_at').eq('kind', 'formalizations').in('business_id', group).order('updated_at', { ascending: false }).order('id').range(from, to)) as Promise<Row[]>));
+      pays.push(...await readPages((from, to) => q(db.from('payments').select('business_id, product, status, created_at, paid_at').eq('status', 'PAID').in('product', ['TPE', 'PME', 'TPE_AN', 'PME_AN', 'UPGRADE']).in('business_id', group).order('id').range(from, to)) as Promise<Row[]>));
+    }
     const latest = new Map<string, string>(); for (const f of forms) if (!latest.has(f.business_id)) latest.set(f.business_id, f.status);
     const firstName = (id: string) => String(people.find(p => p.id === id)?.name ?? '').trim().split(/\s+/)[0] || 'Client';
     const clients = refs.map(r => {
       const biz = ownerships.filter(o => o.user_id === r.referred_id).map(o => ({ formalizationStatus: latest.get(o.business_id) ?? null, payments: pays.filter(p => p.business_id === o.business_id) }));
       const stage = clientStage(biz);
-      const mine = commissions.filter(c => c.client_id === r.referred_id);
+      const mine = commissions.filter(c => c.client_id === r.referred_id && c.status !== 'CANCELLED');
       return { id: r.id, firstName: firstName(r.referred_id), source: (r.source ?? 'LINK') as ClientSource, since: r.created_at, stage, stageLabel: CLIENT_STAGE_LABEL[stage], businesses: biz.length, commission: mine.reduce((a, c) => a + Number(c.amount), 0) };
     });
     const ownedIds = owned.map(o => o.business_id as string);

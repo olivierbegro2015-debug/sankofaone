@@ -12,13 +12,13 @@ import './partners.css';
 type Clientele = {
   country: string; code: string; rateBp: number;
   clients: { id: string; firstName: string; source: ClientSource; since: string; stage: ClientStage; stageLabel: string; businesses: number; commission: number }[];
-  commissions: { due: number; paid: number; items: { id: string; firstName: string; product: string; base: number; amount: number; status: 'DUE' | 'PAID'; createdAt: string; paidAt: string | null }[] };
+  commissions: { due: number; paid: number; items: { id: string; firstName: string; product: string; base: number; amount: number; status: 'DUE' | 'PAID' | 'CANCELLED'; createdAt: string; paidAt: string | null }[] };
   owned: { id: string; name: string; country: string; linkExpiresAt: string | null }[];
 };
 const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
 const day = (iso: string) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' }).format(new Date(iso));
 const wa = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
-const PRODUCT: Record<string, string> = { FORMALISATION: 'Création', TPE: 'Abonnement TPE', PME: 'Abonnement PME' };
+const PRODUCT: Record<string, string> = { FORMALISATION: 'Création', TPE: 'Abonnement TPE', PME: 'Abonnement PME', TPE_AN: 'Abonnement TPE à l’année', PME_AN: 'Abonnement PME à l’année', UPGRADE: 'Passage à PME' };
 
 export function PartnerClientele({ onCreateClient, onBatches }: { onCreateClient: () => void; onBatches?: () => void }) {
   const [d, setD] = useState<Clientele | null>(null);
@@ -96,7 +96,7 @@ export function PartnerClientele({ onCreateClient, onBatches }: { onCreateClient
     {d.commissions.items.length > 0 && <>
       <h4 className="pw-sub"><Wallet size={16} aria-hidden /> {L('Tes commissions')}</h4>
       <ul className="pcl-list">{d.commissions.items.map(c => <li key={c.id}><span><strong>{fcfa(c.amount)}</strong><small> · {c.firstName} · {L(PRODUCT[c.product] ?? c.product)} ({fcfa(c.base)}) · {day(c.createdAt)}</small></span>
-        <span className={`c5-badge ${c.status === 'PAID' ? '' : 'warm'}`}>{L(c.status === 'PAID' ? 'Reçue' : 'À recevoir')}</span></li>)}</ul>
+        <span className={`c5-badge ${c.status === 'PAID' ? '' : 'warm'}`}>{L(c.status === 'PAID' ? 'Reçue' : c.status === 'CANCELLED' ? 'Annulée (client remboursé)' : 'À recevoir')}</span></li>)}</ul>
     </>}
     {error && <p role="alert" className="pv-error">{error}</p>}
   </section>;

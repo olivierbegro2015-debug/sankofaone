@@ -1,4 +1,5 @@
 // CinetPay helpers (server only). Keys come from env and never leave the server; never trust notification bodies.
+import { finalizeSankofaPayment } from './paymentFinalize.server';
 import { CINETPAY_API, CINETPAY_AUTH_CODES, cinetpayRoute, cinetpayAmountOk, cinetpayDescription, cinetpayHmacData, cinetpayStatus, type CinetpayCheck } from './cinetpay';
 import { isSankofaTransaction } from './joonapay.server';
 
@@ -78,7 +79,7 @@ export async function applyCinetpayPayment(db: Db, cfg: CinetpayConfig, transact
   if (!c) return 'CHECK_FAILED' as const;
   const status = cinetpayStatus(c, payment.amount);
   if (status === 'PENDING') return 'PENDING' as const;
-  const { error } = await db.rpc('finalize_sankofa_payment', { p_transaction: transactionId, p_status: status, p_amount: Number(c.data?.amount) || 0, p_currency: c.data?.currency ?? '', p_payload: { provider: 'cinetpay', code: c.code ?? null, status: c.data?.status ?? null } as never });
+  const { error } = await finalizeSankofaPayment(db, { p_transaction: transactionId, p_status: status, p_amount: Number(c.data?.amount) || 0, p_currency: c.data?.currency ?? '', p_payload: { provider: 'cinetpay', code: c.code ?? null, status: c.data?.status ?? null } as never });
   if (error) { console.error('payment finalization failed', error.code); return 'PERSISTENCE_FAILED' as const; }
   return status;
 }
