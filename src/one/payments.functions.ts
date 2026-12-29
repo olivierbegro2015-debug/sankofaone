@@ -1,3 +1,4 @@
+import { paymentBaseUrl } from './publicUrl';
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
@@ -23,8 +24,8 @@ export const startBookingPayment = createServerFn({ method: 'POST' })
     const { supabaseAdmin: adminDb } = await import('@/integrations/supabase/client.server');
     const ready = await checkoutReadiness(adminDb as never, context.supabase as never, context.userId);
     if (!anyProvider(ready)) return { ok: false as const, message: NO_PROVIDER_MESSAGE };
-    const base = process.env['PUBLIC_APP_URL'];
-    if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
+    const base = paymentBaseUrl();
+    if (!base) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
     const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { data: reserved, error } = await supabaseAdmin.rpc('prepare_booking_payment', { p_user: context.userId, p_kind: data.kind, p_target: data.targetId, p_transaction: transactionId });
@@ -44,8 +45,8 @@ export const startChangePayment = createServerFn({ method: 'POST' })
     const { supabaseAdmin: adminDb } = await import('@/integrations/supabase/client.server');
     const ready = await checkoutReadiness(adminDb as never, context.supabase as never, context.userId);
     if (!anyProvider(ready)) return { ok: false as const, message: NO_PROVIDER_MESSAGE };
-    const base = process.env['PUBLIC_APP_URL'];
-    if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
+    const base = paymentBaseUrl();
+    if (!base) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { switchOn } = await import('./switches.server');
     if (!(await switchOn(supabaseAdmin as never, 'corporate_changes'))) return { ok: false as const, message: 'Les modifications d’entreprise en ligne ne sont pas encore ouvertes.' };
@@ -81,8 +82,8 @@ export const startEfPayment = createServerFn({ method: 'POST' })
     const { checkoutReadiness, anyProvider, openCheckout, NO_PROVIDER_MESSAGE } = await import('./checkout.server');
     const ready = await checkoutReadiness(supabaseAdmin as never, context.supabase as never, context.userId);
     if (!anyProvider(ready)) return { ok: false as const, message: NO_PROVIDER_MESSAGE };
-    const base = process.env['PUBLIC_APP_URL'];
-    if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
+    const base = paymentBaseUrl();
+    if (!base) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
     const { data: profile, error: profileErr } = await context.supabase.from('profiles').select('name').eq('id', context.userId).maybeSingle();
     if (profileErr) return { ok: false as const, message: 'Vérification impossible pour le moment. Rien n’a été payé. Réessaie.' };
     const actor = { id: context.userId, name: profile?.name || 'Utilisateur', email: String((context.claims as { email?: string })?.email ?? '') };

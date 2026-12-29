@@ -28,7 +28,7 @@ export type Readiness = Awaited<ReturnType<typeof checkoutReadiness>>;
 export const anyProvider = (r: Readiness) => pickProvider(r) !== null;
 
 /** Hash appended to the return page so the client lands back on the right screen. */
-export type ReturnHash = '' | '#support' | '#documents';
+export type ReturnHash = '' | '#support' | '#documents' | '#settings';
 
 export async function openCheckout(db: Db, r: Readiness, p: { transactionId: string; amount: number; label: string; base: string; hash: ReturnHash }): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
   const provider = pickProvider({ ...r, amount: p.amount });

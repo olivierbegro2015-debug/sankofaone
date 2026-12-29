@@ -31,7 +31,7 @@ export async function cinetpayInit(cfg: CinetpayConfig, p: { transactionId: stri
   const r = await post('/payment', {
     apikey: cfg.apikey, site_id: cfg.siteId, transaction_id: p.transactionId, amount: p.amount, currency: 'XOF',
     description: cinetpayDescription(p.label), channels: 'MOBILE_MONEY', lang: 'fr',
-    notify_url: `${p.base}/api/public/cinetpay-webhook`, return_url: `${p.base}/api/public/cinetpay-return?tx=${p.transactionId}${p.hash === '#support' ? '&h=support' : p.hash === '#documents' ? '&h=documents' : ''}`,
+    notify_url: `${p.base}/api/public/cinetpay-webhook`, return_url: `${p.base}/api/public/cinetpay-return?tx=${p.transactionId}${p.hash === '#support' ? '&h=support' : p.hash === '#documents' ? '&h=documents' : p.hash === '#settings' ? '&h=settings' : ''}`,
   }, fetcher);
   const data = (r.json?.['data'] ?? null) as { payment_url?: unknown; payment_token?: unknown } | null;
   const url = typeof data?.payment_url === 'string' && data.payment_url.startsWith('https://') ? data.payment_url : null;

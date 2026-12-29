@@ -106,6 +106,7 @@ import { isRegistrationClaim } from './existingRegistration';
 import { DossierCards } from './v5/DossierCards';
 import { authSecurityStatus } from './authOtp.functions';
 import { IdleLock } from './IdleLock';
+import { RETURN_BUSINESS_KEY } from './paymentReturn';
 import { idleLockApplies } from './idleLock';
 import { useVisitorPrefs } from './visitorPrefs';
 import { sendCampaignAttribution } from './campaignAttribution';
@@ -296,6 +297,13 @@ export default function OneApp() {
   const business = session?.businesses.find(b => b.id === activeId);
   useCountryTranslation(business?.country, lang);
   useEffect(() => { if (session && new URLSearchParams(window.location.search).get('offre')) { go('settings'); setTimeout(() => document.getElementById('abonnement')?.scrollIntoView({ block: 'start' }), 300); } }, [!!session]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Back from the payment page: show the company that paid (Mon abonnement then re-checks the payment).
+  useEffect(() => {
+    if (!session || !new URLSearchParams(window.location.search).get('paiement')) return;
+    let paid: string | null = null;
+    try { paid = sessionStorage.getItem(RETURN_BUSINESS_KEY); sessionStorage.removeItem(RETURN_BUSINESS_KEY); } catch { /* storage unavailable */ }
+    if (paid && session.businesses.some(b => b.id === paid)) setActiveId(paid);
+  }, [!!session]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const root = document.documentElement; root.style.setProperty('--one-kente', flagBand(business?.country ?? 'CI')); return () => { root.style.removeProperty('--one-kente'); }; }, [business?.country]);
   const current = workspace?.business.id === activeId ? workspace : null;
   // V5.4 : clé du coffre purgée au changement de compte ; instantané minimisé rafraîchi seulement si le coffre est déverrouillé.
@@ -496,7 +504,7 @@ export default function OneApp() {
       {space === 'settings' && <><C5Head eyebrow={L('Aide / paramètres')} title={L('Mon compte')} />
         <div className="c5-cards"><C5Card icon={Clock3} title={L('Activité')} text={L('Journal horodaté de ton entreprise.')} onOpen={() => go('activity')} />{session.isPartner ? <C5Card icon={Handshake} title={L('Espace partenaire')} text={L('Accompagne les entreprises de tes clients.')} onOpen={() => go('partner')} /> : <C5Card icon={Handshake} title={L('Partenaires')} text={L('Notaires, avocats, comptables, banques, agences de voyages…')} onOpen={() => { window.location.href = '/partenaires'; }} />}<C5Card icon={CircleHelp} title={L('Assistance')} text={L('Experts, rendez-vous et demandes.')} onOpen={() => go('support')} /><C5Card icon={MessageCircle} title="WhatsApp" text={L('Aperçu du parcours WhatsApp Business.')} onOpen={() => { window.location.href = '/whatsapp'; }} /></div>
         <ThemePicker />
-        <Subscriptions country={business.country} businessId={business.id} /><ReferralCard />{business.country === 'CI' && <ClientYouthCard />}<PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
+        <Subscriptions country={business.country} businessId={business.id} onActivated={() => setPlanTry(n => n + 1)} /><ReferralCard />{business.country === 'CI' && <ClientYouthCard />}<PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
     </>}
     {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}-${dialog.preset ? 'q' : ''}`} kind={dialog.kind} business={business} item={dialog.item} preset={dialog.preset} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}
     </Suspense>

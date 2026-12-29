@@ -1,0 +1,7 @@
+/* Yearly offer: framed in the country accent so it stands out next to the monthly price. */
+.annual-deal { display: grid; gap: 4px; justify-items: start; padding: 8px; margin: 6px 0; border: 2px solid var(--c5-a2, var(--one-gold)); border-radius: 12px; background: color-mix(in srgb, var(--c5-a2, var(--one-gold)) 10%, transparent); }
+.annual-deal p { margin: 0; font-size: 14px; }
+.annual-deal strong { font-size: 17px; font-weight: 800; }
+.annual-deal .annual-deal-usual { font-size: 12.5px; opacity: 0.8; }
+.annual-deal button, .annual-deal a { justify-self: stretch; margin-top: 4px; }
+.annual-deal-badge { display: inline-block; padding: 2px 8px; border-radius: 8px; background: var(--c5-a2, var(--one-gold)); color: #fff; font-size: 11.5px; font-weight: 800; }

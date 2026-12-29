@@ -11,6 +11,7 @@ import { useLangRefresh } from '@/one/useUiLang';
 import { OFFERS_2027, SERVICES_2027, offerPrice, type Tier2027 } from '@/one/pricing2027';
 import { COMPANY } from '@/one/legal';
 import '@/one/offersTerms';
+import { AnnualDeal } from '@/one/AnnualDeal';
 
 export const Route = createFileRoute('/offres')({
   head: () => ({ meta: [
@@ -51,13 +52,14 @@ function Offers() {
   }, [country]);
   const isCfaCountry = ['XOF', 'XAF'].includes(countryPack(country)?.currency ?? 'XOF');
   const fmt = (n: number) => localTariff(country, n, appLang(), rates);
+  const money = (n: number) => isCfaCountry ? `${n.toLocaleString('fr-FR')} FCFA` : fmt(n);
   return <PublicShell active="offers"><div className="tutorial-page">
     <header className="tutorial-heading">
       <h1>{L('Nos offres')}</h1>
       <p>{L('Choisis ton abonnement. Tu paies par Mobile Money ou carte, sans prélèvement automatique.')}</p>
       <div className="c5-actions" role="group" aria-label={L('Durée')}>
         <button type="button" className={`c5-btn small ${period === 'monthly' ? '' : 'secondary'}`} aria-pressed={period === 'monthly'} onClick={() => setPeriod('monthly')}>{L('Au mois')}</button>
-        <button type="button" className={`c5-btn small ${period === 'annual' ? '' : 'secondary'}`} aria-pressed={period === 'annual'} onClick={() => setPeriod('annual')}>{L('À l’année')} · {L('2 mois offerts')}</button>
+        <button type="button" className={`c5-btn small ${period === 'annual' ? '' : 'secondary'}`} aria-pressed={period === 'annual'} onClick={() => setPeriod('annual')}>{L('À l’année')} <span className="annual-deal-badge">{L('2 mois offerts')}</span></button>
       </div>
     </header>
     <h2>{L('Abonnements pour gérer mon entreprise')}</h2>
@@ -68,7 +70,8 @@ function Offers() {
         const online = PAYABLE_ONLINE.includes(t);
         return <article key={t} className="c5-card c5-plan">
           <p className="c5-plan-title"><strong>{L(o.name)}</strong></p>
-          <h3>{price === null ? L('Sur devis') : price === 0 ? L('Gratuit') : `${o.from ? `${L('À partir de')} ` : ''}${isCfaCountry ? `${price.toLocaleString('fr-FR')} FCFA` : fmt(price)}`}{price ? <small> {period === 'annual' ? L('/ an') : L('/ mois')}</small> : null}</h3>
+          <h3>{price === null ? L('Sur devis') : price === 0 ? L('Gratuit') : `${o.from ? `${L('À partir de')} ` : ''}${money(price)}`}{price ? <small> {period === 'annual' ? L('/ an') : L('/ mois')}</small> : null}</h3>
+          {online && o.monthly !== null && <AnnualDeal price={period === 'monthly' ? money(offerPrice(t, 'annual')!) : undefined} usual={money(o.monthly * 12)} />}
           <p>{L(o.target)}</p>
           <ul>{FEATURES[t].map(f => <li key={f}><Check size={14} />{L(f)}</li>)}</ul>
           <div className="c5-card-foot">
@@ -85,7 +88,7 @@ function Offers() {
       <ul className="offers-services-list">
         {(Object.keys(SERVICES_2027) as (keyof typeof SERVICES_2027)[]).map(k => { const sv = SERVICES_2027[k]; return <li key={k}>
           <span>{L(SERVICE_LABELS[k])}</span>
-          <strong>{sv.from ? `${L('À partir de')} ` : ''}{isCfaCountry ? `${sv.amount.toLocaleString('fr-FR')} FCFA` : fmt(sv.amount)}</strong>
+          <strong>{sv.from ? `${L('À partir de')} ` : ''}{money(sv.amount)}</strong>
         </li>; })}
       </ul>
       <p className="tutorial-meta">{L('Frais officiels (CEPICI, greffe, impôts), capital et déplacements en plus, affichés à part. Le montant exact de ton dossier s’affiche avant de payer.')}</p>

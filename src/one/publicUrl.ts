@@ -21,6 +21,16 @@ export function publicUrlError(raw: string | undefined | null): string | null {
   return null;
 }
 
+/** Other addresses that serve this same site: payment pages send people back to the primary one. */
+const OWN_ALIASES = new Set(['sankofaone.lovable.app', 'www.sankofaone.com']);
+
+/** Server-side base of payment return and confirmation addresses, from PUBLIC_APP_URL; null when not configured. */
+export function paymentBaseUrl(raw: string | undefined = process.env['PUBLIC_APP_URL']): string | null {
+  if (!raw || publicUrlError(raw)) return null;
+  const url = new URL(raw.trim());
+  return OWN_ALIASES.has(url.hostname) ? PRIMARY_PUBLIC_URL : url.origin;
+}
+
 /** Server-side: validated SANKOFA_PUBLIC_URL origin, else the project's primary address. */
 export function publicBaseUrl(): string {
   const raw = typeof process !== 'undefined' ? process.env['SANKOFA_PUBLIC_URL'] : undefined;

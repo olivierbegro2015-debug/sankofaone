@@ -1,3 +1,4 @@
+import { paymentBaseUrl } from './publicUrl';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PAYABLE, formalizationFee } from './payments';
 
@@ -8,8 +9,8 @@ export async function startSankofaPayment(user: SupabaseClient<any>, userId: str
     const { supabaseAdmin: adminDb } = await import('@/integrations/supabase/client.server');
     const ready = await checkoutReadiness(adminDb as never, user as never, userId);
     if (!anyProvider(ready)) return { ok: false as const, message: NO_PROVIDER_MESSAGE };
-    const base = process.env['PUBLIC_APP_URL'];
-    if (!base || !/^https:\/\/[a-z0-9.-]+$/i.test(base)) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
+    const base = paymentBaseUrl();
+    if (!base) return { ok: false as const, message: 'Le paiement Mobile Money sera activé dès la configuration de l’adresse publique du site.' };
     // Lot E : le supplément TPE → PME n'a pas de prix fixe ; son plafond est la différence entre PME et TPE.
     const item = data.product === 'UPGRADE' ? { label: 'SANKOFA ONE — passage TPE → PME (supplément au prorata)', amount: PAYABLE.PME.amount - PAYABLE.TPE.amount } : PAYABLE[data.product];
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
@@ -80,5 +81,5 @@ export async function startSankofaPayment(user: SupabaseClient<any>, userId: str
     if (!Number.isInteger(vatBp) || vatBp < 0 || vatBp > MAX_VAT_BP) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
     cap = withVat(data.product === 'UPGRADE' ? upgradeAmount : cap, vatBp);
     if (!Number.isSafeInteger(amount) || amount <= 0 || amount > cap) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
-    return openCheckout(adminDb as never, ready, { transactionId, amount, label: data.product === 'FORMALISATION' ? `Honoraires de création Sankofa (${cap.toLocaleString('fr-FR')} FCFA, hors frais officiels)` : item.label, base, hash: '' });
+    return openCheckout(adminDb as never, ready, { transactionId, amount, label: data.product === 'FORMALISATION' ? `Honoraires de création Sankofa (${cap.toLocaleString('fr-FR')} FCFA, hors frais officiels)` : item.label, base, hash: data.product === 'FORMALISATION' ? '' : '#settings' });
   }

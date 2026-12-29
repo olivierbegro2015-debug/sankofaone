@@ -15,6 +15,8 @@ import { trackUx } from './funnelTrack';
 import { useVatRate } from './useVatRate';
 import { vatPercentLabel } from './vat';
 import './uxLotFTerms';
+import { AnnualDeal } from './AnnualDeal';
+import { RETURN_BUSINESS_KEY, paymentReturn } from './paymentReturn';
 
 /** Same offers in all 54 countries; only the contract feature follows the country's law (never Ivorian law elsewhere). */
 export function planFeatures(features: readonly string[], country: string): string[] {
@@ -44,13 +46,13 @@ type SubscriptionState = {
 const PRODUCT_LABEL: Record<string, string> = { UPGRADE: 'TPE → PME', TPE_AN: 'TPE — 1 an', PME_AN: 'PME — 1 an' };
 const PAY_STATUS: Record<string, string> = { PAID: 'Payé', PENDING: 'En attente de confirmation', FAILED: 'Non abouti', CANCELLED: 'Annulé (en attente plus d’une heure)', REFUND_DUE: 'Reçu après annulation : remboursement en cours', REFUNDED: 'Remboursé' };
 
-export function Subscriptions({ country = 'CI', businessId }: { country?: string; businessId: string }) {
+export function Subscriptions({ country = 'CI', businessId, onActivated }: { country?: string; businessId: string; onActivated?: () => void }) {
   // Keep reads, retry IDs, errors and local controls in one business-owned instance.
   // A late answer for the previous business can only update its unmounted instance.
-  return <BusinessSubscriptions key={businessId} country={country} businessId={businessId} />;
+  return <BusinessSubscriptions key={businessId} country={country} businessId={businessId} onActivated={onActivated} />;
 }
 
-function BusinessSubscriptions({ country, businessId }: { country: string; businessId: string }) {
+function BusinessSubscriptions({ country, businessId, onActivated }: { country: string; businessId: string; onActivated?: (() => void) | undefined }) {
   const vatBp = useVatRate(country);
   const pay = useServerFn(startPayment);
   const [busy, setBusy] = useState<string | null>(null);
@@ -72,11 +74,19 @@ function BusinessSubscriptions({ country, businessId }: { country: string; busin
   const checkedOnce = useRef(false);
   const checkPending = async () => {
     setChecking(true);
-    try { const r = await refresh({ data: { businessId } }); if (r.checked > 0) await loadState(); }
+    try { const r = await refresh({ data: { businessId } }); if (r.checked > 0) await loadState(); if (r.paid > 0) onActivated?.(); }
     catch { /* the pending line stays; the daily check also runs */ }
     finally { setChecking(false); }
   };
   useEffect(() => { if (state?.pending && !checkedOnce.current) { checkedOnce.current = true; void checkPending(); } }, [state?.pending]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Back from the payment page: say what happened, then remove it from the address so a reload stays quiet.
+  const [back] = useState(() => typeof window === 'undefined' ? null : paymentReturn(window.location.search));
+  useEffect(() => {
+    if (!back) return;
+    // « espace=1 » keeps a reload in the client space instead of the country page.
+    history.replaceState(null, '', `${window.location.pathname}?espace=1${window.location.hash}`);
+    setTimeout(() => document.getElementById('abonnement')?.scrollIntoView({ block: 'start' }), 300);
+  }, [back]);
   // Lot A : formule, début, fin et jours restants viennent du serveur (périodes enchaînées, aucun jour payé perdu).
   const active = state?.plan ?? null;
   const day = (iso?: string | null) => iso ? new Date(iso).toLocaleDateString(appLocale()) : '';
@@ -102,6 +112,7 @@ function BusinessSubscriptions({ country, businessId }: { country: string; busin
     if (notice && !window.confirm(notice)) return;
     setBusy(product); setMsg('');
     const requestId = attempts.current[product] ??= crypto.randomUUID();
+    try { sessionStorage.setItem(RETURN_BUSINESS_KEY, businessId); } catch { /* storage unavailable */ }
     try { const r = await pay({ data: { product, businessId, requestId } }); if (r.ok) window.location.href = r.url; else { delete attempts.current[product]; setMsg(L(r.message)); } }
     catch { setMsg(L('Le paiement n’a pas marché. Réessaie.')); }
     finally { setBusy(null); }
@@ -111,6 +122,10 @@ function BusinessSubscriptions({ country, businessId }: { country: string; busin
     <h2 id="plans-title">{L("Mon abonnement")}</h2>
     {loadFailed && <p className="one-r-error" role="alert">{L('Ton abonnement n’a pas pu être chargé.')} {L('Tes droits ne sont pas perdus.')} <button type="button" className="c5-btn secondary small" onClick={() => void loadState()}>{L('Réessayer')}</button></p>}
     {!known && !loadFailed && <p className="c5-note"><Loader2 size={14} className="spin" /> {L('Chargement…')}</p>}
+    {back === 'failed' && <p className="one-r-error" role="alert">{L('Le paiement n’a pas abouti. Rien n’a été activé. Tu peux réessayer.')}</p>}
+    {back === 'done' && known && (state.pending
+      ? <p className="annual-return" role="status">{L('Nous vérifions ton paiement. S’il reste en attente, appuie sur « Vérifier mon paiement » dans un instant.')}</p>
+      : active && state.history[0]?.status === 'PAID' && <p className="annual-return" role="status"><Check size={16} /> {L('Paiement reçu. Ton abonnement est actif jusqu’au')} {until}.</p>)}
     {known && <dl className="one-plans-status">
       {state.businessName && <div><dt>{L('Entreprise')}</dt><dd>{state.businessName}</dd></div>}
       <div><dt>{L('Formule')}</dt><dd>{active ? `${active} — ${PLANS.find(p => p.id === active)?.spaces ?? ''}` : L('Aucun abonnement en cours')}</dd></div>
@@ -140,8 +155,10 @@ function BusinessSubscriptions({ country, businessId }: { country: string; busin
       <header><strong>{p.name}</strong><span>{local ? localTariff(country, p.amount, currentAppLang(), rates) : `${(p.amount).toLocaleString(appLocale())} FCFA`}<small> {L("/ mois")}</small></span></header>
       <em>{p.spaces}</em><p>{p.audience}</p>
       <ul>{planFeatures(p.features, country).map(f => <li key={f}><Check size={15} />{L(f)}</li>)}</ul>
-      <button className="one-button primary" disabled={!!busy || !known} onClick={() => void subscribe(p.id)}>{busy === p.id ? <Loader2 size={16} className="spin" /> : null}{active === p.id || state?.pausedPlan === p.id ? L("Renouveler") : `${L('Souscrire à l’offre')} ${p.name}`}</button>
-      <button className="one-button" disabled={!!busy || !known} onClick={() => void subscribe(p.id === 'TPE' ? 'TPE_AN' : 'PME_AN')}>{busy === `${p.id}_AN` ? <Loader2 size={16} className="spin" /> : null}{L('Payer 1 an')} — {local ? localTariff(country, annualPrice(p.amount), currentAppLang(), rates) : `${(annualPrice(p.amount)).toLocaleString(appLocale())} FCFA`} <small>({L('2 mois offerts')})</small></button>
+      <AnnualDeal price={local ? localTariff(country, annualPrice(p.amount), currentAppLang(), rates) : `${(annualPrice(p.amount)).toLocaleString(appLocale())} FCFA`} usual={local ? localTariff(country, p.amount * 12, currentAppLang(), rates) : `${(p.amount * 12).toLocaleString(appLocale())} FCFA`}>
+        <button className="one-button primary" disabled={!!busy || !known} onClick={() => void subscribe(p.id === 'TPE' ? 'TPE_AN' : 'PME_AN')}>{busy === `${p.id}_AN` ? <Loader2 size={16} className="spin" /> : null}{L('Payer 1 an')}</button>
+      </AnnualDeal>
+      <button type="button" className="c5-btn secondary" disabled={!!busy || !known} onClick={() => void subscribe(p.id)}>{busy === p.id ? <Loader2 size={16} className="spin" /> : null}{active === p.id || state?.pausedPlan === p.id ? L("Renouveler") : `${L('Souscrire à l’offre')} ${p.name}`}</button>
     </article>)}</div>
     {msg && <div className="one-error" role="alert">{msg}</div>}
     {known && state.history.length > 0 && <details className="one-plans-history"><summary>{L('Historique des paiements')}</summary><ul>
