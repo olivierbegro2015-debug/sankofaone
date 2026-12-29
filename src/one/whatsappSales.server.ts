@@ -46,10 +46,11 @@ async function engineFor(db: Db, userId: string) {
 /** A refusal decided by the server rules (role, subscription, already done…), as opposed to a technical failure. */
 const refusal = (e: unknown) => e && typeof e === 'object' && typeof (e as { status?: unknown }).status === 'number' && (e as { status: number }).status < 500 ? String((e as { message?: unknown }).message ?? '') : null;
 
-function turnOf(state: BotState, data: WaSales | null, reply: string, privateLog = false): BotTurn {
+// While the conversation is open, its replies carry names and amounts: none is copied into the back-office history.
+function turnOf(state: BotState, data: WaSales | null, reply: string): BotTurn {
   const answers = { ...state.answers };
   if (data) answers[WA_SALES_KEY] = JSON.stringify(data); else delete answers[WA_SALES_KEY];
-  return { state: { ...state, step: 'menu', answers }, replies: [reply], action: 'none', ...(privateLog ? { privateLog: true } : {}) };
+  return { state: { ...state, step: 'menu', answers }, replies: [reply], action: 'none', ...(data ? { privateLog: true } : {}) };
 }
 
 const accountUrl = (feature: 'invoices' | 'security', base: string | null, country: string | null, lang: WaLang) => {
@@ -116,7 +117,7 @@ async function openRecord(db: Db, userId: string, state: BotState, data: WaSales
       record = { ...record, inCarnet: link.linked, canCash: link.canLink, amount: link.canLink ? link.amount : record.amount };
     }
     const next: WaSales = { ...data, step: 'detail', record, picks: [] };
-    return turnOf(state, next, detailText(next, lang), true);
+    return turnOf(state, next, detailText(next, lang));
   } catch (e) {
     const why = refusal(e);
     if (why === null) throw e;
@@ -156,14 +157,14 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaSale
   if (!engine) return turnOf(state, null, 'Ton compte n’a pas pu être vérifié. Rien n’a été fait.');
   const path = `/v2/businesses/${data.businessId}/invoices`;
   const forget = t(lang, ['🔐 Tu peux supprimer ton message avec le code.', '🔐 You can delete your message with the code.', '🔐 Podes apagar a mensagem com o código.', '🔐 Puedes borrar tu mensaje con el código.', '🔐 يمكنك حذف رسالتك التي فيها الرمز.']);
-  const done = (...lines: string[]) => turnOf(state, home, [...lines, '', forget, salesMenu(home, lang)].join('\n'), true);
+  const done = (...lines: string[]) => turnOf(state, home, [...lines, '', forget, salesMenu(home, lang)].join('\n'));
   try {
     if (data.action === 'QUOTES' || data.action === 'INVOICES') {
       const records = await engine.handle('GET', path, {}) as RecordItem[];
       const { picks, more } = salesPicks(records, data.action, lang, data.today);
       if (!picks.length) return done(data.action === 'QUOTES' ? t(lang, ['Aucun devis en attente.', 'No open quote.', 'Nenhum orçamento em aberto.', 'Ningún presupuesto pendiente.', 'لا توجد عروض أسعار مفتوحة.']) : t(lang, ['Aucune facture pour le moment.', 'No invoice yet.', 'Ainda sem faturas.', 'Todavía no hay facturas.', 'لا توجد فواتير بعد.']));
       const next: WaSales = { ...data, step: 'pick', picks };
-      return turnOf(state, next, [forget, salesPrompt(next, lang), ...(more ? [`… +${more} ${t(lang, ['dans ton compte', 'in your account', 'na tua conta', 'en tu cuenta', 'في حسابك'])}`] : [])].join('\n'), true);
+      return turnOf(state, next, [forget, salesPrompt(next, lang), ...(more ? [`… +${more} ${t(lang, ['dans ton compte', 'in your account', 'na tua conta', 'en tu cuenta', 'في حسابك'])}`] : [])].join('\n'));
     }
     if (creating) {
       // The engine entry point first (desk restriction, role, subscription), then the creation with its stable id:

@@ -509,6 +509,8 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
       const stored = JSON.stringify([rowsOf('whatsapp_webhook_events'), rowsOf('whatsapp_contacts'), rowsOf('whatsapp_messages'), rowsOf('whatsapp_reply_outbox')]);
       expect(stored).not.toContain('482913');
       expect(rowsOf('whatsapp_messages').some(m => m['direction'] === 'out' && String(m['body']).includes('chiffres privés'))).toBe(true);
+      // Neither what the person typed (name, goods, price) nor the summaries and lists reach the back-office history.
+      expect(JSON.stringify(rowsOf('whatsapp_messages').map(m => m['body']))).not.toMatch(/Client fictif|Robes|15000|45 000/);
     } finally { staff.value = null; }
   });
 
@@ -526,6 +528,7 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
       expect(await say('CARNET')).toContain('Awa Couture');
       await say('1'); await say('5000');
       expect(await say('1')).toContain('code secret');
+      expect(JSON.stringify(rowsOf('whatsapp_messages').map(m => m['body']))).not.toMatch(/5000|5 000/);
       expect(await say('111222')).toContain('Code incorrect');
       expect(rowsOf('carnet_ops')).toHaveLength(0);
       expect(await say('482913')).toContain('Enregistré');

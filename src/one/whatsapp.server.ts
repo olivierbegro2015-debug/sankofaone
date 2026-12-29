@@ -265,23 +265,27 @@ async function handleMessage(db: Db, m: IncomingMessage) {
       if ('text' in r) { input = r.text; heard = r.text; } else voiceReply = r.reply;
     } else voiceReply = transactionVoiceReply(normalizeState(contact));
   }
+  // Still inside the cash book or the quotes and invoices conversation: what is typed there may be a customer name or an
+  // amount, so it is kept out of the back-office history (the conversation itself still reads it).
+  const inCarnet = Boolean(carnet) && (input === null || !leavesCarnet(input, carnet!));
+  const inSales = Boolean(sales) && (input === null || !leavesSales(input, sales!));
   {
     const { logWhatsAppMessage } = await import('./whatsappMessages.server');
     const { inboundMediaRef, mediaLabel } = await import('./whatsappMedia');
     const ref = inboundMediaRef(m as Record<string, unknown>);
-    await logWhatsAppMessage(db, { wa_id: wa, direction: 'in', author: 'client', kind: String(m.type ?? 'unknown').slice(0, 20), body: input ?? (ref ? (ref.caption ?? mediaLabel(ref.kind)) : `[${String(m.type ?? 'message').slice(0, 20)}]`), meta_message_id: id, ...(ref ? { media_id: ref.mediaId, mime: ref.mime, filename: ref.filename } : {}) });
+    await logWhatsAppMessage(db, { wa_id: wa, direction: 'in', author: 'client', kind: String(m.type ?? 'unknown').slice(0, 20), body: inCarnet || inSales ? '[réponse privée]' : input ?? (ref ? (ref.caption ?? mediaLabel(ref.kind)) : `[${String(m.type ?? 'message').slice(0, 20)}]`), meta_message_id: id, ...(ref ? { media_id: ref.mediaId, mime: ref.mime, filename: ref.filename } : {}) });
   }
   // Shown with the answer so the person can see what was understood.
   const heardPrefix = heard ? `🎙️ « ${heard.slice(0, 300)}${heard.length > 300 ? '…' : ''} »\n\n` : '';
-  if (carnet && (input === null || !leavesCarnet(input, carnet))) {
+  if (inCarnet) {
     const state = normalizeState(contact);
     const { continueWaCarnet } = await import('./whatsappCarnet.server');
-    turn = await continueWaCarnet(db, contact.user_id!, state, carnet, input, readTransaction(state).lang, id);
+    turn = await continueWaCarnet(db, contact.user_id!, state, carnet!, input, readTransaction(state).lang, id);
   }
-  else if (sales && (input === null || !leavesSales(input, sales))) {
+  else if (inSales) {
     const state = normalizeState(contact);
     const { continueWaSales } = await import('./whatsappSales.server');
-    turn = await continueWaSales(db, contact.user_id!, state, sales, input, readTransaction(state).lang, id, publicBaseUrl());
+    turn = await continueWaSales(db, contact.user_id!, state, sales!, input, readTransaction(state).lang, id, publicBaseUrl());
   }
   else if (input === null) {
     const state = normalizeState(contact);

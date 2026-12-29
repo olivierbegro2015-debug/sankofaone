@@ -38,10 +38,11 @@ async function engineFor(db: Db, userId: string) {
 /** A refusal decided by the server rules (role, subscription, closed day…), as opposed to a technical failure. */
 const refusal = (e: unknown) => e && typeof e === 'object' && typeof (e as { status?: unknown }).status === 'number' && (e as { status: number }).status < 500 ? String((e as { message?: unknown }).message ?? '') : null;
 
-function turnOf(state: BotState, data: WaCarnet | null, reply: string, privateLog = false): BotTurn {
+// While the conversation is open, its replies carry names and amounts: none is copied into the back-office history.
+function turnOf(state: BotState, data: WaCarnet | null, reply: string): BotTurn {
   const answers = { ...state.answers };
   if (data) answers[WA_CARNET_KEY] = JSON.stringify(data); else delete answers[WA_CARNET_KEY];
-  return { state: { ...state, step: 'menu', answers }, replies: [reply], action: 'none', ...(privateLog ? { privateLog: true } : {}) };
+  return { state: { ...state, step: 'menu', answers }, replies: [reply], action: 'none', ...(data ? { privateLog: true } : {}) };
 }
 
 const SETUP: Record<WaLang, string> = {
@@ -118,7 +119,7 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaCarn
         ...(debtors.length > 8 ? [`… +${debtors.length - 8}`] : []),
         '', forget, menuText(home, lang),
       ].join('\n');
-      return turnOf(state, home, reply, true);
+      return turnOf(state, home, reply);
     }
     if (data.action === 'LIST') {
       const v = await engine.handle('GET', path, {}) as CarnetView;
@@ -127,7 +128,7 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaCarn
       const picks = v.ops.filter(open).slice(0, 5).map(o => ({ id: o.id, text: `${o.opDate.slice(8, 10)}/${o.opDate.slice(5, 7)} ${t(lang, KIND_WORDS[o.kind])} ${money(o.amount, cur)}${o.customer ? ` ${o.customer.slice(0, 30)}` : ''}` }));
       if (!picks.length) return turnOf(state, home, `${t(lang, ['Aucune ligne à annuler.', 'No line to cancel.', 'Nenhuma linha para anular.', 'Ninguna línea para anular.', 'لا يوجد سطر للإلغاء.'])}\n${menuText(home, lang)}`);
       const next: WaCarnet = { ...home, action: 'CANCEL', step: 'pick', picks };
-      return turnOf(state, next, `${forget}\n${prompt(next, lang)}`, true);
+      return turnOf(state, next, `${forget}\n${prompt(next, lang)}`);
     }
     const res = await engine.handle('POST', path, carnetInput(data)) as CarnetView & { op?: CarnetOp };
     const gap = data.action === 'CLOSE' && res.op ? res.op.amount - (res.op.expected ?? 0) : 0;
@@ -137,7 +138,7 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaCarn
       ...balances(res),
       '', forget, menuText(home, lang),
     ].join('\n');
-    return turnOf(state, home, reply, true);
+    return turnOf(state, home, reply);
   } catch (e) {
     const why = refusal(e);
     if (why !== null) return turnOf(state, home, `⚠️ ${why}\n${menuText(home, lang)}`);
