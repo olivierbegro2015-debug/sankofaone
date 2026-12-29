@@ -116,12 +116,33 @@ export const exportMyData = createServerFn({ method: 'POST' })
         rows('connectedApps', () => t('api_grants').select('id,client_id,business_id,scopes,created_at,revoked_at').in('business_id', ids).order('id')),
         rows('businessPassports', () => t('business_passports').select('id,business_id,recipient,sections,expires_at,revoked_at,view_count,last_view_at,created_at').eq('created_by', uid).order('id')),
       ]);
+      // Management data of the companies the user runs, and the calculations saved on the account.
+      const mine = (name: string, table: string, order: string, cols = '*') => rows(name, () => t(table).select(cols).in('business_id', ids).order(order));
+      const own = (name: string, table: string, order: string, cols = '*') => rows(name, () => t(table).select(cols).eq('user_id', uid).order(order));
+      const [cashBook, cashBookPhotos, activityBook, products, followups, taxProfiles, fneInvoices, financialStatements, companyChanges, travel, savedTools, pnri, selfCensus, youthCard] = await Promise.all([
+        mine('cashBook', 'carnet_ops', 'id'),
+        mine('cashBookPhotos', 'carnet_photos', 'id', 'id,business_id,op_id,client_ref,doc_type,mime_type,size,checksum,author_name,recorded_at'),
+        mine('activityBook', 'activity_book_entries', 'id'),
+        mine('products', 'business_products', 'id'),
+        mine('customerFollowups', 'client_followups', 'id'),
+        mine('taxProfiles', 'tax_profiles', 'business_id', 'business_id,country,taxpayer_id,tax_regime,tax_center,effective_on,status,submitted_at,reviewed_at,updated_at'),
+        mine('fneInvoices', 'fne_submissions', 'id', 'id,business_id,record_id,status,fne_reference,verification_url,created_at'),
+        mine('financialStatements', 'financial_statement_cases', 'id'),
+        mine('companyChanges', 'corporate_change_requests', 'id', 'id,business_id,change_type,status,country,legal_form,answers,sankofa_fee,created_at,updated_at'),
+        mine('travelRequests', 'travel_requests', 'id'),
+        own('savedCalculations', 'management_saves', 'tool'),
+        own('transitionPath', 'pnri_transition_saves', 'country'),
+        own('selfCensus', 'informal_self_census', 'id'),
+        own('youthCard', 'youth_card_links', 'id', 'id,country,status,card_last4,requested_at,verified_at,valid_until'),
+      ]);
       // Signature evidence for requests the user created (signers' names/emails were entered by the user).
       const reqIds = signatures.map(r => String(r['id']));
       const signerRows = reqIds.length ? await rows('signers', () => t('signature_signers').select('request_id,position,name,email,status,signed_at,signed_document_id').in('request_id', reqIds).order('request_id')) : signers;
       const data = redactExport({
         export: { generatedAt: new Date().toISOString(), policyVersion: PRIVACY_VERSION, account: { id: uid, email }, complete: true, counts, note: 'Les fichiers des documents se téléchargent depuis « Mes dossiers ». Les entreprises dont tu n’es pas dirigeant n’apparaissent qu’avec ton rôle.' },
         profile: profile[0] ?? null, memberships, businesses, records, documents, journal, audit, payments, notifications, partnerApplications: partner,
+        cashBook, cashBookPhotos, activityBook, products, customerFollowups: followups, taxProfiles, fneInvoices, financialStatements, companyChanges, travelRequests: travel,
+        savedCalculations: savedTools, transitionPath: pnri, selfCensus, youthCard,
         consents, consentHistory, securityFactors: factors, smsSecondFactor: smsFactor, whatsappLogin: waLogin, securityHistory: security, whatsapp, whatsappAlerts: waAlerts,
         signatureRequests: signatures, signers: signerRows, documentShares: shares, referrals, newsletter, appointments, serviceOrders: orders, connectedApps: apiGrants, businessPassports: passports,
       });
