@@ -164,6 +164,6 @@
 - [x] Rapport final mis à jour (docs/audit/12-RAPPORT-FINAL.md).
 - [ ] Essai WhatsApp sur le téléphone d'Olivier : attend la publication puis son message « menu ».
 - [x] Essai réel de paiement Wave du 29 déc. : 5 000 FCFA encaissés sur Legalis Africa, paiement passé en PAID à 16:46:47 UTC. Remboursement NON lancé sur demande expresse d’Olivier à 16:47 UTC.
-- [ ] Webhook Wave non configuré côté Wave : aucune confirmation automatique reçue par sankofaone.com/api/public/wave-webhook pendant l’essai du 29 déc. ; le paiement n’a été validé que par la vérification manuelle depuis « Mon abonnement ». Attend qu’Olivier ajoute l’adresse dans Wave « Développeurs › Webhooks ».
-- [ ] Wave (29 déc.) : secret de confirmation enregistré par le formulaire sécurisé ; attend la publication puis un événement d’essai (test.test_event) envoyé depuis Wave pour vérifier la réception.
+- [ ] Wave (29 déc. 17:08) : le site en ligne accepte une notification signée avec le secret enregistré et refuse une fausse (essai sans argent). Reste, chez Wave (Olivier) : vérifier l’adresse https://sankofaone.com/api/public/wave-webhook et les deux événements, puis envoyer un événement d’essai pour confirmer la réception.
 - [x] Retour de paiement (29 déc.) : adresse sankofaone.com, arrivée sur « Mon abonnement » avec revérification et message ; offres annuelles mises en avant (page pays, Nos offres, Mon abonnement) ; 2 855 tests réussis. Non publié.
+- [x] 29 déc. 17:06 : « Au mois » en premier ; « À l’année » reste sélectionné de « Nos offres » jusqu’au paiement, au bon tarif (essais à l’écran avec paiements simulés). Non publié.

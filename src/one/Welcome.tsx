@@ -8,6 +8,7 @@ import './v5/digitalTerms';
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { OFFERS_2027, annualPrice } from './pricing2027';
+import { captureOfferChoice } from './offerChoice';
 import { AnnualDeal } from './AnnualDeal';
 import { COMPANY } from './legal';
 import { isPnriCountry } from './pnriCi';
@@ -84,11 +85,12 @@ function createQuery(q: URLSearchParams): string {
   const keep = new URLSearchParams();
   const st = q.get('structure'); if (st && /^[A-Z_-]{2,20}$/.test(st)) keep.set('structure', st);
   const of = q.get('offre'); if (of && /^[A-Z]{2,5}$/.test(of)) keep.set('offre', of);
+  const per = q.get('periode'); if (keep.has('offre') && (per === 'an' || per === 'mois')) keep.set('periode', per);
   const s = keep.toString(); return s ? `/?${s}${keep.has('offre') ? '#settings' : '#create'}` : '';
 }
 
 export function Welcome({ country }: { country?: string } = {}) {
-  useEffect(() => { rememberReferralFromUrl(); }, []);
+  useEffect(() => { rememberReferralFromUrl(); captureOfferChoice(window.location.search); }, []);
   useEffect(() => { if (country) try { sessionStorage.setItem('sankofa.country', country); } catch { /* ignore */ } }, [country]);
   const c = country ? COUNTRIES.find(x => x.code === country) : undefined;
   const pack = c ? NATIONAL_FORMALIZATION[c.code] : undefined;
@@ -304,7 +306,7 @@ export function Welcome({ country }: { country?: string } = {}) {
   const formTitle = mode === 'signup' ? w.hSignup : mode === 'reset' ? w.hReset : mode === 'otp' ? w.hOtp : w.hSignin;
   const openLogin = (m?: Mode) => { if (m) switchMode(m); setView('login'); try { history.replaceState(null, '', `${window.location.pathname}${window.location.search}#acces`); } catch { /* ignore */ } window.scrollTo({ top: 0 }); };
   // Les boutons TPE / PME gardent l'offre choisie jusqu'après l'inscription (lue par createQuery).
-  const openSignupWithOffer = (offre: 'TPE' | 'PME') => { try { const q = new URLSearchParams(window.location.search); q.set('mode', 'signup'); q.set('offre', offre); history.replaceState(null, '', `${window.location.pathname}?${q.toString()}`); } catch { /* ignore */ } openLogin('signup'); };
+  const openSignupWithOffer = (offre: 'TPE' | 'PME') => { try { const q = new URLSearchParams(window.location.search); q.set('mode', 'signup'); q.set('offre', offre); captureOfferChoice(`?${q.toString()}`); history.replaceState(null, '', `${window.location.pathname}?${q.toString()}`); } catch { /* ignore */ } openLogin('signup'); };
   const closeLogin = () => { setView('home'); try { history.replaceState(null, '', window.location.pathname); } catch { /* ignore */ } };
   const nav = (id: C5Nav) => {
     // Logo / Accueil: stay on the current country's page (its official language unless the visitor chose another one for it).

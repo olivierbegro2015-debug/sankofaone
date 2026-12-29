@@ -40,7 +40,8 @@ const AUDIT_ALERTS: Record<string, StaffAlert> = {
 export const staffAlertFor = (action: string): StaffAlert | null => AUDIT_ALERTS[action] ?? null;
 export const STAFF_ALERT_ACTIONS = Object.keys(AUDIT_ALERTS);
 
-const PRODUCT_FR: Record<string, string> = { FORMALIZATION: 'Formalisation', TPE: 'Abonnement TPE', PME: 'Abonnement PME', UPGRADE: 'Passage TPE → PME', CORPORATE_CHANGE: 'Modification d’entreprise' };
+const PRODUCT_FR: Record<string, string> = { FORMALISATION: 'Honoraires de création', TPE: 'Abonnement TPE (1 mois)', PME: 'Abonnement PME (1 mois)', TPE_AN: 'Abonnement TPE (1 an)', PME_AN: 'Abonnement PME (1 an)', UPGRADE: 'Passage TPE → PME', MODIFICATION: 'Modification d’entreprise', CORPORATE_CHANGE: 'Modification d’entreprise' };
+const PROVIDER_FR: Record<string, string> = { wave: 'Wave', cinetpay: 'CinetPay', joonapay: 'JoonaPay' };
 export const paymentAlert = (product: string): StaffAlert => ({ title: `Paiement confirmé : ${PRODUCT_FR[product] ?? product}`, priority: 'HIGH' });
 export const partnerAlert = (): StaffAlert => ({ title: 'Nouvelle candidature partenaire à vérifier', priority: 'HIGH' });
 export const youthCardAlert = (): StaffAlert => ({ title: 'Carte Jeune à vérifier', priority: 'NORMAL' });
@@ -58,6 +59,11 @@ export function staffRecipients(staff: StaffMember[], country: string | null | u
 /** One readable line, never personal data beyond the company name. */
 export const staffAlertBody = (company: string | null | undefined, country: string | null | undefined) =>
   [company?.trim() || 'Entreprise sans nom', country ? String(country).toUpperCase() : null].filter(Boolean).join(' · ').slice(0, 300);
+
+/** Company, amount and payment service of a confirmed payment, for the team (no client personal data). */
+export const paymentAlertBody = (company: string | null | undefined, country: string | null | undefined, amount: unknown, currency: string | null | undefined, provider: string | null | undefined) =>
+  [staffAlertBody(company, country), typeof amount === 'number' && Number.isFinite(amount) ? `${amount.toLocaleString('fr-FR')} ${!currency || currency === 'XOF' ? 'FCFA' : currency}` : null,
+    provider ? `payé par ${PROVIDER_FR[provider] ?? provider}` : null].filter(Boolean).join(' · ').slice(0, 300);
 
 export const auditAlertKey = (auditId: string) => `staff:audit:${auditId}`;
 export const paymentAlertKey = (paymentId: string) => `staff:payment:${paymentId}`;

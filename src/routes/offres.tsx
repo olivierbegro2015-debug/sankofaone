@@ -12,6 +12,7 @@ import { OFFERS_2027, SERVICES_2027, offerPrice, type Tier2027 } from '@/one/pri
 import { COMPANY } from '@/one/legal';
 import '@/one/offersTerms';
 import { AnnualDeal } from '@/one/AnnualDeal';
+import { offerSignupHref, readOfferChoice, saveOfferChoice, type OfferPeriod } from '@/one/offerChoice';
 
 export const Route = createFileRoute('/offres')({
   head: () => ({ meta: [
@@ -43,7 +44,14 @@ const PAYABLE_ONLINE: readonly Tier2027[] = ['TPE', 'PME'];
 
 function Offers() {
   useLangRefresh();
-  const [period, setPeriod] = useState<'monthly' | 'annual'>('monthly');
+  // « Au mois » first; a duration already chosen on this device stays selected.
+  const [period, setPeriod] = useState<OfferPeriod>('monthly');
+  useEffect(() => { const kept = readOfferChoice(); if (kept) setPeriod(kept.period); }, []);
+  const choosePeriod = (next: OfferPeriod) => {
+    setPeriod(next);
+    const kept = readOfferChoice();
+    saveOfferChoice({ tier: kept?.tier ?? null, period: next, open: kept?.open ?? false });
+  };
   const country = usePublicCountry();
   const [rates, setRates] = useState<Rates | null>(null);
   useEffect(() => {
@@ -58,8 +66,8 @@ function Offers() {
       <h1>{L('Nos offres')}</h1>
       <p>{L('Choisis ton abonnement. Tu paies par Mobile Money ou carte, sans prélèvement automatique.')}</p>
       <div className="c5-actions" role="group" aria-label={L('Durée')}>
-        <button type="button" className={`c5-btn small ${period === 'monthly' ? '' : 'secondary'}`} aria-pressed={period === 'monthly'} onClick={() => setPeriod('monthly')}>{L('Au mois')}</button>
-        <button type="button" className={`c5-btn small ${period === 'annual' ? '' : 'secondary'}`} aria-pressed={period === 'annual'} onClick={() => setPeriod('annual')}>{L('À l’année')} <span className="annual-deal-badge">{L('2 mois offerts')}</span></button>
+        <button type="button" className={`c5-btn small ${period === 'monthly' ? '' : 'secondary'}`} aria-pressed={period === 'monthly'} onClick={() => choosePeriod('monthly')}>{L('Au mois')}</button>
+        <button type="button" className={`c5-btn small ${period === 'annual' ? '' : 'secondary'}`} aria-pressed={period === 'annual'} onClick={() => choosePeriod('annual')}>{L('À l’année')} <span className="annual-deal-badge">{L('2 mois offerts')}</span></button>
       </div>
     </header>
     <h2>{L('Abonnements pour gérer mon entreprise')}</h2>
@@ -76,7 +84,7 @@ function Offers() {
           <ul>{FEATURES[t].map(f => <li key={f}><Check size={14} />{L(f)}</li>)}</ul>
           <div className="c5-card-foot">
             {t === 'FREE' ? <a className="c5-btn small" href="/?mode=signup">{L('Je m’inscris')}</a>
-              : online ? <a className="c5-btn small" href={`/?mode=signup&offre=${t}`}>{L('Je choisis')} {L(o.name)}</a>
+              : online ? <a className="c5-btn small" href={offerSignupHref(t, period)}>{L('Je choisis')} {L(o.name)}</a>
               : <a className="c5-btn small secondary" href={`${COMPANY.whatsapp}?text=${encodeURIComponent(`Bonjour, je souhaite l’offre ${o.name} de SANKOFA ONE.`)}`} target="_blank" rel="noopener">{L('Je le demande')}</a>}
           </div>
         </article>;

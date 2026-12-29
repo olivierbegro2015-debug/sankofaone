@@ -32,8 +32,9 @@ describe('subscription reads stay attached to the selected business', () => {
     expect(screen.getByText('Old business')).toBeTruthy();
     view.rerender(<Subscriptions businessId="current-business" />);
     expect(screen.queryByText('Old business')).toBeNull();
-    const buttons = screen.getAllByRole('button');
-    expect(buttons.length).toBe(4);
+    // The « Au mois » / « À l’année » switch stays usable; every payment button waits for the new business.
+    const buttons = screen.getAllByRole('button').filter(b => !b.hasAttribute('aria-pressed'));
+    expect(buttons.length).toBe(2);
     for (const button of buttons) expect(button.hasAttribute('disabled')).toBe(true);
     await act(async () => current.resolve(subscription('Current business', 'PME')));
     expect(screen.getByText('Current business')).toBeTruthy();

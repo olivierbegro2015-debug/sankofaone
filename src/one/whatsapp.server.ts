@@ -345,7 +345,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     // Country is inferred (named in the message, remembered, or the number's calling code), never asked by default.
     const country = turn.state.country ?? parseCountry(question) ?? countryMentioned(question) ?? countryFromWa(wa, await dialCodes());
     if (!country) {
-      turn = { ...turn, replies: ['Pour te répondre selon la bonne loi, écris le nom de ton pays avec ta question (par exemple : « Créer une SARL au Sénégal »).'] };
+      turn = { ...turn, replies: ['Pour te répondre selon la bonne loi, écris le nom de ton pays avec ta question (par exemple : « Créer une SARL en Côte d’Ivoire »).'] };
     } else {
       const { data: generation, error: generationError } = await db.from('whatsapp_events').select('outcome').eq('kind', 'message').eq('external_id', id).maybeSingle();
       if (generationError) throw new Error(`whatsapp generation read failed: ${generationError.code}`);

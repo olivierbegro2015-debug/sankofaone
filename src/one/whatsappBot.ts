@@ -96,7 +96,7 @@ function questionText(index: number, lang: WaLang): string {
 export const INTENT_ANSWERS = ['ALREADY_OPERATING', 'NEW_ACTIVITY', 'ALREADY_REGISTERED'] as const;
 export const intentQuestion = (lang: WaLang = 'fr') => [simText('As-tu déjà une activité ?', lang), `1 · ${simText('Oui, j’ai une activité', lang)}`, `2 · ${simText('Non, je veux créer mon entreprise', lang)}`, `3 · ${simText('Mon entreprise est déjà créée', lang)}`].join('\n');
 
-const countryQuestion = (lang: WaLang) => `Question 1/5 — ${simText('Dans quel pays veux-tu créer ton entreprise ? Écris son nom (ex. Sénégal) ou son code (ex. SN).', lang)}`;
+const countryQuestion = (lang: WaLang) => `Question 1/5 — ${simText('Dans quel pays veux-tu créer ton entreprise ? Écris son nom (ex. Côte d’Ivoire) ou son code (ex. CI).', lang)}`;
 
 /** La question en attente, seule : après RETOUR ou CONTINUER, sans message d'erreur. */
 export function simulatorPrompt(step: BotStep, lang: WaLang = 'fr'): string | null {

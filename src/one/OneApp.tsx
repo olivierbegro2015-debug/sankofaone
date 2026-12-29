@@ -107,6 +107,7 @@ import { DossierCards } from './v5/DossierCards';
 import { authSecurityStatus } from './authOtp.functions';
 import { IdleLock } from './IdleLock';
 import { RETURN_BUSINESS_KEY } from './paymentReturn';
+import { captureOfferChoice, forgetOfferChoice, readOfferChoice, saveOfferChoice } from './offerChoice';
 import { idleLockApplies } from './idleLock';
 import { useVisitorPrefs } from './visitorPrefs';
 import { sendCampaignAttribution } from './campaignAttribution';
@@ -296,7 +297,17 @@ export default function OneApp() {
   };
   const business = session?.businesses.find(b => b.id === activeId);
   useCountryTranslation(business?.country, lang);
-  useEffect(() => { if (session && new URLSearchParams(window.location.search).get('offre')) { go('settings'); setTimeout(() => document.getElementById('abonnement')?.scrollIntoView({ block: 'start' }), 300); } }, [!!session]); // eslint-disable-line react-hooks/exhaustive-deps
+  // An offer chosen before sign-in opens Mon abonnement once; the choice itself stays until it is paid.
+  useEffect(() => {
+    if (!session) return;
+    const fromAddress = captureOfferChoice(window.location.search);
+    const kept = fromAddress ?? readOfferChoice();
+    if (!kept || (!fromAddress && !(kept.open && session.businesses.length))) return;
+    if (session.businesses.length) saveOfferChoice({ ...kept, open: false });
+    go('settings');
+    if (fromAddress) history.replaceState(null, '', `${window.location.pathname}?espace=1#settings`);
+    setTimeout(() => document.getElementById('abonnement')?.scrollIntoView({ block: 'start' }), 300);
+  }, [!!session]); // eslint-disable-line react-hooks/exhaustive-deps
   // Back from the payment page: show the company that paid (Mon abonnement then re-checks the payment).
   useEffect(() => {
     if (!session || !new URLSearchParams(window.location.search).get('paiement')) return;
@@ -335,6 +346,7 @@ export default function OneApp() {
   async function logout() {
     try {
       await supabase.auth.signOut();
+      forgetOfferChoice();
       setSession(null); setWorkspace(null); setActiveId(''); setDialog(null);
       history.replaceState(null, '', '/');
       void navigate({ to: '/', replace: true });

@@ -5,7 +5,7 @@ import { notifyUsers } from './notify.server';
 import { publicBaseUrl } from './publicUrl';
 import { WA_EMAIL_DOMAIN } from './authOtp';
 import { deliverableEmail } from './email/activityEmails';
-import { auditAlertKey, youthAlertKey, youthCardAlert, partnerAlert, partnerAlertKey, paymentAlert, paymentAlertKey, refundDueAlert, refundAlertKey, staffAlertBody, staffAlertFor, staffRecipients, type StaffAlert, type StaffMember } from './staffAlerts';
+import { auditAlertKey, youthAlertKey, youthCardAlert, partnerAlert, partnerAlertKey, paymentAlert, paymentAlertBody, paymentAlertKey, refundDueAlert, refundAlertKey, staffAlertBody, staffAlertFor, staffRecipients, type StaffAlert, type StaffMember } from './staffAlerts';
 
 type Db = SupabaseClient<any>;
 type Row = any;
@@ -129,10 +129,10 @@ export async function runStaffAlertSweep(db: Db, opts: { limit?: number } = {}) 
 
   const p = await cursor(db, 'payments', async () => ({ last_seq: 0, last_at: new Date().toISOString() }));
   if (!p.fresh) {
-    const { data, error } = await db.from('payments').select('id, product, paid_at, businesses(name, country, is_test)').eq('status', 'PAID').gte('paid_at', p.at).order('paid_at', { ascending: true }).limit(limit);
+    const { data, error } = await db.from('payments').select('id, product, amount, currency, provider, paid_at, businesses(name, country, is_test)').eq('status', 'PAID').gte('paid_at', p.at).order('paid_at', { ascending: true }).limit(limit);
     if (error) throw new Error(`payments read failed: ${error.code}`);
     const rows = (data ?? []) as Row[];
-    for (const r of rows) if (!r.businesses?.is_test) items.push({ key: paymentAlertKey(String(r.id)), alert: paymentAlert(String(r.product)), body: staffAlertBody(r.businesses?.name, r.businesses?.country), country: r.businesses?.country ?? null });
+    for (const r of rows) if (!r.businesses?.is_test) items.push({ key: paymentAlertKey(String(r.id)), alert: paymentAlert(String(r.product)), body: paymentAlertBody(r.businesses?.name, r.businesses?.country, r.amount, r.currency, r.provider), country: r.businesses?.country ?? null });
     if (rows.length) cursorSaves.push(() => saveCursor(db, 'payments', { last_at: String(rows[rows.length - 1].paid_at) }));
   }
 

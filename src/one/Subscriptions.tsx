@@ -5,7 +5,7 @@ import { Check, Loader2, Sparkles } from 'lucide-react';
 import { request } from './api';
 import { refreshMyPayments, startPayment } from './payments.functions';
 import { PAYABLE } from './payments';
-import { PLANS, SUBSCRIPTION_DAYS } from './payments';
+import { ANNUAL_DAYS, PLANS, SUBSCRIPTION_DAYS } from './payments';
 import { annualPrice } from './pricing2027';
 import { L, appLocale, currentAppLang } from './appI18n';
 import { countryPack } from './countries';
@@ -17,6 +17,7 @@ import { vatPercentLabel } from './vat';
 import './uxLotFTerms';
 import { AnnualDeal } from './AnnualDeal';
 import { RETURN_BUSINESS_KEY, paymentReturn } from './paymentReturn';
+import { forgetOfferChoice, offerProduct, readOfferChoice, saveOfferChoice, type OfferPeriod, type OfferTier } from './offerChoice';
 
 /** Same offers in all 54 countries; only the contract feature follows the country's law (never Ivorian law elsewhere). */
 export function planFeatures(features: readonly string[], country: string): string[] {
@@ -43,7 +44,7 @@ type SubscriptionState = {
   pending?: { product: string; amount: number; createdAt: string } | null;
   history: { product: string; status: string; amount?: number; createdAt: string; paidAt?: string | null }[];
 };
-const PRODUCT_LABEL: Record<string, string> = { UPGRADE: 'TPE → PME', TPE_AN: 'TPE — 1 an', PME_AN: 'PME — 1 an' };
+const PRODUCT_LABEL: Record<string, string> = { TPE: 'TPE — 1 mois', PME: 'PME — 1 mois', UPGRADE: 'TPE → PME', TPE_AN: 'TPE — 1 an', PME_AN: 'PME — 1 an' };
 const PAY_STATUS: Record<string, string> = { PAID: 'Payé', PENDING: 'En attente de confirmation', FAILED: 'Non abouti', CANCELLED: 'Annulé (en attente plus d’une heure)', REFUND_DUE: 'Reçu après annulation : remboursement en cours', REFUNDED: 'Remboursé' };
 
 export function Subscriptions({ country = 'CI', businessId, onActivated }: { country?: string; businessId: string; onActivated?: () => void }) {
@@ -57,6 +58,11 @@ function BusinessSubscriptions({ country, businessId, onActivated }: { country: 
   const pay = useServerFn(startPayment);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
+  // The offer and duration chosen earlier (Nos offres, sign-up) stay selected until paid; « Au mois » by default.
+  const [chosen] = useState(() => readOfferChoice());
+  const [period, setPeriod] = useState<OfferPeriod>(chosen?.period ?? 'monthly');
+  const annual = period === 'annual';
+  const choosePeriod = (next: OfferPeriod) => { setPeriod(next); saveOfferChoice({ tier: chosen?.tier ?? null, period: next, open: false }); };
   const [rates, setRates] = useState<Rates | null>(null);
   const currency = countryPack(country)?.currency ?? 'XOF';
   useEffect(() => { trackUx('ux_offer_viewed', { country }); }, [country]);
@@ -74,7 +80,7 @@ function BusinessSubscriptions({ country, businessId, onActivated }: { country: 
   const checkedOnce = useRef(false);
   const checkPending = async () => {
     setChecking(true);
-    try { const r = await refresh({ data: { businessId } }); if (r.checked > 0) await loadState(); if (r.paid > 0) onActivated?.(); }
+    try { const r = await refresh({ data: { businessId } }); if (r.checked > 0) await loadState(); if (r.paid > 0) { forgetOfferChoice(); onActivated?.(); } }
     catch { /* the pending line stays; the daily check also runs */ }
     finally { setChecking(false); }
   };
@@ -87,6 +93,9 @@ function BusinessSubscriptions({ country, businessId, onActivated }: { country: 
     history.replaceState(null, '', `${window.location.pathname}?espace=1${window.location.hash}`);
     setTimeout(() => document.getElementById('abonnement')?.scrollIntoView({ block: 'start' }), 300);
   }, [back]);
+  // Paid: the choice made before payment has served.
+  const paidOnReturn = back === 'done' && !state?.pending && Boolean(state?.plan) && state?.history[0]?.status === 'PAID';
+  useEffect(() => { if (paidOnReturn) forgetOfferChoice(); }, [paidOnReturn]);
   // Lot A : formule, début, fin et jours restants viennent du serveur (périodes enchaînées, aucun jour payé perdu).
   const active = state?.plan ?? null;
   const day = (iso?: string | null) => iso ? new Date(iso).toLocaleDateString(appLocale()) : '';
@@ -105,6 +114,7 @@ function BusinessSubscriptions({ country, businessId, onActivated }: { country: 
     catch (e) { setMsg(e instanceof Error ? L(e.message) : L('Rien n’a changé. Réessaie.')); }
     finally { setBusy(null); }
   }
+  const choose = (tier: OfferTier) => { saveOfferChoice({ tier, period, open: false }); void subscribe(offerProduct(tier, period)); };
   async function subscribe(product: 'TPE' | 'PME' | 'TPE_AN' | 'PME_AN' | 'UPGRADE') {
     if (typeof navigator !== 'undefined' && !navigator.onLine) { setMsg(L('Pas d’Internet : rien n’a été payé. Réessaie plus tard.')); return; }
     const charged = product === 'UPGRADE' ? state?.upgrade?.amount : PAYABLE[product].amount;
@@ -136,9 +146,9 @@ function BusinessSubscriptions({ country, businessId, onActivated }: { country: 
       {state.state === 'PAUSED' && <div><dt>{L('En pause')}</dt><dd>{state.pausedPlan} · {L('jusqu’au')} {day(state.pausedUntil)} · {L('nouvelle fin')} : {until}</dd></div>}
       {state.nextPlan && <div><dt>{L('Ensuite')}</dt><dd>{state.nextPlan.plan} {L('du')} {day(state.nextPlan.startsAt)} {L('au')} {day(state.nextPlan.expiresAt)}</dd></div>}
       {state.stopped && <div><dt>{L('Renouvellement')}</dt><dd>{L('Arrêté : tu ne reçois plus de rappels. Tes données restent gardées.')}</dd></div>}
-      {state.pending && <div><dt>{L('Paiement en cours')}</dt><dd>{state.pending.product} · {state.pending.amount.toLocaleString(appLocale())} FCFA · {L('En attente de confirmation')} ({day(state.pending.createdAt)}) <button type="button" className="c5-btn secondary small" disabled={checking} onClick={() => void checkPending()}>{checking ? <Loader2 size={14} className="spin" /> : null}{L('Vérifier mon paiement')}</button></dd></div>}
+      {state.pending && <div><dt>{L('Paiement en cours')}</dt><dd>{L(PRODUCT_LABEL[state.pending.product] ?? state.pending.product)} · {state.pending.amount.toLocaleString(appLocale())} FCFA · {L('En attente de confirmation')} ({day(state.pending.createdAt)}) <button type="button" className="c5-btn secondary small" disabled={checking} onClick={() => void checkPending()}>{checking ? <Loader2 size={14} className="spin" /> : null}{L('Vérifier mon paiement')}</button></dd></div>}
     </dl>}
-    {known && <p>{active ? `${L('Si tu renouvelles avant la fin, les')} ${SUBSCRIPTION_DAYS} ${L('nouveaux jours s’ajoutent après le')} ${until}.` : L("Choisis ton offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>}
+    {known && <p>{active ? `${L('Si tu renouvelles avant la fin, les')} ${annual ? ANNUAL_DAYS : SUBSCRIPTION_DAYS} ${L('nouveaux jours s’ajoutent après le')} ${until}.` : annual ? L('Choisis ton offre. Tu paies une fois pour 1 an, par Mobile Money ou carte. Rien n’est prélevé tout seul.') : L("Choisis ton offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>}
     {known && state.isOwner !== false && <div className="c5-actions" style={{ flexWrap: 'wrap' }}>
       {state.upgrade && <button type="button" className="one-button primary" disabled={!!busy} onClick={() => void subscribe('UPGRADE')}>{busy === 'UPGRADE' ? <Loader2 size={16} className="spin" /> : null}{L('Passer à PME')} — {local ? localTariff(country, state.upgrade.amount, currentAppLang(), rates) : `${(state.upgrade.amount).toLocaleString(appLocale())} FCFA`} <small>({state.upgrade.daysLeft} {L('jours restants')})</small></button>}
       {state.canPause && <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
@@ -151,18 +161,25 @@ function BusinessSubscriptions({ country, businessId, onActivated }: { country: 
       {state.stopped && <button type="button" className="c5-btn small" disabled={!!busy} onClick={() => void act('restart')}>{L('Reprendre le renouvellement')}</button>}
     </div>}
     <p className="one-plans-note">{L('Ton abonnement s’ouvre dès que tu as payé.')} {L('TVA')} : {vatPercentLabel(vatBp)}{vatBp > 0 ? ` (${L('ajoutée au prix affiché')})` : ''}.{local ? ` ${L('Prix affichés dans ta monnaie')}.` : ''}</p>
-    <div className="one-plans-grid">{PLANS.map(p => <article key={p.id} className={active === p.id ? 'on' : ''}>
-      <header><strong>{p.name}</strong><span>{local ? localTariff(country, p.amount, currentAppLang(), rates) : `${(p.amount).toLocaleString(appLocale())} FCFA`}<small> {L("/ mois")}</small></span></header>
-      <em>{p.spaces}</em><p>{p.audience}</p>
-      <ul>{planFeatures(p.features, country).map(f => <li key={f}><Check size={15} />{L(f)}</li>)}</ul>
-      <AnnualDeal price={local ? localTariff(country, annualPrice(p.amount), currentAppLang(), rates) : `${(annualPrice(p.amount)).toLocaleString(appLocale())} FCFA`} usual={local ? localTariff(country, p.amount * 12, currentAppLang(), rates) : `${(p.amount * 12).toLocaleString(appLocale())} FCFA`}>
-        <button className="one-button primary" disabled={!!busy || !known} onClick={() => void subscribe(p.id === 'TPE' ? 'TPE_AN' : 'PME_AN')}>{busy === `${p.id}_AN` ? <Loader2 size={16} className="spin" /> : null}{L('Payer 1 an')}</button>
-      </AnnualDeal>
-      <button type="button" className="c5-btn secondary" disabled={!!busy || !known} onClick={() => void subscribe(p.id)}>{busy === p.id ? <Loader2 size={16} className="spin" /> : null}{active === p.id || state?.pausedPlan === p.id ? L("Renouveler") : `${L('Souscrire à l’offre')} ${p.name}`}</button>
-    </article>)}</div>
+    <div className="c5-actions" role="group" aria-label={L('Durée')}>
+      <button type="button" className={`c5-btn small ${annual ? 'secondary' : ''}`} aria-pressed={!annual} onClick={() => choosePeriod('monthly')}>{L('Au mois')}</button>
+      <button type="button" className={`c5-btn small ${annual ? '' : 'secondary'}`} aria-pressed={annual} onClick={() => choosePeriod('annual')}>{L('À l’année')} <span className="annual-deal-badge">{L('2 mois offerts')}</span></button>
+    </div>
+    <div className="one-plans-grid">{PLANS.map(p => {
+      const money = (n: number) => local ? localTariff(country, n, currentAppLang(), rates) : `${n.toLocaleString(appLocale())} FCFA`;
+      const price = money(PAYABLE[offerProduct(p.id, period)].amount);
+      return <article key={p.id} className={active === p.id || chosen?.tier === p.id ? 'on' : ''}>
+        {chosen?.tier === p.id && <span className="annual-deal-badge" style={{ alignSelf: 'flex-start' }}>{L('Ton choix')}</span>}
+        <header><strong>{p.name}</strong><span>{price}<small> {annual ? L('/ an') : L('/ mois')}</small></span></header>
+        <em>{p.spaces}</em><p>{p.audience}</p>
+        <ul>{planFeatures(p.features, country).map(f => <li key={f}><Check size={15} />{L(f)}</li>)}</ul>
+        <AnnualDeal price={annual ? undefined : money(annualPrice(p.amount))} usual={money(p.amount * 12)} />
+        <button type="button" className="one-button primary" disabled={!!busy || !known} onClick={() => choose(p.id)}>{busy === offerProduct(p.id, period) ? <Loader2 size={16} className="spin" /> : null}{annual ? `${L('Payer 1 an')} — ${price}` : active === p.id || state?.pausedPlan === p.id ? L('Renouveler') : `${L('Souscrire à l’offre')} ${p.name}`}</button>
+      </article>;
+    })}</div>
     {msg && <div className="one-error" role="alert">{msg}</div>}
     {known && state.history.length > 0 && <details className="one-plans-history"><summary>{L('Historique des paiements')}</summary><ul>
-      {state.history.map((h, i) => <li key={`${h.createdAt}-${i}`}><span>{day(h.paidAt ?? h.createdAt)}</span><span>{PRODUCT_LABEL[h.product] ?? h.product}{typeof h.amount === 'number' ? ` · ${h.amount.toLocaleString(appLocale())} FCFA` : ''}</span><span>{L(PAY_STATUS[h.status] ?? h.status)}</span></li>)}
+      {state.history.map((h, i) => <li key={`${h.createdAt}-${i}`}><span>{day(h.paidAt ?? h.createdAt)}</span><span>{L(PRODUCT_LABEL[h.product] ?? h.product)}{typeof h.amount === 'number' ? ` · ${h.amount.toLocaleString(appLocale())} FCFA` : ''}</span><span>{L(PAY_STATUS[h.status] ?? h.status)}</span></li>)}
     </ul></details>}
     <p className="one-plans-note">{L('Les honoraires de formalisation, les frais officiels et les rendez-vous d’experts sont payés à part.')} <a href="/cgv" target="_blank" rel="noopener">{L('Conditions générales de vente')}</a></p>
   </section>;
