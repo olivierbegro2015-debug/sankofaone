@@ -149,6 +149,7 @@ export default function OneApp() {
   setAppLang(lang);
   const [space, setSpace] = useState<Space>(initialSpace);
   const [addingBusiness, setAddingBusiness] = useState(false);
+  const [cashierWa, setCashierWa] = useState(false);
   const [kind, setKind] = useState<ResourceKind>('formalizations');
   const [ledgerOpen, setLedgerOpen] = useState(false);
   // Cahier UX GER-01/02 : la même comptabilité s'ouvre sur la saisie d'une dépense, sur la synthèse seule, ou en entier.
@@ -382,6 +383,7 @@ export default function OneApp() {
     {idleLock}
     <C5Head eyebrow={business.name} title={L('Carnet de caisse')} sub={L('Tu es caissier de cette entreprise : seul le carnet t’est ouvert.')} />
     <Suspense fallback={sectionFallback}><CarnetPanel key={'cn'+activeId} businessId={business.id} businessName={business.name} /></Suspense>
+    <details className="c5-panel" onToggle={e => setCashierWa(e.currentTarget.open)}><summary>{L('Mon carnet sur WhatsApp')}</summary>{cashierWa && <WhatsAppLinkCard />}</details>
   </C5Shell>;
   return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} partnerOnly={partnerOnly} clientOnly={clientOnly} partnerStatus={session.partnerStatus ?? null} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
     {idleLock}

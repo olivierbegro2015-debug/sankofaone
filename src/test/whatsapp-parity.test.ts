@@ -39,7 +39,7 @@ describe('Prompt maître : commandes et parité protégée', () => {
   });
   it('les sous-menus paginent sans perdre les fonctions ni dépasser dix choix', () => {
     const manage = run('GERER'); const page = transactionTurn(manage.state, '10', base, { native: context }); expect(readTransaction(page.state).page).toBe(1);
-    const product = transactionTurn(page.state, '1', base, { native: context }); expect(readWaDraft(product.state.answers)?.feature).toBe('overview'); // SN: no CI portal, products ends page 1 and overview starts page 2.
+    const product = transactionTurn(page.state, '1', base, { native: context }); expect(readWaDraft(product.state.answers)?.feature).toBe('products'); // SN: no CI portal; the cash book opens page 1, so products starts page 2.
     const back = transactionTurn(page.state, 'RETOUR', base, { native: context }); expect(readTransaction(back.state).page).toBe(0);
     for (const t of [manage, page]) expect(t.replies.join('\n').split('\n').filter(line => /^\d+ ·/.test(line)).length).toBeLessThanOrEqual(10);
   });

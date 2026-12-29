@@ -33,6 +33,7 @@ export const WA_FEATURES: readonly WaFeature[] = [
   { id: 'changes', section: 'legal', labels: ['Modifications d’entreprise', 'Company changes', 'Alterações da empresa', 'Cambios de empresa', 'تعديلات الشركة'], destination: 'secure' },
   { id: 'registry', section: 'legal', labels: ['Associés et décisions', 'Shareholders and decisions', 'Sócios e decisões', 'Socios y decisiones', 'الشركاء والقرارات'], destination: 'secure' },
   { id: 'permits', section: 'legal', labels: ['Autorisations et veille', 'Permits and legal watch', 'Autorizações e vigilância jurídica', 'Permisos y vigilancia jurídica', 'التراخيص والمتابعة القانونية'], destination: 'secure' },
+  { id: 'carnet', section: 'business', labels: ['Mon carnet du jour (vendre, dépenser, caisse)', 'My daily cash book', 'O meu livro de caixa', 'Mi libro de caja diario', 'دفتر يومي (بيع، مصروف، صندوق)'], destination: 'manage' },
   { id: 'invoices', section: 'business', labels: ['Factures et devis', 'Invoices and quotes', 'Faturas e orçamentos', 'Facturas y presupuestos', 'الفواتير وعروض الأسعار'], destination: 'manage' },
   { id: 'treasury', section: 'business', labels: ['Trésorerie et indicateurs', 'Cash flow and indicators', 'Tesouraria e indicadores', 'Tesorería e indicadores', 'الخزينة والمؤشرات'], destination: 'manage' },
   { id: 'activity-book', section: 'business', labels: ['Livre privé d’activité', 'Private activity book', 'Livro privado de atividade', 'Libro privado de actividad', 'سجل النشاط الخاص'], destination: 'manage' },

@@ -249,6 +249,8 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   let turn: BotTurn;
   let heard = '';
   let voiceReply: string | null = null;
+  const { readWaCarnet, leavesCarnet, WA_CARNET_KEY } = await import('./whatsappCarnet');
+  const carnet = contact.user_id && !contact.opted_out_at && !contact.handoff_at ? readWaCarnet(normalizeState(contact).answers, contact.user_id) : null;
   if (m.type === 'audio') {
     await recordVoiceNote(db, id, wa, m);
     // Opted-out numbers and conversations handed to an advisor are never sent to speech recognition.
@@ -269,7 +271,12 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   }
   // Shown with the answer so the person can see what was understood.
   const heardPrefix = heard ? `🎙️ « ${heard.slice(0, 300)}${heard.length > 300 ? '…' : ''} »\n\n` : '';
-  if (input === null) {
+  if (carnet && (input === null || !leavesCarnet(input, carnet))) {
+    const state = normalizeState(contact);
+    const { continueWaCarnet } = await import('./whatsappCarnet.server');
+    turn = await continueWaCarnet(db, contact.user_id!, state, carnet, input, readTransaction(state).lang, id);
+  }
+  else if (input === null) {
     const state = normalizeState(contact);
     const { inboundMediaRef } = await import('./whatsappMedia');
     const { readWaDraft, nativeMediaAnswer, WA_DRAFT_KEY } = await import('./whatsappNative');
@@ -285,7 +292,13 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     // A phone link permits guided collection only. Final business writes still require sankofaApi's session and second step.
     const { nativeContextFor } = await import('./whatsappNative.server');
     const native = contact.user_id && !contact.opted_out_at && !contact.handoff_at && transactionNeedsNative(normalizeState(contact), input) ? await nativeContextFor(db, contact.user_id) : undefined;
-    turn = transactionTurn(normalizeState(contact), input, publicBaseUrl(), { workflowId: id, ...(native ? { native } : {}) });
+    const before = normalizeState(contact);
+    delete before.answers[WA_CARNET_KEY];
+    turn = transactionTurn(before, input, publicBaseUrl(), { workflowId: id, ...(native ? { native } : {}) });
+    if (turn.action === 'carnet' && !contact.opted_out_at && !contact.handoff_at) {
+      const { beginWaCarnet } = await import('./whatsappCarnet.server');
+      turn = await beginWaCarnet(db, contact.user_id, turn.state, readTransaction(turn.state).lang);
+    }
   }
 
   const optedOut = Boolean(contact.opted_out_at);
@@ -378,7 +391,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   // The reply is stored in the outbox before the turn is marked processed: a retry never re-applies the turn,
   // and a failed send is retried from the outbox instead of being lost.
   const { queueReply, sendQueuedReply } = await import('./whatsappReplies.server');
-  if (body) await queueReply(db, id, wa, body, inboundAt);
+  if (body) await queueReply(db, id, wa, body, inboundAt, turn.privateLog ? '[carnet : chiffres privés envoyés au téléphone]' : undefined);
   await finishEvent(db, 'message', id, body ? 'reply_queued' : 'no_reply');
   if (!body) return;
   const [status] = await Promise.all([sendQueuedReply(db, id, sendWhatsAppText).catch(() => 'retry_later'), markWhatsAppRead(id)]);

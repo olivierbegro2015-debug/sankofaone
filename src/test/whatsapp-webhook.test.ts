@@ -22,9 +22,9 @@ function query(table: string) {
       const list = Array.isArray(payload) ? payload : [payload];
       for (const r of list) {
         if (table === 'whatsapp_events' && rows.some(x => x.kind === r.kind && x.external_id === r.external_id)) return { data: null, error: { code: '23505' } };
-        rows.push({ processed_at: null, ...r });
+        rows.push(table === 'carnet_ops' ? { processed_at: null, id: `op-${rows.length + 1}`, recorded_at: new Date().toISOString(), ...r } : { processed_at: null, ...r });
       }
-      return { data: list, error: null };
+      return { data: table === 'carnet_ops' && wantSingle ? rows[rows.length - 1] : list, error: null };
     }
     if (op === 'upsert' && table === 'whatsapp_webhook_events') {
       const r = payload as Row;
@@ -34,6 +34,11 @@ function query(table: string) {
     if (op === 'upsert' && table === 'whatsapp_reply_outbox') {
       const r = payload as Row;
       if (!rows.some(x => x.message_id === r.message_id)) rows.push({ status: 'PENDING', attempts: 0, next_attempt_at: new Date(0).toISOString(), created_at: new Date().toISOString(), ...r });
+      return { data: null, error: null };
+    }
+    if (op === 'upsert' && table === 'whatsapp_messages') {
+      const r = payload as Row;
+      if (!rows.some(x => x['meta_message_id'] === r['meta_message_id'])) rows.push({ ...r });
       return { data: null, error: null };
     }
     if (op === 'upsert') {
@@ -48,7 +53,7 @@ function query(table: string) {
     return { data: matched, error: null };
   };
   const b: Record<string, unknown> = {
-    select: () => b, order: () => b, limit: () => b,
+    select: () => b, order: () => b, limit: () => b, range: () => b, gte: () => b,
     insert: (p: Row | Row[]) => { op = 'insert'; payload = p; return b; },
     update: (p: Row) => { op = 'update'; payload = p; return b; },
     upsert: (p: Row) => { op = 'upsert'; payload = p; return b; },
@@ -65,7 +70,8 @@ function query(table: string) {
   };
   return b;
 }
-const fakeDb = { from: (t: string) => query(t), rpc: async () => ({ data: null, error: null }) };
+const staff = { value: null as boolean | null };
+const fakeDb = { from: (t: string) => query(t), rpc: async () => ({ data: staff.value, error: null }), auth: { admin: { getUserById: async () => ({ data: { user: { email: 'awa@example.test', user_metadata: { first_name: 'Awa' } } }, error: null }) } } };
 
 vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: fakeDb }));
 vi.mock('@/one/notify.server', () => ({ applyAlertStatus: vi.fn(async () => false) }));
@@ -462,4 +468,32 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
     expect(replyOutcome({ sent: false, code: 'RATE_LIMIT' }, 1)).toBe('FAILED');
     expect(replyOutcome({ sent: false, code: 'RATE_LIMIT' }, 5)).toBe('EXPIRED');
   });
+
+  it('tient le carnet dans la conversation : rien n’est écrit sans le bon code, puis une seule opération, code non conservé', async () => {
+    staff.value = true; // accès module vérifié ailleurs (assertCarnetAccess) ; ici on suit la conversation.
+    try {
+      const businessId = '33333333-3333-4333-8333-333333333333';
+      rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: {}, link_attempts: 0 });
+      rowsOf('memberships').push({ user_id: 'user-1', business_id: businessId, role: 'OWNER', businesses: { id: businessId, name: 'Awa Couture', country: 'CI', legal_form: 'EI', activity: 'Couture', city: 'Abidjan', status: 'ACTIVE' } });
+      rowsOf('businesses').push({ id: businessId, name: 'Awa Couture', country: 'CI' });
+      const { setWaPin } = await import('@/one/whatsappPin.server');
+      expect(await setWaPin(fakeDb as never, 'user-1', '482913')).toBeNull();
+      let n = 0;
+      const say = async (text: string) => { const body = inbound(`wamid.carnet.${n++}`, text); expect((await post(body, sign(body))).status).toBe(200); return String(graphCalls.filter(c => c.body.type === 'text').at(-1)?.body['text']?.body ?? ''); };
+      expect(await say('CARNET')).toContain('Awa Couture');
+      await say('1'); await say('5000');
+      expect(await say('1')).toContain('code secret');
+      expect(await say('111222')).toContain('Code incorrect');
+      expect(rowsOf('carnet_ops')).toHaveLength(0);
+      expect(await say('482913')).toContain('Enregistré');
+      expect(rowsOf('carnet_ops')).toHaveLength(1);
+      expect(rowsOf('carnet_ops')[0]).toMatchObject({ kind: 'SALE', amount: 5000, author_id: 'user-1', received: { CASH: 5000 } });
+      await say('482913');
+      expect(rowsOf('carnet_ops')).toHaveLength(1);
+      const stored = JSON.stringify([rowsOf('whatsapp_webhook_events'), rowsOf('whatsapp_contacts'), rowsOf('whatsapp_messages'), rowsOf('whatsapp_reply_outbox')]);
+      expect(stored).not.toContain('482913');
+      expect(rowsOf('whatsapp_messages').some(m => m['direction'] === 'out' && String(m['body']).includes('chiffres privés'))).toBe(true);
+    } finally { staff.value = null; }
+  });
 });
+

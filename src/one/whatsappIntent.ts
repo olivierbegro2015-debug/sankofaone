@@ -4,7 +4,7 @@ export function normalizeWaCommand(input: string): string {
   return input.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').replace(/\s+/g, ' ').toUpperCase();
 }
 const commands: Record<string, string> = {
-  FACTURE: 'invoices', INVOICE: 'invoices', DOSSIERS: 'dossiers', ENTREPRISE: 'dossiers', PAIEMENT: 'payments', PAYMENT: 'payments', FNE: 'fne',
+  CARNET: 'carnet', 'MON CARNET': 'carnet', FACTURE: 'invoices', INVOICE: 'invoices', DOSSIERS: 'dossiers', ENTREPRISE: 'dossiers', PAIEMENT: 'payments', PAYMENT: 'payments', FNE: 'fne',
   CONTRAT: 'contracts', CONTRATS: 'contracts', CONTRACT: 'contracts', DOCUMENTS: 'documents', DOCUMENT: 'documents', SIGNATURE: 'documents',
   FINANCEMENT: 'financing', FUNDING: 'financing', VOYAGE: 'travel', TRAVEL: 'travel', MODIFICATION: 'changes', MODIFICATIONS: 'changes', REGISTRE: 'registry',
   COMPTABILITE: 'ledger', ETATS: 'statements', AUTORISATION: 'permits', OPPORTUNITE: 'opportunities',

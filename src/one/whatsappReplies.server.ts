@@ -7,11 +7,11 @@ type Row = { message_id: string; wa_id: string; body: string; status: string; at
 type Sender = (to: string, body: string) => Promise<{ sent: true; id?: string | undefined } | { sent: false; code: string }>;
 
 /** Enregistre la réponse à envoyer pour ce message reçu (une seule par message). */
-export async function queueReply(db: Db, messageId: string, wa: string, body: string, inboundAt: string): Promise<void> {
+export async function queueReply(db: Db, messageId: string, wa: string, body: string, inboundAt: string, logBody?: string): Promise<void> {
   const { error } = await db.from('whatsapp_reply_outbox').upsert({ message_id: messageId.slice(0, 200), wa_id: wa, body: body.slice(0, 4000), created_at: inboundAt }, { onConflict: 'message_id', ignoreDuplicates: true });
   if (error) throw new Error(`whatsapp reply queue failed: ${error.code}`);
   const { logWhatsAppMessage } = await import('./whatsappMessages.server');
-  await logWhatsAppMessage(db, { wa_id: wa, direction: 'out', author: 'djeli', body, meta_message_id: `reply:${messageId.slice(0, 190)}`, status: 'queued' });
+  await logWhatsAppMessage(db, { wa_id: wa, direction: 'out', author: 'djeli', body: logBody ?? body, meta_message_id: `reply:${messageId.slice(0, 190)}`, status: 'queued' });
 }
 
 /** Envoie une réponse due, après l'avoir réservée (un seul envoi même si deux traitements tournent). */

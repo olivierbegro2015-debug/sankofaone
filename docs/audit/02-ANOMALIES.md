@@ -1,0 +1,21 @@
+# Registre des anomalies — première passe (29 décembre 2026)
+
+P0 bloque le lancement ; P1 majeure ; P2 importante ; P3 amélioration.
+
+| Id | Gravité | Sujet | Constat et preuve | État |
+|---|---|---|---|---|
+| A-01 | P1 | WhatsApp | 21 fonctions renvoient au site, 25 demandent une confirmation dans le compte, 3 se font entièrement dans la conversation | Ouvert (carnet fait) |
+| A-02 | P1 | Sauvegarde | Restauration sur une copie jamais démontrée ; l'export complet se lance depuis l'écran du propriétaire. Bloque toute migration (cahiers du 19 déc.) | Ouvert, attend Olivier |
+| A-03 | P1 | Paiements | Aucun encaissement réel de bout en bout vérifié (retour, notification, activation, remboursement). Wave : session ouverte puis annulée seulement | Ouvert, attend un paiement réel autorisé |
+| A-04 | P1 | Dépôts et partenaires | Aucun partenaire CI approuvé ni dépôt officiel testé (contrôle du 6 déc.) | Ouvert, attend des pièces réelles |
+| A-05 | P1 | Carnet | Après une coupure, l'écran disait « rien n'est enregistré » alors que l'opération pouvait l'être | Corrigé, essais et écran |
+| A-06 | P1 | Caissier | Les ventes notées sans réseau ne pouvaient plus partir le lendemain | Corrigé, essais et écran |
+| A-07 | P2 | Caissier | Aucun moyen de relier son WhatsApp ni de choisir son code | Corrigé, écran |
+| A-08 | P2 | Confidentialité WhatsApp | Un code secret envoyé restait dans le message reçu conservé. Contrôle : aucun code trouvé dans les 472 réceptions conservées | Corrigé (masqué après traitement) |
+| A-09 | P2 | Composant `semver` | Signalé vulnérable | Corrigé |
+| A-10 | P2 | Composant `domutils` | Signalé vulnérable ; la version corrigée demande un changement majeur des outils d'e-mail. Utilisé pour nos propres modèles d'e-mails | Ouvert |
+| A-11 | P2 | Rapidité | Objectifs LCP, INP, CLS non mesurés après les derniers changements | Ouvert, après publication |
+| A-12 | P2 | Accessibilité | Ni questions audio ni langues traditionnelles dans le carnet et les formulaires WhatsApp | Ouvert, attend des enregistrements de locuteurs |
+| A-13 | P3 | Base | 25 règles d'accès recalculent l'identité à chaque ligne (lenteur à grande échelle) ; 1 clé sans index | Ouvert, migration après A-02 |
+| A-14 | P3 | Base | Extension `pg_net` dans l'espace public ; 6 fonctions privilégiées appelables par un compte connecté (utilisées par les règles d'accès, à revoir une par une) | Ouvert |
+| A-15 | P3 | Tutoriel | Pas de chapitre vidéo pour le carnet WhatsApp | Ouvert |

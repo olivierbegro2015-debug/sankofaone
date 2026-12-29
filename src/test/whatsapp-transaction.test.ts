@@ -81,7 +81,7 @@ describe('WhatsApp transactionnel — cahier 29 novembre', () => {
     expect(sectionFeatures('legal', 'CI').map(f => f.id)).toEqual(['contracts', 'changes', 'registry', 'permits', 'documents', 'record-action']);
   });
   it('Gérer conserve la gestion, les voyages, la comptabilité et la fiscalité', () => {
-    expect(sectionFeatures('business', 'CI').map(f => f.id)).toEqual(['invoices', 'treasury', 'activity-book', 'travel', 'ledger', 'tax-profile', 'statements', 'fne', 'tax-portals', 'products', 'overview', 'business-tools', 'bank-reconciliation', 'payroll', 'stock', 'purchases', 'leave', 'client-followups']);
+    expect(sectionFeatures('business', 'CI').map(f => f.id)).toEqual(['carnet', 'invoices', 'treasury', 'activity-book', 'travel', 'ledger', 'tax-profile', 'statements', 'fne', 'tax-portals', 'products', 'overview', 'business-tools', 'bank-reconciliation', 'payroll', 'stock', 'purchases', 'leave', 'client-followups']);
   });
   it('Développer conserve le financement, les opportunités, partenaires et parrainage', () => {
     expect(sectionFeatures('funding', 'CI').map(f => f.id)).toEqual(['financing', 'opportunities', 'partner', 'profile', 'compare-funding']);
@@ -89,7 +89,7 @@ describe('WhatsApp transactionnel — cahier 29 novembre', () => {
   it('garde les accès transversaux sous Assistance et les deux outils de simulation', () => {
     expect(sectionFeatures('help', 'CI').map(f => f.id)).toEqual(['experts', 'connections', 'payments', 'businesses', 'security', 'privacy', 'tutorials', 'support', 'offers']);
     expect(sectionFeatures('simulator', 'CI').map(f => f.id)).toEqual(['diagnostic', 'compass']);
-    expect(new Set(WA_FEATURES.map(f => f.id)).size).toBe(48);
+    expect(new Set(WA_FEATURES.map(f => f.id)).size).toBe(49);
   });
   it('exige DJELI explicitement et STOP IA ne désabonne pas des démarches', () => {
     const on = turn('DJELI Comment créer ?');

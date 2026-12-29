@@ -136,3 +136,8 @@
 - [x] 23 déc. 16:48 (fait le 29 déc.) : rôle caissier limité au carnet, lien devis → facture → carnet ; essais automatiques et écran 1280/360 sur données fictives ; matrices v11 / UX v10 / cyber v6. Aucun caissier réel nommé, aucune vraie conversion.
 - [x] 23 déc. 16:54 (fait le 29 déc. ; un partenaire garde côté serveur l'accès aux entreprises de ses clients, nécessaire à son travail) : séparer les menus — un compte du guichet numérique n'utilise que le guichet, un partenaire que l'espace partenaire ; un particulier ou une entreprise simple ne peut pas utiliser les menus « Partenaires » et « Guichet numérique ». Précision de 16:56 : les menus interdits disparaissent (ou sont grisés et inutilisables) et sont refusés côté serveur, sauf back-office, super admin et admin.
 - [ ] 29 déc. 14:34 : WhatsApp doit permettre tout ce que fait l'application (web, mobile, boutiques), sans réserve : import de documents, signatures électroniques, tous les services ; langue officielle selon le pays (Côte d'Ivoire en premier exemple), langues traditionnelles, parcours simple et utilisable par les personnes non lettrées (voix). Commencer par un relevé des écarts WhatsApp / application.
+
+## Demandes du 29 décembre
+- [ ] WhatsApp = toute l’application (demande d’Olivier) : carnet fait dans la conversation (essais simulés, non publié) ; ensuite les autres services « lien vers le site » et « saisie à confirmer », imports, signatures, voix et personnes non lettrées.
+- [ ] Mission stratégique 360° (document joint du 29 déc.) : première passe dans docs/audit/ ; suite à partir de docs/audit/13-REPRISE.md.
+- [ ] Tutoriel (vidéo et guide) du carnet, dont le carnet WhatsApp : pas encore enregistré.

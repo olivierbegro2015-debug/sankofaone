@@ -7,7 +7,9 @@ describe('catalogue des tutoriels par fonctionnalité', () => {
   it('couvre tous les services du catalogue partagé sans doublon', () => {
     const ids = catalogue.items.map(item => item.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(WA_FEATURES.filter(f => f.id !== 'tutorials').filter(f => !ids.includes(f.id))).toEqual([]);
+    // Carnet par WhatsApp (29 déc.) : pas encore de chapitre vidéo ; à retirer de cette liste quand il sera enregistré (roadmap.md).
+    const withoutVideoYet = ['carnet'];
+    expect(WA_FEATURES.filter(f => f.id !== 'tutorials' && !withoutVideoYet.includes(f.id)).filter(f => !ids.includes(f.id))).toEqual([]);
   });
   it('chaque famille commence à zéro et ses chapitres sont contigus', () => {
     for (const group of catalogue.groups) {

@@ -26,6 +26,11 @@ function asMetaPayload(payload: unknown): Parameters<typeof processWebhook>[1] {
   return (p['object'] ? p : { object: 'whatsapp_business_account', ...p }) as Parameters<typeof processWebhook>[1];
 }
 
+/** A six-digit text may be the personal secret code: once processed, the stored delivery no longer holds it. */
+export function withoutCodes(payload: unknown): unknown {
+  return JSON.parse(JSON.stringify(payload ?? null), (key, value) => key === 'body' && typeof value === 'string' && /^\s*\d{6}\s*$/.test(value) ? '[code masqué]' : value);
+}
+
 async function processRow(db: Db, row: Row): Promise<void> {
   try {
     await processWebhook(db, asMetaPayload(row.payload));
@@ -35,7 +40,7 @@ async function processRow(db: Db, row: Row): Promise<void> {
     if (upd) console.error('whatsapp inbox retry update failed', upd.code);
     throw error;
   }
-  const { error: done } = await db.from('whatsapp_webhook_events').update({ processed_at: new Date().toISOString(), processing_error: null, attempts: row.attempts + 1 }).eq('delivery_id', row.delivery_id);
+  const { error: done } = await db.from('whatsapp_webhook_events').update({ processed_at: new Date().toISOString(), processing_error: null, attempts: row.attempts + 1, payload: withoutCodes(row.payload) as never }).eq('delivery_id', row.delivery_id);
   if (done) throw new Error(`whatsapp inbox completion failed: ${done.code}`);
 }
 

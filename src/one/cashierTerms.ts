@@ -14,4 +14,5 @@ addTranslations({
   'Retirer l’accès de': ['Remove the access of', 'Retirar o acesso de', 'Quitar el acceso de', 'سحب وصول'],
   'Caissier': ['Cashier', 'Caixa', 'Cajero', 'أمين الصندوق'],
   'Caissier · carnet seulement': ['Cashier · cash book only', 'Caixa · só o livro', 'Cajero · solo el libro', 'أمين الصندوق · الدفتر فقط'],
+  'Mon carnet sur WhatsApp': ['My cash book on WhatsApp', 'O meu livro no WhatsApp', 'Mi libro en WhatsApp', 'دفتري على واتساب'],
 });
