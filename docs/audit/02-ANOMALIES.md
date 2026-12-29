@@ -21,5 +21,12 @@ P0 bloque le lancement ; P1 majeure ; P2 importante ; P3 amélioration.
 | A-15 | P3 | Tutoriel | Pas de chapitre vidéo pour le carnet WhatsApp | Ouvert |
 | A-16 | P1 | Factures | Une facture soldée par le carnet restait « à encaisser » et proposée à la relance (scénario 6) | Corrigé, essais |
 | A-17 | P2 | Accès au carnet | Une commerçante qui vient de s'inscrire ne peut pas noter ses ventes (carnet réservé aux abonnés ; scénario 1) | Ouvert, attend Olivier |
-| A-18 | P2 | Langues WhatsApp | Simulateur en français seulement ; plusieurs refus et messages rares restent en français | Ouvert |
+| A-18 | P2 | Langues WhatsApp | Simulateur et messages fréquents désormais dans les cinq langues ; restent en français les intitulés des modèles de contrats | Corrigé en grande partie, essais |
 | A-19 | P2 | Langues traditionnelles | Traductions automatiques non relues par des locuteurs ; aucune voix enregistrée | Ouvert, attend des locuteurs |
+| A-20 | P2 | Stock | Une vente du carnet ne diminue pas le stock enregistré (scénario 7) | Ouvert |
+| A-21 | P1 | Export | L’export ne contenait ni le carnet ni les autres données de gestion (scénario 24) | Corrigé, essais |
+| A-22 | P1 | Fermeture de compte | Code secret WhatsApp, calculs, recensement et photo de Carte Jeunes n’étaient pas effacés (scénario 25) | Corrigé, essais ; comptes déjà fermés à vérifier |
+| A-23 | P1 | WhatsApp | Un code à six chiffres envoyé hors démarche, et le lien personnel de signature, restaient dans l’historique du back-office | Corrigé, essais |
+| A-24 | P2 | WhatsApp | Vente enregistrée mal confirmée après une panne ; commandes prises pour des noms ; réponses en échec non reprises ; listes trop longues ; STOP en français | Corrigé, essais |
+| A-25 | P2 | WhatsApp | Le nom affiché « Sankofa one » est refusé par Meta | Ouvert, attend Olivier (WhatsApp Manager) |
+

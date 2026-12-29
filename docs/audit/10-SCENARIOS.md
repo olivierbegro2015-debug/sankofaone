@@ -32,6 +32,29 @@ Vérifications faites avec des données fictives et des essais automatiques : au
 - Preuve : `whatsapp-native-engine.test.ts`, `whatsapp-webhook.test.ts`.
 - Reste à faire : essai avec un vrai message après publication.
 
-## Scénarios 2 à 5, 7 à 9 et 11 à 25
+## Scénarios 2 à 5, 7 à 9 et 11 à 25 — passe du 29 décembre (essais automatiques et lecture du code, sans essai à l’écran)
 
-Pas encore vérifiés dans cet audit.
+| N° | Parcours | Résultat | Reste à faire |
+|---|---|---|---|
+| 2 | Formalisation interrompue puis reprise | Conforme en essai (brouillon à révisions, moteur complet) | Écran |
+| 3 | SARLU : pièces, paiement de test, suivi | Partiel : pièces et suivi conformes en essai | Paiement réel non exercé (A-03) |
+| 4 | SARL à trois associés | Conforme en essai (répartition et écart de capital) | Écran |
+| 5 | Transfert de siège | Conforme en essai (actes OHADA et hors OHADA) | Écran |
+| 7 | Vente avec diminution du stock | **Non conforme** : la vente du carnet ne diminue pas le stock (A-20) | Décision de construire |
+| 8 | Obligations fiscales et notification | Partiel : calendrier conforme en essai | Envoi réel de notification non testé |
+| 9 | Dossier de financement | Conforme en essai | Réponse d’une banque réelle |
+| 11 | Connexion instable et synchronisation | Conforme (essais et écran du 29 décembre) | Téléphone réel |
+| 12 | Abonnement, renouvellement, expiration | Conforme en essai | Paiement réel (A-03) |
+| 13 | Offre Carte Jeunes | Conforme en essai | Carte réelle |
+| 14 | Partenaire et ses bénéficiaires | Conforme par lecture : requêtes limitées au partenaire connecté | Partenaire réel (A-04) |
+| 15 | Administrateur traite et clôture | Conforme en essai (file, motifs, dépôt, preuve) | Écran |
+| 16 | Application en anglais | Conforme en essai | Relecture par un locuteur |
+| 17 | Changement de téléphone, récupération | Partiel : mot de passe, clés d’accès présents | Essai réel |
+| 18 | Paiement confirmé deux fois | Conforme par lecture : paiement verrouillé, « payé » définitif | Notification réelle |
+| 19 | Service externe indisponible | Partiel : réponses WhatsApp gardées et reprises, IA coupée proprement | Coupure simulée de bout en bout |
+| 20 | Budget IA atteint | Conforme en essai (quotas ; fonctions essentielles sans IA) | — |
+| 21 | Plusieurs entreprises | Conforme par lecture : appartenance vérifiée à chaque demande | Écran |
+| 22 | Pièce incomplète puis régularisée | Conforme en essai | Écran |
+| 23 | Annulation d’une opération | Conforme en essai (motif, ligne conservée) | — |
+| 24 | Export des données et documents | Corrigé : le carnet et les données de gestion manquaient (A-21) | Écran |
+| 25 | Fermeture du compte | Corrigé : code secret, calculs, recensement et photo de carte restaient (A-22) | Essai sur un compte d’essai |
