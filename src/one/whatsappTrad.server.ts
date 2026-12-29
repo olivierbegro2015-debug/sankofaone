@@ -88,8 +88,12 @@ export async function produceWaTranslations(db: Db, make: typeof translate = tra
   const source = waTradSources(lang as WaLang);
   const done = request.content?.rows ?? {};
   const { reserveAi } = await import('./aiBudget.server');
-  if (!(await reserveAi(db, 'global', 'translate'))) return { waTranslated: null };
-  const rows = { ...done, ...await make(source.filter(s => !done[s]).slice(0, CHUNK * CHUNKS_PER_RUN), trad) };
+  const todo = source.filter(s => !done[s]).slice(0, CHUNK * CHUNKS_PER_RUN);
+  // Each batch is one paid call: it takes its own place in the daily budget, the others wait for a later run.
+  let allowed = 0;
+  while (allowed < todo.length && await reserveAi(db, 'global', 'translate')) allowed += CHUNK;
+  if (todo.length && !allowed) return { waTranslated: null };
+  const rows = { ...done, ...await make(todo.slice(0, allowed), trad) };
   const missing = source.filter(s => !rows[s]).length;
   // Partial work is never shown: the final entry is written only when at most 5 % of the sentences are missing.
   const entry = missing > source.length * 0.05

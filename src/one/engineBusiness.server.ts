@@ -264,7 +264,8 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
       !canJournal ? Promise.resolve([]) : q(db.from('journal').select(JOURNAL_COLUMNS).eq('business_id', bid).order('date', { ascending: false }).order('created_at', { ascending: false })),
       q(db.from('documents').select(DOCUMENT_COLUMNS).eq('business_id', bid).order('created_at', { ascending: false })),
     ]);
-    return { business, records: (records as Row[]).map(toRecord), journal: (journal as Row[]).map(toLedger), documents: (documents as Row[]).map(toDoc), audit: [], connectors };
+    const { withCarnetDue } = await import('./salesChain.server');
+    return { business, records: await withCarnetDue(ctx, bid, (records as Row[]).map(toRecord)), journal: (journal as Row[]).map(toLedger), documents: (documents as Row[]).map(toDoc), audit: [], connectors };
   }
   if (a === 'activity' && method === 'GET' && !c) {
     const { ACTIVITY_PAGE_SIZE, AUDIT_COLUMNS, activityPage, parseBeforeSeq } = await import('./workspacePaging');

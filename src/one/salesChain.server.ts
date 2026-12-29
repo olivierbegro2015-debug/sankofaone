@@ -1,12 +1,21 @@
 // Engine routes of the quote → invoice → carnet chain (rules in salesChain.ts); reached only through recordRoutes.
-import { carnetRoutes } from './carnet.server';
+import { carnetRoutes, loadCarnetOps } from './carnet.server';
 import { fail, now, object, toRecord, validateData } from './engineBase.server';
 import type { Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
 import { invoiceAmount } from './insights';
 import { invoiceReference } from './invoiceNumber';
-import { convertError, invoiceCarnetError, invoiceCarnetLink, quoteConverted } from './salesChain';
+import { convertError, invoiceCarnetDue, invoiceCarnetError, invoiceCarnetLink, quoteConverted } from './salesChain';
 import type { Business, RecordItem } from './types';
+
+/** An invoice paid through the carnet must not be shown as unpaid: what is still owed there travels with the record. */
+export async function withCarnetDue(ctx: Pick<EngineContext, 'db' | 'q'>, businessId: string, records: RecordItem[]): Promise<RecordItem[]> {
+  if (!records.some(r => r.kind === 'invoices' && (r.status === 'APPROVED' || r.status === 'PAID'))) return records;
+  const linked = await ctx.q(ctx.db.from('carnet_ops').select('id').eq('business_id', businessId).like('client_ref', 'inv-%').limit(1)) as Row[] | null;
+  if (!linked?.length) return records;
+  const due = invoiceCarnetDue(await loadCarnetOps(ctx, businessId));
+  return records.map(r => r.kind === 'invoices' && due.has(r.id) ? { ...r, carnetDue: due.get(r.id) as number } : r);
+}
 
 export async function salesChainRoutes(ctx: EngineContext, business: Business, method: string, id: string, action: string, body: unknown, requirePlan: (key: string) => Promise<void>): Promise<unknown> {
   const { db, q, audit, auditMany, findRecord, owner } = ctx;

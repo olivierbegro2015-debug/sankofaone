@@ -20,6 +20,11 @@ const toOp = (r: Row): CarnetOp => ({
   cancelsId: r.cancels_id, expected: r.expected === null ? null : Number(r.expected), author: r.author_name, dueDate: r.due_date ?? null,
 });
 
+/** The whole carnet of one business, in the order it was written. */
+export async function loadCarnetOps(ctx: Pick<EngineContext, 'db' | 'q'>, businessId: string): Promise<CarnetOp[]> {
+  return (await readPages((a, b) => ctx.q(ctx.db.from('carnet_ops').select('*').eq('business_id', businessId).order('seq').range(a, b)) as Promise<Row[]>, 5_000_000)).map(toOp);
+}
+
 export async function assertCarnetAccess(ctx: EngineContext, business: Business) {
   const { data: staff, error: staffErr } = await ctx.db.rpc('has_role', { _user_id: ctx.actor.id, _role: 'admin' });
   if (staffErr) throw new Error(`role check ${staffErr.code}`);
@@ -118,7 +123,7 @@ export async function carnetRoutes(ctx: EngineContext, business: Business, metho
   const { db, actor, q } = ctx;
   await assertCarnetAccess(ctx, business);
   const currency = COUNTRIES.find(c => c.code === business.country)?.currency ?? 'XOF';
-  const load = async () => (await readPages((a, b) => q(db.from('carnet_ops').select('*').eq('business_id', business.id).order('seq').range(a, b)) as Promise<Row[]>, 5_000_000)).map(toOp);
+  const load = () => loadCarnetOps(ctx, business.id);
   const cashier = business.role === 'CASHIER';
   const canWrite = business.role === 'OWNER' || cashier;
   const view = async (ops: CarnetOp[]) => { const v = await fullView(ops); return cashier ? cashierView(v) : v; };

@@ -222,7 +222,7 @@ function BusinessToolsCard({ workspace }: { workspace: Workspace }) {
   const [ag, setAg] = useState<{ form: 'SA' | 'SARL'; kind: 'AGO' | 'AGE'; second: boolean; presentPct: number; forPct: number }>({ form: 'SARL', kind: 'AGO', second: false, presentPct: 100, forPct: 60 });
   const agr = assemblyCheck(ag);
   const rec = useMemo(() => receivables(workspace.records), [workspace]);
-  const bank = bankReadiness({ registered, invoices: workspace.records.filter(issuedInvoice).length, paidInvoices: workspace.records.filter(r => issuedInvoice(r) && (r.status === 'PAID' || r.data['paid'] === true)).length, maxDaysLate: Math.max(0, ...rec.items.map(i => i.daysLate)), contracts: workspace.records.filter(r => r.kind === 'contracts').length, associates: reg.filter(r => r.data['entryType'] === 'ASSOCIATE').length });
+  const bank = bankReadiness({ registered, invoices: workspace.records.filter(issuedInvoice).length, paidInvoices: workspace.records.filter(r => issuedInvoice(r) && (r.status === 'PAID' || r.data['paid'] === true || r.carnetDue === 0)).length, maxDaysLate: Math.max(0, ...rec.items.map(i => i.daysLate)), contracts: workspace.records.filter(r => r.kind === 'contracts').length, associates: reg.filter(r => r.data['entryType'] === 'ASSOCIATE').length });
   return <section className="ins-card ins-wide">
     <header><div><h2>{L('Outils de gestion')}</h2><p>{L('Indicatif, à vérifier avec ton conseil')}</p></div></header>
     <h3>{L('Stocks')}</h3>

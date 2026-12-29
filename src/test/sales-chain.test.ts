@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { convertError, invoiceCarnetError, invoiceCarnetLink, isQuote, linkedInvoiceIds, quoteExpired, quoteFieldError, quoteReference } from '@/one/salesChain';
+import { invoiceCarnetDue, convertError, invoiceCarnetError, invoiceCarnetLink, isQuote, linkedInvoiceIds, quoteExpired, quoteFieldError, quoteReference } from '@/one/salesChain';
+import { receivables } from '@/one/insights';
 import { validateData } from '@/one/engineBase.server';
 import { recordStatusLabel } from '@/one/reviewStatus';
 
@@ -55,5 +56,29 @@ describe('devis → facture → carnet (FAC-02)', () => {
   it('factures déjà dans le carnet : listées une fois, sans les ventes annulées ni les ventes ordinaires', () => {
     const other = '99999999-2222-4333-8444-555555555555';
     expect(linkedInvoiceIds([sale('s1', `inv-${INV}`), sale('s2', 'A7-000001'), sale('s3', `inv-${other}`), cancel('c1', 's3')])).toEqual([INV]);
+  });
+});
+
+// Audit du 29 déc. 2026, scénario 6 : devis → facture → paiement partiel puis solde.
+describe('facture payée par le carnet', () => {
+  const invoiceId = '55555555-5555-4555-8555-555555555555';
+  const op = (patch: Record<string, unknown>) => ({ seq: 0, clientRef: 'x', opDate: '2026-12-29', recordedAt: '', currency: 'XOF', amount: 0, received: {}, account: null, toAccount: null, customer: 'Awa', allocations: [], label: '', reason: '', cancelsId: null, expected: null, author: 'a', dueDate: null, ...patch }) as never;
+  const sale = op({ id: 's1', clientRef: `inv-${invoiceId}`, kind: 'SALE', amount: 45000, received: { CASH: 20000 } });
+  const rest = op({ id: 'p1', seq: 1, kind: 'SETTLEMENT', amount: 25000, account: 'CASH', allocations: [{ saleId: 's1', amount: 25000 }] });
+  const invoice = (carnetDue?: number) => ({ id: invoiceId, businessId: 'b', kind: 'invoices', title: 'Robes', status: 'APPROVED', createdAt: '2026-10-01T00:00:00Z', updatedAt: '', data: { client: 'Awa', quantity: 3, unitPrice: 15000 }, ...(carnetDue === undefined ? {} : { carnetDue }) }) as never;
+  const now = new Date('2026-12-29T12:00:00Z');
+
+  it('après un paiement partiel, seul le reste est à encaisser ; après le solde, plus rien à relancer', () => {
+    const partial = invoiceCarnetDue([sale]).get(invoiceId);
+    expect(partial).toBe(25000);
+    expect(receivables([invoice(partial)], now).total).toBe(25000);
+    const full = invoiceCarnetDue([sale, rest]).get(invoiceId);
+    expect(full).toBe(0);
+    expect(receivables([invoice(full)], now).items).toHaveLength(0);
+    // Not in the carnet: nothing changes.
+    expect(receivables([invoice()], now).total).toBe(45000);
+  });
+  it('une vente annulée dans le carnet ne compte plus', () => {
+    expect(invoiceCarnetDue([sale, op({ id: 'c1', seq: 2, kind: 'CANCEL', cancelsId: 's1' })]).has(invoiceId)).toBe(false);
   });
 });

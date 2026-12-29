@@ -221,3 +221,4 @@
 - Cashier = CASHIER membership: businessFor refuses it everywhere except the carnet route (cashier.ts limits), is_member excludes it. Why: till access only.
 - Quotes are `invoices` records with docType QUOTE; quote→invoice and invoice→carnet go once through salesChain.ts. Why: no double counting.
 - Client accounts (a company, no partner file, no desk, not admin) get neither « Partenaires » nor « Guichet numérique » (clientOnlyMenu in navAccess.ts) and partner/apply refuses them. Why: owner rule of 23 Dec. 2026.
+- WhatsApp traditional languages (whatsappTrad*.ts) translate only fixed sentences, in the 5-minute job, shown under the official text which prevails; never during message reception. Why: no name or amount reaches the model, replies stay fast.

@@ -75,4 +75,23 @@ describe('WhatsApp dans les langues du pays', () => {
     expect(rows.size).toBe(0);
     expect(calls).toBe(0);
   });
+  it('chaque lot envoyé à la traduction prend sa propre place dans le budget du jour', async () => {
+    const rows = new Map<string, unknown>([['wareq:bci:fr', {}]]);
+    let left = 1;
+    const db = {
+      rpc: async () => ({ data: left-- > 0, error: null }),
+      from: () => ({
+        select: () => ({ like: () => ({ limit: async () => ({ data: [{ cache_key: 'wareq:bci:fr', content: rows.get('wareq:bci:fr') }], error: null }) }) }),
+        upsert: async (row: { cache_key: string; content: unknown }) => { rows.set(row.cache_key, row.content); return { error: null }; },
+      }),
+    };
+    const sent: string[][] = [];
+    const make = async (source: string[]) => { sent.push(source); return Object.fromEntries(source.map(x => [x, 'x'])); };
+    expect((await produceWaTranslations(db as never, make)).waTranslated).toBeNull();
+    // One place left: one batch only (35 sentences), kept for the next run.
+    expect(sent.map(x => x.length)).toEqual([35]);
+    expect(Object.keys((rows.get('wareq:bci:fr') as { rows: object }).rows)).toHaveLength(35);
+    expect((await produceWaTranslations(db as never, make)).waTranslated).toBeNull();
+    expect(sent).toHaveLength(1);
+  });
 });

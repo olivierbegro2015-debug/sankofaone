@@ -3,7 +3,7 @@
 // as a sale. Accepting it creates one invoice, once. An issued invoice enters the carnet as one sale, once
 // (reference inv-<invoice id>), so the same money is never written twice.
 import { FNE_FIELDS } from './eInvoice';
-import type { CarnetOp } from './carnet';
+import { activeOps, carnetState, type CarnetOp } from './carnet';
 
 export const QUOTE = 'QUOTE';
 /** Fields the client may send for an invoice or a quote; everything else is set by the server. */
@@ -63,6 +63,15 @@ export const MAX_CARNET_ATTEMPTS = 8;
 export function linkedInvoiceIds(ops: readonly OpRef[]): string[] {
   const cancelled = new Set(ops.filter(o => o.kind === 'CANCEL' && o.cancelsId).map(o => o.cancelsId as string));
   return [...new Set(ops.filter(o => o.kind === 'SALE' && !cancelled.has(o.id)).map(o => invoiceIdOf(o.clientRef)).filter((x): x is string => x !== null))];
+}
+
+/** For each invoice written in the carnet, what the carnet says is still owed on it (0 once fully paid). */
+export function invoiceCarnetDue(ops: readonly CarnetOp[]): Map<string, number> {
+  const due = new Map(carnetState(ops).receivables.flatMap(r => r.sales.map(s => [s.saleId, s.due] as const)));
+  return new Map(activeOps(ops).flatMap(o => {
+    const id = o.kind === 'SALE' ? invoiceIdOf(o.clientRef) : null;
+    return id ? [[id, Math.max(0, due.get(o.id) ?? 0)] as const] : [];
+  }));
 }
 
 /** Message, or null when this invoice can be written in the carnet for `net` (amount minus its credit notes). */

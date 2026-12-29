@@ -132,7 +132,9 @@ export function receivables(records: RecordItem[], now = new Date(), termDays = 
     .map(r => {
       const ageDays = Math.max(0, Math.floor((now.getTime() - Date.parse(r.createdAt)) / 86_400_000));
       const term = Number(r.data['paymentDays']) > 0 ? Number(r.data['paymentDays']) : termDays;
-      return { id: r.id, title: r.title, client: String(r.data['client'] ?? ''), amount: Math.max(0, invoiceAmount(r) - (credits.get(r.id) ?? 0)), ageDays, daysLate: ageDays - term, overdue: ageDays > term, phone: String(r.data['fneClientPhone'] ?? ''), email: String(r.data['fneClientEmail'] ?? '') };
+      const net = Math.max(0, invoiceAmount(r) - (credits.get(r.id) ?? 0));
+      // Written in the carnet: payments recorded there count (full or partial).
+      return { id: r.id, title: r.title, client: String(r.data['client'] ?? ''), amount: r.carnetDue === undefined ? net : Math.min(net, r.carnetDue), ageDays, daysLate: ageDays - term, overdue: ageDays > term, phone: String(r.data['fneClientPhone'] ?? ''), email: String(r.data['fneClientEmail'] ?? '') };
     })
     .filter(r => r.amount > 0)
     .sort((a, b) => b.ageDays - a.ageDays);
