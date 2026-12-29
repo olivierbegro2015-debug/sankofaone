@@ -1600,6 +1600,11 @@ export type Database = {
           recorded_at: string
           rules_version: string
           seq: number
+          stock_after: number | null
+          stock_before: number | null
+          stock_id: string | null
+          stock_quantity: number | null
+          stock_warning: boolean
           to_account: string | null
         }
         ComputedFields: never
@@ -1626,6 +1631,11 @@ export type Database = {
           recorded_at?: string
           rules_version: string
           seq: number
+          stock_after?: number | null
+          stock_before?: number | null
+          stock_id?: string | null
+          stock_quantity?: number | null
+          stock_warning?: boolean
           to_account?: string | null
         }
         Update: {
@@ -1651,6 +1661,11 @@ export type Database = {
           recorded_at?: string
           rules_version?: string
           seq?: number
+          stock_after?: number | null
+          stock_before?: number | null
+          stock_id?: string | null
+          stock_quantity?: number | null
+          stock_warning?: boolean
           to_account?: string | null
         }
         Relationships: [
@@ -1666,6 +1681,13 @@ export type Database = {
             columns: ["cancels_id"]
             isOneToOne: false
             referencedRelation: "carnet_ops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carnet_ops_stock_id_fkey"
+            columns: ["stock_id"]
+            isOneToOne: false
+            referencedRelation: "records"
             referencedColumns: ["id"]
           },
         ]

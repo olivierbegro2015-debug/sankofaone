@@ -107,6 +107,7 @@ async function handlers() {
 }
 const post = async (body: string, signature: string | null) => (await handlers()).POST({ request: new Request('https://www.sankofaone.com/api/public/whatsapp/webhook', { method: 'POST', body, headers: signature ? { 'x-hub-signature-256': signature, 'content-type': 'application/json' } : { 'content-type': 'application/json' } }) });
 
+const replyBody = (body: Row): string => String(body['text']?.body ?? body['interactive']?.body?.text ?? '');
 let graphCalls: { url: string; body: Row }[] = [];
 beforeEach(() => {
   tables.clear();
@@ -210,7 +211,7 @@ describe('POST notifications', () => {
     expect((await post(body, sign(body))).status).toBe(200);
     expect(djeliAnswer).toHaveBeenCalledTimes(1);
     expect(djeliAnswer).toHaveBeenCalledWith(fakeDb, 'user-1', 'CI', 'Bonjour, comment créer mon entreprise ?', 'wamid.ai', [], 'fr', null);
-    expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(1);
+    expect(graphCalls.filter(c => ['text','interactive'].includes(c.body.type))).toHaveLength(1);
   });
 
   it('does not call Djeli or send a response for a message from 24 hours ago', async () => {
@@ -255,7 +256,7 @@ describe('POST notifications', () => {
     const body = inbound('wamid.ambiguous.ai', 'Comment créer mon entreprise ?');
     expect((await post(body, sign(body))).status).toBe(200);
     expect(djeliAnswer).not.toHaveBeenCalled();
-    expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(1);
+    expect(graphCalls.filter(c => ['text','interactive'].includes(c.body.type))).toHaveLength(1);
   });
 
   it('reuses the persisted answer after a completion failure without calling Djeli again', async () => {
@@ -264,7 +265,7 @@ describe('POST notifications', () => {
     const body = inbound('wamid.saved.ai', 'Comment créer mon entreprise ?');
     expect((await post(body, sign(body))).status).toBe(200);
     expect(djeliAnswer).not.toHaveBeenCalled();
-    expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(1);
+    expect(graphCalls.filter(c => ['text','interactive'].includes(c.body.type))).toHaveLength(1);
   });
 
   it('durably acknowledges before a deferred Djeli reply finishes', async () => {
@@ -298,7 +299,7 @@ describe('POST notifications', () => {
     const body = inbound('wamid.B', 'bonjour');
     expect((await post(body, sign(body))).status).toBe(200);
     expect((await post(body, sign(body))).status).toBe(200);
-    const replies = graphCalls.filter(c => c.body.type === 'text');
+    const replies = graphCalls.filter(c => ['text','interactive'].includes(c.body.type));
     expect(replies).toHaveLength(1);
     expect(JSON.parse(rowsOf('whatsapp_contacts')[0]?.['answers']?.['_tx'] ?? 'null')).toMatchObject({ mode: 'transaction' });
     expect(graphCalls.filter(c => c.body.status === 'read' && c.body.message_id === 'wamid.B')).toHaveLength(1);
@@ -318,7 +319,7 @@ describe('POST notifications', () => {
     await post(stop, sign(stop));
     const hello = inbound('wamid.D2', 'bonjour');
     await post(hello, sign(hello));
-    expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(1);
+    expect(graphCalls.filter(c => ['text','interactive'].includes(c.body.type))).toHaveLength(1);
     expect(rowsOf('whatsapp_events').find(e => e.external_id === 'wamid.D2')!.outcome).toBe('ignored_opted_out');
   });
 
@@ -347,7 +348,7 @@ describe('messages vocaux WhatsApp', () => {
     expect(notes).toHaveLength(1);
     expect(notes[0]).toMatchObject({ message_id: 'wamid.V', media_id: 'media.1', is_voice: true, status: 'RECEIVED' });
     expect(notes[0]!['wa_hash']).not.toContain('2250700000000');
-    const replies = graphCalls.filter(c => c.body.type === 'text');
+    const replies = graphCalls.filter(c => ['text','interactive'].includes(c.body.type));
     expect(replies).toHaveLength(1);
     expect(transcribe).not.toHaveBeenCalled();
     expect(djeliAnswer).not.toHaveBeenCalled();
@@ -367,9 +368,9 @@ describe('vocaux transcrits vers Djeli', () => {
     expect((transcribe.mock.calls[0] as unknown[])[4]).toBe('fr');
     expect(djeliAnswer).toHaveBeenCalledTimes(1);
     expect((djeliAnswer.mock.calls[0] as unknown[])[3]).toBe('Comment créer une SARL ?');
-    const replies = graphCalls.filter(c => c.body.type === 'text');
+    const replies = graphCalls.filter(c => ['text','interactive'].includes(c.body.type));
     expect(replies).toHaveLength(1);
-    expect(String((replies[0]!.body.text as Row).body)).toContain('« Comment créer une SARL ? »');
+    expect(replyBody(replies[0]!.body)).toContain('« Comment créer une SARL ? »');
   });
   it('never transcribes a voice note from an opted-out number', async () => {
     rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: {}, opted_out_at: new Date().toISOString() });
@@ -410,11 +411,11 @@ describe('Lovable WhatsApp Business connection (no Meta keys)', () => {
       expect((await gwPost(body, { delivery })).status).toBe(200);
       expect((await gwPost(body, { delivery })).status).toBe(200);
     }
-    const replies = graphCalls.filter(c => c.body.type === 'text');
+    const replies = graphCalls.filter(c => ['text','interactive'].includes(c.body.type));
     expect(replies).toHaveLength(3);
     const last = replies[2];
     if (!last) throw new Error('Réponse stock absente');
-    expect(String(last.body['text']?.['body'])).toContain('/outils-gestion?country=CI&wa_lang=fr#stock');
+    expect(replyBody(last.body)).toContain('/outils-gestion?country=CI&wa_lang=fr#stock');
     expect(last.url).toBe('https://connector-gateway.lovable.dev/whatsapp/messages');
     expect(rowsOf('whatsapp_webhook_events')).toHaveLength(3);
     expect(rowsOf('whatsapp_webhook_events').every(row => row['processed_at'] !== null)).toBe(true);
@@ -430,7 +431,7 @@ describe('Lovable WhatsApp Business connection (no Meta keys)', () => {
     expect(inbox).toHaveLength(1);
     expect(inbox[0]).toMatchObject({ delivery_id: 'dlv-G1', event: 'whatsapp.message', source: 'gateway' });
     expect(inbox[0]!.processed_at).not.toBeNull();
-    const replies = graphCalls.filter(c => c.body.type === 'text');
+    const replies = graphCalls.filter(c => ['text','interactive'].includes(c.body.type));
     expect(replies).toHaveLength(1);
     expect(replies[0]!.url).toBe('https://connector-gateway.lovable.dev/whatsapp/messages');
     expect(graphCalls.some(c => c.url.includes('graph.facebook.com'))).toBe(false);
@@ -449,7 +450,7 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body ?? '{}'));
       graphCalls.push({ url: String(url), body });
-      if (body.type === 'text' && fail) return new Response('{"error":{"code":131000}}', { status: 503 });
+      if (['text','interactive'].includes(body.type) && fail) return new Response('{"error":{"code":131000}}', { status: 503 });
       return new Response(JSON.stringify({ messages: [{ id: 'wamid.reply' }], success: true }), { status: 200 });
     }));
     const body = inbound('wamid.R', 'bonjour');
@@ -463,7 +464,7 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
     expect(row!.status).toBe('SENT');
     expect(row!.body).toBe('');
     expect(row!['provider_message_id']).toBe('wamid.reply');
-    expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(2);
+    expect(graphCalls.filter(c => ['text','interactive'].includes(c.body.type))).toHaveLength(2);
     expect(rowsOf('whatsapp_reply_outbox')).toHaveLength(1);
   });
 
@@ -471,7 +472,7 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
     rowsOf('whatsapp_events').push({ kind: 'message', external_id: 'wamid.L', processed_at: null, claimed_until: new Date(Date.now() + 60_000).toISOString() });
     const body = inbound('wamid.L', 'bonjour');
     expect((await post(body, sign(body))).status).toBe(500);
-    expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(0);
+    expect(graphCalls.filter(c => ['text','interactive'].includes(c.body.type))).toHaveLength(0);
     expect(rowsOf('whatsapp_reply_outbox')).toHaveLength(0);
   });
 
@@ -492,7 +493,7 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
       const { setWaPin } = await import('@/one/whatsappPin.server');
       expect(await setWaPin(fakeDb as never, 'user-1', '482913')).toBeNull();
       let n = 0;
-      const say = async (text: string) => { const body = inbound(`wamid.sales.${n++}`, text); expect((await post(body, sign(body))).status).toBe(200); return String(graphCalls.filter(c => c.body.type === 'text').at(-1)?.body['text']?.body ?? ''); };
+      const say = async (text: string) => { const body = inbound(`wamid.sales.${n++}`, text); expect((await post(body, sign(body))).status).toBe(200); return replyBody(graphCalls.filter(c => ['text','interactive'].includes(c.body.type)).at(-1)?.body ?? {}); };
       expect(await say('DEVIS')).toContain('Awa Couture');
       await say('1'); await say('Client fictif'); await say('Robes'); await say('3'); await say('15000');
       expect(await say('3')).toContain('45 000 FCFA');
@@ -529,9 +530,9 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
     try {
       rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: null, step: 'menu', country: null, answers: {}, link_attempts: 0 });
       let n = 0;
-      const say = async (text: string) => { const body = inbound(`wamid.trad.${n++}`, text); expect((await post(body, sign(body))).status).toBe(200); return String(graphCalls.filter(c => c.body.type === 'text').at(-1)?.body['text']?.body ?? ''); };
+      const say = async (text: string) => { const body = inbound(`wamid.trad.${n++}`, text); expect((await post(body, sign(body))).status).toBe(200); return replyBody(graphCalls.filter(c => ['text','interactive'].includes(c.body.type)).at(-1)?.body ?? {}); };
       // No country chosen: the phone number (+225) gives Côte d’Ivoire and its languages.
-      expect(await say('LANGUE')).toContain('LANGUE 4 · Baoulé');
+      expect(await say('LANGUE')).toContain('langue 4 · Baoulé');
       const waiting = await say('LANGUE BAOULE');
       expect(waiting).toContain('se préparent');
       expect(waiting).not.toContain('↳');
@@ -564,7 +565,7 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
       const { setWaPin } = await import('@/one/whatsappPin.server');
       expect(await setWaPin(fakeDb as never, 'user-1', '482913')).toBeNull();
       let n = 0;
-      const say = async (text: string) => { const body = inbound(`wamid.carnet.${n++}`, text); expect((await post(body, sign(body))).status).toBe(200); return String(graphCalls.filter(c => c.body.type === 'text').at(-1)?.body['text']?.body ?? ''); };
+      const say = async (text: string) => { const body = inbound(`wamid.carnet.${n++}`, text); expect((await post(body, sign(body))).status).toBe(200); return replyBody(graphCalls.filter(c => ['text','interactive'].includes(c.body.type)).at(-1)?.body ?? {}); };
       expect(await say('CARNET')).toContain('Awa Couture');
       await say('1'); await say('5000');
       expect(await say('1')).toContain('code secret');
@@ -583,3 +584,14 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
   });
 });
 
+
+describe('WhatsApp : choix cliquable reçu', () => {
+  it('le bouton envoie la même réponse numérique sans écrire une vente ni sauter le code', async () => {
+    const body = JSON.parse(inbound('wamid.choice', ''));
+    body.entry[0].changes[0].value.messages[0] = { id:'wamid.choice',from:'2250700000000',timestamp:String(Math.floor(Date.now()/1000)),type:'interactive',interactive:{button_reply:{id:'1',title:'Choisir'}} };
+    const raw=JSON.stringify(body); expect((await post(raw,sign(raw))).status).toBe(200);
+    expect(rowsOf('carnet_ops')).toHaveLength(0);
+    expect(rowsOf('whatsapp_messages').find(r=>r['direction']==='in')?.['body']).toBe('1');
+    const reply=graphCalls.find(c=>['text','interactive'].includes(c.body.type));expect(reply).toBeDefined();
+  });
+});

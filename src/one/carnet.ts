@@ -3,7 +3,8 @@
 // A mistake is never edited: a CANCEL operation with a reason neutralises the original, which stays visible.
 // Cash flow only: no margin or profit is derived here (the cost of goods is unknown to the carnet).
 
-export const CARNET_VERSION = 'CARNET-2026-12-23';
+import { stockSelectionError, type StockSelection } from './carnetStock';
+export const CARNET_VERSION = 'CARNET-2026-12-29';
 export const ACCOUNTS = ['CASH', 'MOBILE', 'BANK'] as const;
 export type Account = typeof ACCOUNTS[number];
 export const ACCOUNT_LABEL: Record<Account, string> = { CASH: 'Caisse', MOBILE: 'Mobile Money', BANK: 'Banque' };
@@ -17,7 +18,8 @@ export const MAX_AMOUNT = 1_000_000_000_000;
 
 export type Allocation = { saleId: string; amount: number };
 export type Received = Partial<Record<Account, number>>;
-export type CarnetOp = {
+export type CarnetOp = StockSelection & {
+  stockBefore?: number | null; stockAfter?: number | null; stockWarning?: boolean;
   id: string; seq: number; clientRef: string; kind: OpKind; opDate: string; recordedAt: string; currency: string;
   /** SALE: amount sold. CLOSE: cash counted. CANCEL: 0. Otherwise the amount moved. */
   amount: number; received: Received; account: Account | null; toAccount: Account | null; customer: string;
@@ -29,7 +31,7 @@ export type CarnetOp = {
   /** Photos joined to the operation (evidence only, never part of the figures). */
   photos?: { id: string; opId: string; docType: string }[];
 };
-export type OpInput = {
+export type OpInput = StockSelection & {
   clientRef: string; kind: OpKind; opDate: string; amount: number; received?: Received; account?: Account | null; toAccount?: Account | null;
   customer?: string; allocations?: Allocation[]; label?: string; reason?: string; cancelsId?: string | null; dueDate?: string | null;
 };
@@ -45,6 +47,7 @@ export const receivedTotal = (r: Received | undefined) => ACCOUNTS.reduce((s, a)
 
 /** Checks that need no history: shape, amounts, date, who owes. `today` is the latest date accepted. */
 export function inputError(i: OpInput, today: string): FieldError | null {
+  const stockError = stockSelectionError(i, i.kind); if (stockError) return err('stockQuantity', stockError);
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(i.clientRef)) return err('clientRef', 'Référence de saisie invalide.');
   if (!(KINDS as readonly string[]).includes(i.kind)) return err('kind', 'Type d’opération inconnu.');
   if (!isDate(i.opDate)) return err('opDate', 'Indique la date de l’opération.');
@@ -183,7 +186,7 @@ export function prepareOp(ops: readonly CarnetOp[], i: OpInput, today: string, c
   }
   if (i.kind === 'SALE') {
     const received: Received = {}; for (const a of ACCOUNTS) { const v = i.received?.[a] ?? 0; if (v > 0) received[a] = v; }
-    return { op: { ...base, received, customer: (i.customer ?? '').trim(), dueDate: i.dueDate || null } };
+    return { op: { ...base, ...(i.stockId ? { stockId: i.stockId, stockQuantity: i.stockQuantity ?? null } : {}), received, customer: (i.customer ?? '').trim(), dueDate: i.dueDate || null } };
   }
   if (i.kind === 'TRANSFER') return { op: { ...base, account: i.account ?? null, toAccount: i.toAccount ?? null } };
   if (i.kind === 'SETTLEMENT') {
@@ -206,7 +209,8 @@ export function payloadKey(i: OpInput): string {
   return JSON.stringify([i.kind, i.opDate, i.amount, ACCOUNTS.map(a => r[a] ?? 0), i.account ?? null, i.toAccount ?? null, customerKey(i.customer ?? ''),
     i.allocations ? [...i.allocations].sort((a, b) => a.saleId.localeCompare(b.saleId)).map(a => [a.saleId, a.amount]) : null, (i.label ?? '').trim(), (i.reason ?? '').trim(), i.cancelsId ?? null,
     // Added only when present, so requests recorded before the due date existed keep the same text.
-    ...(i.kind === 'SALE' && i.dueDate ? [i.dueDate] : [])]);
+    ...(i.kind === 'SALE' && i.dueDate ? [i.dueDate] : []),
+    ...(i.stockId ? ['stock', i.stockId, i.stockQuantity] : [])]);
 }
 
 /** Text the owner sends himself to a customer who owes money (SANKOFA ONE never writes to the customer on its own). */

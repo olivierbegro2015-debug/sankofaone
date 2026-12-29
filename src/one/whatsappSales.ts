@@ -1,6 +1,7 @@
 // Devis et factures par WhatsApp : règles pures de la conversation (aucun réseau, aucune base).
 // Rien n’est écrit et aucune liste n’est montrée sans le code secret WhatsApp ; sans code (ou avec « COMPTE »), un nouveau
 // devis ou une nouvelle facture attend la confirmation dans le compte. Le serveur applique les mêmes règles que sur le site.
+import { stockAnswer, stockPrompt, stockSummary, type WaStock } from './whatsappStock';
 import { isQuote, quoteConverted, quoteExpired } from './salesChain';
 import { invoiceAmount } from './insights';
 import { money, parseAmount, parseDue, t } from './whatsappCarnet';
@@ -12,10 +13,10 @@ export const WA_SALES_KEY = '_waSales';
 export const WA_SALES_TTL = 30 * 60_000;
 export const WA_SALES_PICKS = 9;
 export type SalesAction = 'QUOTE' | 'INVOICE' | 'QUOTES' | 'INVOICES' | 'CONVERT' | 'SUBMIT' | 'CASH';
-export type SalesStep = 'business' | 'menu' | 'client' | 'description' | 'quantity' | 'price' | 'validity' | 'code' | 'pick' | 'detail' | 'paid' | 'cash' | 'mobile' | 'due';
+export type SalesStep = 'stock' | 'stockQuantity' | 'business' | 'menu' | 'client' | 'description' | 'quantity' | 'price' | 'validity' | 'code' | 'pick' | 'detail' | 'paid' | 'cash' | 'mobile' | 'due';
 export type SalesRecord = { id: string; revision: number; quote: boolean; credit: boolean; reference: string; client: string; description: string; amount: number; status: string; converted: string; validUntil: string; canCash: boolean; inCarnet: boolean };
 export type WaSalesBusiness = { id: string; name: string; country: string; fcfa: boolean };
-export type WaSales = {
+export type WaSales = WaStock & {
   v: 1; userId: string; id: string; step: SalesStep; action: SalesAction | null; businessId: string | null; name: string; country: string; pin: boolean; today: string;
   client: string; description: string; quantity: number; price: number; validUntil: string;
   picks: { id: string; text: string }[]; record: SalesRecord | null; cash: number; mobile: number; bank: number; dueDate: string; expiresAt: number;
@@ -171,6 +172,7 @@ function summary(d: WaSales, lang: WaLang): string[] {
   if (d.action === 'SUBMIT') return [`✅ ${t(lang, ['Valider', 'Validate', 'Validar', 'Validar', 'اعتماد'])} ${r.reference}`, `👤 ${r.client} · ${salesMoney(r.amount)}`];
   const got = d.cash + d.mobile + d.bank;
   return [
+    ...stockSummary(d),
     `📒 ${r.reference} · ${r.client}`, `💵 ${salesMoney(r.amount)}`,
     ...(d.cash ? [`💵 ${salesMoney(d.cash)}`] : []), ...(d.mobile ? [`📱 ${salesMoney(d.mobile)}`] : []), ...(d.bank ? [`🏦 ${salesMoney(d.bank)}`] : []),
     ...(r.amount > got ? [`⏳ ${t(lang, ['Reste à recevoir', 'Still to receive', 'Falta receber', 'Falta cobrar', 'الباقي'])} : ${salesMoney(r.amount - got)}`] : []),
@@ -192,6 +194,8 @@ export function salesPrompt(d: WaSales, lang: WaLang, businesses: WaSalesBusines
   const zeroIsValue = d.step === 'cash' || d.step === 'mobile';
   const join = (...x: string[]) => [...x, zeroIsValue ? t(lang, ['RETOUR · ANNULER · MENU', 'BACK · CANCEL · MENU', 'VOLTAR · CANCELAR · MENU', 'VOLVER · CANCELAR · MENU', 'RETOUR · ANNULER · MENU']) : t(lang, BACK)].join('\n');
   switch (d.step) {
+    case 'stock': return stockPrompt(d, false, lang);
+    case 'stockQuantity': return stockPrompt(d, true, lang);
     case 'business': return [`🏢 ${t(lang, ['Quelle entreprise ? Envoie le numéro.', 'Which business? Send the number.', 'Que empresa? Envia o número.', '¿Qué empresa? Envía el número.', 'أي شركة؟ أرسل الرقم.'])}`, ...businesses.map((b, i) => `${i + 1} · ${b.name}`), 'MENU'].join('\n');
     case 'menu': return salesMenu(d, lang);
     case 'client': return join(t(lang, ['👤 Nom du client ?', '👤 Customer name?', '👤 Nome do cliente?', '👤 ¿Nombre del cliente?', '👤 اسم العميل؟']));
@@ -222,6 +226,7 @@ export function salesAnswer(data: WaSales, input: string, lang: WaLang, business
   const bad = (note?: T5) => say(d, `🤔 ${t(lang, note ?? ['Je n’ai pas compris. Réponds à la question.', 'I didn’t understand. Please answer the question.', 'Não percebi. Responde à pergunta.', 'No entendí. Responde a la pregunta.', 'لم أفهم. أجب عن السؤال.'])}`);
   if (/^(ANNULER|CANCEL|CANCELAR)$/.test(word)) return { data: null, reply: t(lang, ['👍 C’est annulé, rien n’a été écrit. Envoie FACTURE ou MENU.', '👍 Cancelled, nothing was saved. Send FACTURE or MENU.', '👍 Anulado, nada foi guardado. Envia FACTURE ou MENU.', '👍 Anulado, no se guardó nada. Envía FACTURE o MENU.', '👍 أُلغي، لم يُحفظ شيء. أرسل FACTURE أو MENU.']) };
   const goBack = answer === '0' || /^(RETOUR|BACK|VOLTAR|VOLVER)$/.test(word) || word === 'WA:BACK';
+  if (d.step === 'stock' || d.step === 'stockQuantity') { const next = stockAnswer(d, answer); return next ? say(next) : bad(); }
   if (d.step !== 'business' && d.step !== 'menu' && goBack && !((d.step === 'cash' || d.step === 'mobile') && answer === '0')) return say(salesHome(d, newId, now));
 
   if (d.step === 'business') { const b = choice(businesses, answer); return b ? say(pickSalesBusiness(d, b)) : bad(); }

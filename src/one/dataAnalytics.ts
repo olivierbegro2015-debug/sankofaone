@@ -1,7 +1,7 @@
 // Analyse de données (browser-safe, deterministic): month series, shares and simple forecasts.
 // Forecasts are indicative moving averages, never a promise or a financial statement.
 import type { LedgerEntry, RecordItem } from './types';
-import { invoiceAmount, issuedInvoice, postedEntry } from './insights';
+import { invoiceAmount, signedInvoiceAmount, issuedInvoice, postedEntry } from './insights';
 
 export const monthsBack = (n: number, now = new Date()) => Array.from({ length: n }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (n - 1 - i), 1)).toISOString().slice(0, 7));
 
@@ -30,18 +30,18 @@ export function businessAnalysis(journal: readonly LedgerEntry[], records: reado
   const sumClass = (e: LedgerEntry, c: string, side: 'credit' | 'debit') => e.lines.filter(l => l.account.startsWith(c)).reduce((s, l) => s + (side === 'credit' ? l.credit - l.debit : l.debit - l.credit), 0);
   const ledgerIncome = monthSeries(posted, e => e.date, 12, now, e => sumClass(e, '7', 'credit'));
   const invoices = records.filter(issuedInvoice);
-  const invoiceIncome = monthSeries(invoices, r => r.createdAt, 12, now, invoiceAmount);
+  const invoiceIncome = monthSeries(invoices, r => r.createdAt, 12, now, signedInvoiceAmount);
   const useLedger = ledgerIncome.some(m => m.value !== 0);
   const income = useLedger ? ledgerIncome : invoiceIncome;
   const expenses = monthSeries(posted, e => e.date, 12, now, e => sumClass(e, '6', 'debit'));
   const months = income.map((m, i) => { const exp = expenses[i]!.value; const margin = m.value - exp; return { month: m.month, income: m.value, expenses: exp, margin, marginPct: m.value ? Math.round((margin / m.value) * 1000) / 10 : null }; });
   const totalIncome = months.reduce((s, m) => s + m.income, 0), totalExpenses = months.reduce((s, m) => s + m.expenses, 0);
-  const clients = shareBy(invoices, r => String(r.data['client'] ?? '').trim(), invoiceAmount).slice(0, 5);
+  const clients = shareBy(invoices, r => String(r.data['client'] ?? '').trim(), signedInvoiceAmount).slice(0, 5);
   return {
     source: useLedger ? 'LEDGER' as const : 'INVOICES' as const, months, totalIncome, totalExpenses, margin: totalIncome - totalExpenses,
     marginPct: totalIncome ? Math.round(((totalIncome - totalExpenses) / totalIncome) * 1000) / 10 : null,
     incomeGrowth: growth(income), forecastIncome: forecastNext(income), forecastExpenses: forecastNext(expenses),
-    averageInvoice: invoices.length ? Math.round(invoices.reduce((s, r) => s + invoiceAmount(r), 0) / invoices.length) : 0,
+    averageInvoice: invoices.length ? Math.round(invoices.reduce((s, r) => s + signedInvoiceAmount(r), 0) / invoices.length) : 0,
     topClients: clients, topClientShare: clients[0]?.pct ?? 0,
   };
 }

@@ -1,3 +1,4 @@
+import { invoicePilot } from './insights';
 import { isQuote } from './salesChain';
 import './lotBTerms';
 import { useEffect, useMemo, useState } from 'react';
@@ -75,13 +76,12 @@ export function FiscalCalendar({ workspace }: { workspace: Workspace }) {
 export function BusinessPilot({ workspace }: { workspace: Workspace }) {
   const invoices = workspace.records.filter(r => r.kind === 'invoices' && !isQuote(r.data));
   const months = useMemo(() => monthlyRevenue(workspace.records), [workspace]);
-  const total = invoices.reduce((s, r) => s + invoiceAmount(r), 0);
-  const pending = invoices.filter(r => r.status !== 'APPROVED');
+  const { total, pending, issued } = invoicePilot(workspace.records);
   const max = Math.max(1, ...months.map(m => m.total));
   return <section className="ins-pilot">
     <div className="ins-kpis">
       <div className="ins-kpi dark"><small>{L('Chiffre d’affaires facturé')}</small><strong>{wholeNumber(total)} <sub>FCFA</sub></strong></div>
-      <div className="ins-kpi"><small>{L('Factures émises')}</small><strong>{invoices.length}</strong><em>{invoices.length - pending.length} {L('validées')}</em></div>
+      <div className="ins-kpi"><small>{L('Factures émises')}</small><strong>{issued.length}</strong><em>{issued.length} {L('validées')}</em></div>
       <div className="ins-kpi"><small>{L('À valider')}</small><strong>{wholeNumber(pending.reduce((s, r) => s + invoiceAmount(r), 0))} <sub>FCFA</sub></strong><em>{pending.length} {L('factures')}</em></div>
     </div>
     <div className="ins-card">

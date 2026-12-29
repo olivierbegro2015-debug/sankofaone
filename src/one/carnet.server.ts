@@ -1,6 +1,7 @@
 // Engine routes of the carnet de la journée (rules in carnet.ts). Module Gérer: proven registration, then an active
 // TPE/PME subscription for this business (owner's choice of 16 Nov. 2026, confirmed 18 Dec.); admins bypass.
 // Rows are append-only; seq makes two simultaneous writes retry, client_ref + payload hash make a replay harmless.
+import type { StockArticle, StockPage } from './carnetStock';
 import { CARNET_VERSION, carnetState, daySummary, payloadKey, prepareOp, type Account, type CarnetOp, type OpInput } from './carnet';
 import { cashierOpError, cashierView } from './cashier';
 import { linkedInvoiceIds } from './salesChain';
@@ -17,6 +18,7 @@ type Row = any;
 const toOp = (r: Row): CarnetOp => ({
   id: r.id, seq: r.seq, clientRef: r.client_ref, kind: r.kind, opDate: r.op_date, recordedAt: r.recorded_at, currency: r.currency, amount: Number(r.amount),
   received: r.received ?? {}, account: r.account, toAccount: r.to_account, customer: r.customer, allocations: r.allocations ?? [], label: r.label, reason: r.reason,
+  stockId: r.stock_id ?? null, stockQuantity: r.stock_quantity == null ? null : Number(r.stock_quantity), stockBefore: r.stock_before == null ? null : Number(r.stock_before), stockAfter: r.stock_after == null ? null : Number(r.stock_after), stockWarning: r.stock_warning === true,
   cancelsId: r.cancels_id, expected: r.expected === null ? null : Number(r.expected), author: r.author_name, dueDate: r.due_date ?? null,
 });
 
@@ -51,11 +53,22 @@ function parseInput(body: unknown): OpInput {
     clientRef: str(o.clientRef), kind: str(o.kind) as OpInput['kind'], opDate: str(o.opDate), amount: num(o.amount),
     ...(rec ? { received: { ...(rec['CASH'] !== undefined ? { CASH: num(rec['CASH']) } : {}), ...(rec['MOBILE'] !== undefined ? { MOBILE: num(rec['MOBILE']) } : {}), ...(rec['BANK'] !== undefined ? { BANK: num(rec['BANK']) } : {}) } } : {}),
     account: (str(o.account) || null) as Account | null, toAccount: (str(o.toAccount) || null) as Account | null,
+    stockId: str(o.stockId) || null, stockQuantity: o.stockQuantity == null ? null : num(o.stockQuantity),
     customer: str(o.customer), label: str(o.label), reason: str(o.reason), cancelsId: str(o.cancelsId) || null, dueDate: str(o.dueDate) || null,
     ...(Array.isArray(o.allocations) ? { allocations: o.allocations.slice(0, 50).map((a: unknown) => { const x = (a && typeof a === 'object' ? a : {}) as Record<string, unknown>; return { saleId: str(x['saleId']), amount: num(x['amount']) }; }) } : {}),
   };
 }
 
+/** Sale picker only: no costs, supplier information or other registry entries are exposed to a cashier. */
+export async function loadCarnetStock(ctx: Pick<EngineContext, 'db' | 'q'>, businessId: string): Promise<StockArticle[]> {
+  const rows = await readPages((a,b) => ctx.q(ctx.db.from('records').select('id,title,data').eq('business_id',businessId).eq('kind','registry').eq('status','OPEN').eq('data->>entryType','STOCK').order('id').range(a,b)) as Promise<Row[]>, 100_000);
+  return rows.map(r => ({ id: String(r.id), name: String(r.data?.name ?? r.title), qty: Number(r.data?.stockQty) || 0 }));
+}
+/** Bounded picker for WhatsApp; never store the complete catalogue in a conversation. */
+export async function loadCarnetStockPage(ctx: Pick<EngineContext, 'db' | 'q'>, businessId: string, page: number): Promise<StockPage> {
+  const rows = await ctx.q(ctx.db.from('records').select('id,title,data').eq('business_id',businessId).eq('kind','registry').eq('status','OPEN').eq('data->>entryType','STOCK').order('id').range(page*8,page*8+8)) as Row[];
+  return { items:rows.slice(0,8).map(r=>({id:String(r.id),name:String(r.data?.name ?? r.title).slice(0,80),qty:Number(r.data?.stockQty)||0})),more:rows.length>8,page };
+}
 const PHOTO_BUCKET = 'carnet-photos';
 const toPhoto = (r: Row): PhotoRef => ({ id: r.id, opId: r.op_id, docType: r.doc_type });
 
@@ -136,8 +149,9 @@ export async function carnetRoutes(ctx: EngineContext, business: Business, metho
     const byOp = new Map<string, PhotoRef[]>();
     for (const p of photos) { const list = byOp.get(p.op_id) ?? []; list.push(toPhoto(p)); byOp.set(p.op_id, list); }
     // Recent operations only on screen; the figures above are computed on the whole carnet.
-    return { currency, today, state: carnetState(ops), day: daySummary(ops, today), ops: ops.filter(o => o.opDate >= from).reverse().map(o => ({ ...o, photos: byOp.get(o.id) ?? [] })), total: ops.length, canWrite, version: CARNET_VERSION, maxPhotos: MAX_PHOTOS_PER_OP, invoiceLinks: linkedInvoiceIds(ops) };
+    return { stock: await loadCarnetStock(ctx, business.id), currency, today, state: carnetState(ops), day: daySummary(ops, today), ops: ops.filter(o => o.opDate >= from).reverse().map(o => ({ ...o, photos: byOp.get(o.id) ?? [] })), total: ops.length, canWrite, version: CARNET_VERSION, maxPhotos: MAX_PHOTOS_PER_OP, invoiceLinks: linkedInvoiceIds(ops) };
   };
+  if (method === 'GET' && parts[3] === 'stock' && /^[0-9]{1,8}$/.test(parts[4] ?? '') && !parts[5]) return loadCarnetStockPage(ctx, business.id, Number(parts[4]));
   if (parts[3] === 'photos') { if (cashier) fail(403, 'FORBIDDEN', 'Les photos du carnet sont réservées au dirigeant.'); return photoRoutes(ctx, business, method, parts, body); }
   if (method === 'GET' && !parts[3]) return view(await load());
   if (method !== 'POST' || parts[3]) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
@@ -172,10 +186,12 @@ export async function carnetRoutes(ctx: EngineContext, business: Business, metho
     const { data: row, error } = await db.from('carnet_ops').insert({
       business_id: business.id, seq: Number(top?.seq ?? 0) + 1, client_ref: p.clientRef, payload_hash: hash, kind: p.kind, op_date: p.opDate, currency: p.currency,
       amount: p.amount, received: p.received, account: p.account, to_account: p.toAccount, customer: p.customer.slice(0, 120), allocations: p.allocations, label: p.label, reason: p.reason,
+      stock_id: p.stockId ?? null, stock_quantity: p.stockQuantity ?? null,
       cancels_id: p.cancelsId, expected: p.expected, due_date: p.dueDate ?? null, rules_version: CARNET_VERSION, author_id: actor.id, author_name: actor.name.slice(0, 200) || (cashier ? 'Caissier' : 'Dirigeant'),
     }).select('*').single();
     if (!error) { const op = toOp(row); return { ...(await view([...ops, op])), op, replayed: false }; }
     // 23505: another write took this rank (or this reference) meanwhile → read again and re-check everything.
+    if (error.code === '22023' && input.stockId) fail(422, 'INVALID_STOCK', 'Cet article n’est plus disponible dans ton stock. Actualise et choisis à nouveau.', { field: 'stockQuantity' });
     if (error.code !== '23505') { console.error('carnet insert', error.code); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); }
   }
   fail(409, 'BUSY', 'Le carnet est en cours d’écriture sur un autre appareil. Réessaie dans un instant.');

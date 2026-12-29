@@ -40,7 +40,7 @@ Vérifications faites avec des données fictives et des essais automatiques : au
 | 3 | SARLU : pièces, paiement de test, suivi | Partiel : pièces et suivi conformes en essai | Paiement réel non exercé (A-03) |
 | 4 | SARL à trois associés | Conforme en essai (répartition et écart de capital) | Écran |
 | 5 | Transfert de siège | Conforme en essai (actes OHADA et hors OHADA) | Écran |
-| 7 | Vente avec diminution du stock | **Non conforme** : la vente du carnet ne diminue pas le stock (A-20) | Décision de construire |
+| 7 | Vente avec diminution du stock | Corrigé : article et quantité choisis, baisse automatique ; dépassement enregistré avec alerte, annulation sans double restitution | PostgreSQL local et écran testés ; WhatsApp réel après publication |
 | 8 | Obligations fiscales et notification | Partiel : calendrier conforme en essai | Envoi réel de notification non testé |
 | 9 | Dossier de financement | Conforme en essai | Réponse d’une banque réelle |
 | 11 | Connexion instable et synchronisation | Conforme (essais et écran du 29 décembre) | Téléphone réel |

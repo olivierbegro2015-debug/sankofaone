@@ -1,6 +1,7 @@
 // Carnet de la journée par WhatsApp : règles pures de la conversation (aucun réseau, aucune base).
 // La conversation ne fait que préparer une opération ; rien n'est écrit ni montré sans le code secret WhatsApp
 // de la personne, et le serveur applique ensuite les mêmes règles que sur le site (carnet.server.ts).
+import { stockAnswer, stockPrompt, stockSummary, type WaStock } from './whatsappStock';
 import { ACCOUNTS, inputError, type Account, type OpInput, type OpKind } from './carnet';
 import { CASHIER_ACCOUNTS } from './cashier';
 import { normalizeWaCommand, resolveWaIntent, WA_GLOBAL_COMMAND } from './whatsappIntent';
@@ -9,8 +10,8 @@ import type { WaLang } from './whatsappTransactionCatalog';
 export const WA_CARNET_KEY = '_waCarnet';
 export const WA_CARNET_TTL = 30 * 60_000;
 export type CarnetWaAction = OpKind | 'VIEW' | 'LIST';
-export type CarnetWaStep = 'business' | 'menu' | 'other' | 'amount' | 'paid' | 'cash' | 'mobile' | 'customer' | 'due' | 'account' | 'to' | 'pick' | 'reason' | 'code';
-export type WaCarnet = {
+export type CarnetWaStep = 'stock' | 'stockQuantity' | 'business' | 'menu' | 'other' | 'amount' | 'paid' | 'cash' | 'mobile' | 'customer' | 'due' | 'account' | 'to' | 'pick' | 'reason' | 'code';
+export type WaCarnet = WaStock & {
   v: 1; userId: string; id: string; step: CarnetWaStep; action: CarnetWaAction | null;
   businessId: string | null; name: string; currency: string; cashier: boolean; today: string;
   amount: number; cash: number; mobile: number; bank: number; account: Account | null; to: Account | null;
@@ -146,6 +147,7 @@ function lines(d: WaCarnet, lang: WaLang): string[] {
   const cur = d.currency;
   const received = d.cash + d.mobile + d.bank;
   if (d.action === 'SALE') return [
+    ...stockSummary(d),
     `💰 ${t(lang, KIND_WORDS.SALE)} : ${money(d.amount, cur)}`,
     ...ACCOUNTS.flatMap(a => { const v = a === 'CASH' ? d.cash : a === 'MOBILE' ? d.mobile : d.bank; return v ? [`${t(lang, ACCOUNT_WORDS[a])} : ${money(v, cur)}`] : []; }),
     ...(d.amount > received ? [`⏳ ${t(lang, ['Reste à recevoir', 'Still to receive', 'Falta receber', 'Falta cobrar', 'الباقي'])} : ${money(d.amount - received, cur)} — ${d.customer}`] : []),
@@ -164,6 +166,8 @@ export function prompt(d: WaCarnet, lang: WaLang, businesses: WaCarnetBusiness[]
   const back = zeroIsValue ? t(lang, ['RETOUR · ANNULER · MENU', 'BACK · CANCEL · MENU', 'VOLTAR · CANCELAR · MENU', 'VOLVER · CANCELAR · MENU', 'RETOUR · ANNULER · MENU']) : t(lang, BACK);
   const join = (...x: string[]) => [...x, back].join('\n');
   switch (d.step) {
+    case 'stock': return stockPrompt(d, false, lang);
+    case 'stockQuantity': return stockPrompt(d, true, lang);
     case 'business': return [`🏢 ${t(lang, ['Quel carnet ? Envoie le numéro.', 'Which cash book? Send the number.', 'Que livro? Envia o número.', '¿Qué libro? Envía el número.', 'أي دفتر؟ أرسل الرقم.'])}`, ...businesses.map((b, i) => `${i + 1} · ${b.name}`), 'MENU'].join('\n');
     case 'menu': return menuText(d, lang);
     case 'other': return join(...numbered(lang, OTHER.map(k => KIND_WORDS[k])));
@@ -201,7 +205,7 @@ export function prompt(d: WaCarnet, lang: WaLang, businesses: WaCarnetBusiness[]
 export function carnetInput(d: WaCarnet): OpInput {
   const kind = d.action as OpKind;
   const head = { clientRef: `wa-${d.id}`, kind, opDate: d.today, amount: d.amount, label: '' };
-  if (kind === 'SALE') return { ...head, received: { CASH: d.cash, MOBILE: d.mobile, BANK: d.bank }, customer: d.customer, ...(d.dueDate && d.amount > d.cash + d.mobile + d.bank ? { dueDate: d.dueDate } : {}) };
+  if (kind === 'SALE') return { ...head, ...(d.stockId ? { stockId: d.stockId, stockQuantity: d.stockQuantity ?? 0 } : {}), received: { CASH: d.cash, MOBILE: d.mobile, BANK: d.bank }, customer: d.customer, ...(d.dueDate && d.amount > d.cash + d.mobile + d.bank ? { dueDate: d.dueDate } : {}) };
   if (kind === 'TRANSFER') return { ...head, account: d.account, toAccount: d.to };
   if (kind === 'SETTLEMENT') return { ...head, account: d.account, customer: d.customer };
   if (kind === 'CLOSE') return { ...head, reason: '' };
@@ -220,6 +224,7 @@ export function carnetAnswer(data: WaCarnet, input: string, lang: WaLang, busine
   const say = (next: WaCarnet, note = ''): CarnetWaResult => ({ data: next, reply: [note, prompt(next, lang, businesses)].filter(Boolean).join('\n') });
   const bad = (note?: T5) => say(d, `🤔 ${t(lang, note ?? ['Je n’ai pas compris. Réponds à la question.', 'I didn’t understand. Please answer the question.', 'Não percebi. Responde à pergunta.', 'No entendí. Responde a la pregunta.', 'لم أفهم. أجب عن السؤال.'])}`);
   if (/^(ANNULER|CANCEL|CANCELAR)$/.test(word)) return { data: null, reply: t(lang, ['👍 C’est annulé, rien n’a été écrit. Envoie CARNET ou MENU.', '👍 Cancelled, nothing was saved. Send CARNET or MENU.', '👍 Anulado, nada foi guardado. Envia CARNET ou MENU.', '👍 Anulado, no se guardó nada. Envía CARNET o MENU.', '👍 أُلغي، لم يُحفظ شيء. أرسل CARNET أو MENU.']) };
+  if (d.step === 'stock' || d.step === 'stockQuantity') { const next = stockAnswer(d, answer); return next ? say(next) : bad(); }
   if (d.step !== 'business' && d.step !== 'menu' && (answer === '0' || /^(RETOUR|BACK|VOLTAR|VOLVER)$/.test(word) || word === 'WA:BACK') && !((d.step === 'cash' || d.step === 'mobile') && answer === '0') && !(d.step === 'amount' && d.action === 'CLOSE' && answer === '0')) return say(carnetHome(d, newId, d.today, now));
 
   if (d.step === 'business') { const b = choice(businesses, answer); return b ? say(pickBusiness(d, b)) : bad(); }

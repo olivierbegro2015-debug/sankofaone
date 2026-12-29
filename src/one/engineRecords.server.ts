@@ -400,6 +400,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     const current = await findRecord(bid, kind, b2);
     const o = object(body);
     if (!Object.keys(o).filter(k => k !== 'expectedRevision').length || Object.keys(o).some(k => !['title', 'data', 'status', 'expectedRevision'].includes(k))) fail(400, 'INVALID_INPUT', 'Modification invalide.');
+    if (kind === 'registry' && current.data['entryType'] === 'STOCK' && o.data !== undefined && o.expectedRevision === undefined) fail(409, 'REVISION_REQUIRED', 'Actualise ton stock avant de le modifier.', { serverRevision: current.revision });
     if (o.expectedRevision !== undefined) {
       if (!Number.isSafeInteger(o.expectedRevision)) fail(400, 'INVALID_INPUT', 'Révision attendue invalide.');
       if (o.expectedRevision !== current.revision) fail(409, 'REVISION_CONFLICT', 'Ce dossier a été modifié ailleurs (autre appareil ou autre personne). Actualise pour voir la dernière version avant de continuer.', { serverRevision: current.revision });

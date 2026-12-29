@@ -1,5 +1,6 @@
 // Server-only WhatsApp Business Cloud API channel: Meta signature check, idempotent processing, replies.
 // Secrets are read inside functions (per-request env on Workers) and never logged or returned.
+import { simpleWaText, waReplyPayload } from './whatsappSimple';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { botTurn, maskWa, normalizeState, trackingText, LINK_LOCK_MS, LINK_MAX_ATTEMPTS, type BotTurn } from './whatsappBot';
 import { publicBaseUrl } from './publicUrl';
@@ -45,11 +46,13 @@ export async function sha256Hex(value: string): Promise<string> {
 
 type SendResult = { sent: true; id?: string | undefined } | { sent: false; code: string };
 
-export async function sendWhatsAppText(to: string, body: string): Promise<SendResult> {
+export async function sendWhatsAppText(to: string, body: string): Promise<SendResult> { return sendWaMessage(to, body, false); }
+export async function sendWhatsAppReply(to: string, body: string): Promise<SendResult> { return sendWaMessage(to, body, true); }
+async function sendWaMessage(to: string, body: string, interactive: boolean): Promise<SendResult> {
   if (!waMode()) return { sent: false, code: 'NOT_CONFIGURED' };
   if (!/^[0-9]{6,20}$/.test(to)) return { sent: false, code: 'INVALID_RECIPIENT' };
   try {
-    const res = await waPostMessage({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { preview_url: false, body: body.slice(0, 4000) } });
+    const res = await waPostMessage(interactive ? waReplyPayload(to,body) : { messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { preview_url: false, body: body.slice(0, 4000) } });
     if (!res) return { sent: false, code: 'NOT_CONFIGURED' };
     const text = await res.text();
     if (!res.ok) {
@@ -248,7 +251,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   if (queued) {
     const { sendQueuedReply } = await import('./whatsappReplies.server');
     await finishEvent(db, 'message', id, 'reply_queued');
-    await sendQueuedReply(db, id, sendWhatsAppText);
+    await sendQueuedReply(db, id, sendWhatsAppReply);
     return;
   }
   const contact = await loadContact(db, wa);
@@ -423,6 +426,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     const rows = await readTradRows(db, trad, lang).catch(e => { console.error('whatsapp trad', (e as Error).message); return null; });
     body = rows ? addTradLines(body, rows, lang) : `${body}\n\n${tradPreparing(lang)}`;
   }
+  body = simpleWaText(body);
   // The reply is stored in the outbox before the turn is marked processed: a retry never re-applies the turn,
   // and a failed send is retried from the outbox instead of being lost.
   const { queueReply, sendQueuedReply } = await import('./whatsappReplies.server');
@@ -437,7 +441,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   }
   await finishEvent(db, 'message', id, body ? 'reply_queued' : 'no_reply');
   if (!body) return;
-  const [status] = await Promise.all([sendQueuedReply(db, id, sendWhatsAppText).catch(() => 'retry_later'), markWhatsAppRead(id)]);
+  const [status] = await Promise.all([sendQueuedReply(db, id, sendWhatsAppReply).catch(() => 'retry_later'), markWhatsAppRead(id)]);
   await finishEvent(db, 'message', id, status === 'SENT' ? 'replied' : 'reply_not_sent', status === 'SENT' ? null : status).catch(() => {});
 }
 

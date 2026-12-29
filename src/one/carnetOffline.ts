@@ -2,6 +2,7 @@
 // Une opération saisie sans réseau est gardée chiffrée dans le coffre de l'appareil (offlineVault.ts), avec la
 // référence qu'elle avait à l'écran. Le serveur reconnaît cette référence : un renvoi rend l'opération déjà
 // écrite, jamais une seconde. Rien ne part sans une demande de la personne ; clôture et annulation attendent le réseau.
+import { stockSelectionError, type StockArticle } from './carnetStock';
 import { ACCOUNTS, receivedTotal, type Account, type CarnetOp, type CarnetState, type OpInput, type OpKind } from './carnet';
 
 export const CARNET_DRAFT_MAX = 60;
@@ -32,8 +33,11 @@ export function sanitizeCarnetInput(raw: unknown): OpInput | null {
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(clientRef) || !keepable(kind)) return null;
   const head = { clientRef, kind, opDate: s(o['opDate'], 10), amount: n(o['amount']), label: s(o['label'], 200).trim() };
   if (kind === 'SALE') {
+    const stockId = s(o['stockId'], 64);
+    const selection = stockId || o['stockQuantity'] != null ? { stockId, stockQuantity: o['stockQuantity'] as number } : {};
+    if (stockSelectionError(selection, kind)) return null;
     const r = obj(o['received']); const dueDate = s(o['dueDate'], 10);
-    return { ...head, received: { CASH: n(r['CASH']), MOBILE: n(r['MOBILE']), BANK: n(r['BANK']) }, customer: s(o['customer'], 120).trim(), ...(dueDate ? { dueDate } : {}) };
+    return { ...head, ...selection, received: { CASH: n(r['CASH']), MOBILE: n(r['MOBILE']), BANK: n(r['BANK']) }, customer: s(o['customer'], 120).trim(), ...(dueDate ? { dueDate } : {}) };
   }
   if (kind === 'TRANSFER') return { ...head, account: account(o['account']), toAccount: account(o['toAccount']) };
   // Règlement : le serveur le rattache lui-même aux ventes les plus anciennes au moment de l'envoi.
@@ -93,6 +97,7 @@ export function pendingTotals(drafts: readonly Pick<CarnetDraft, 'input'>[]) {
 
 // ---- Dernière copie des chiffres confirmés (lecture sans réseau) ----
 export type CarnetView = {
+  stock?: StockArticle[];
   currency: string; today: string; state: CarnetState; day: { sold: number; received: number; spent: number; credit: number; net: number; count: number };
   ops: CarnetOp[]; total: number; canWrite: boolean; maxPhotos?: number;
   /** Cashier access (cashier.ts): till operations of the day only. */
@@ -105,7 +110,7 @@ export const COPY_OPS = 40;
 
 /** Copie gardée : les chiffres et les dernières opérations affichées, sans les photos. */
 export function compactView(v: CarnetView, now = new Date()): CarnetViewCopy {
-  return { savedAt: now.toISOString(), view: { currency: v.currency, today: v.today, state: v.state, day: v.day, total: v.total, canWrite: v.canWrite, ...(v.cashier ? { cashier: true } : {}), ...(v.invoiceLinks ? { invoiceLinks: v.invoiceLinks } : {}), ops: v.ops.slice(0, COPY_OPS).map(({ photos: _photos, ...o }) => o) } };
+  return { savedAt: now.toISOString(), view: { ...(v.stock ? { stock: v.stock } : {}), currency: v.currency, today: v.today, state: v.state, day: v.day, total: v.total, canWrite: v.canWrite, ...(v.cashier ? { cashier: true } : {}), ...(v.invoiceLinks ? { invoiceLinks: v.invoiceLinks } : {}), ops: v.ops.slice(0, COPY_OPS).map(({ photos: _photos, ...o }) => o) } };
 }
 export const isViewCopy = (v: unknown): v is CarnetViewCopy => {
   const o = obj(v), view = obj(o['view']), state = obj(view['state']);

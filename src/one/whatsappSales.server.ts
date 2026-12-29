@@ -3,6 +3,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { COUNTRIES } from './countries';
 import type { BotState, BotTurn } from './whatsappBot';
+import { nextWaStockPage } from './whatsappStock.server';
+import { stockText } from './whatsappStock';
+import type { StockArticle } from './carnetStock';
 import { CARNET_SAID, t } from './whatsappCarnet';
 import {
   SALES_SAID, WA_SALES_KEY, detailText, salesAnswer, salesDocument, salesHome, salesMenu, salesMoney, salesPicks, salesPrompt, startSalesData, toSalesRecord,
@@ -13,7 +16,7 @@ import { WA_DRAFT_KEY, WA_DRAFT_TTL, nativeFields, readWaDraft, waNativeMessage,
 import type { RecordItem } from './types';
 
 type Db = SupabaseClient<any>;
-type CarnetLink = { linked: boolean; amount: number; canLink: boolean };
+type CarnetLink = { stock?: StockArticle[]; stockWarning?: boolean; stockAfter?: number | null; linked: boolean; amount: number; canLink: boolean };
 const today = () => new Date().toISOString().slice(0, 10);
 const fcfaZone = (country: string) => { const currency = COUNTRIES.find(c => c.code === country)?.currency; return currency === 'XOF' || currency === 'XAF'; };
 
@@ -91,6 +94,9 @@ export async function continueWaSales(db: Db, userId: string, state: BotState, c
     if (error) throw new Error(`whatsapp pin mask failed: ${error.code}`);
   }
   const data = current.step === 'code' ? current : { ...current, today: today() };
+  if (current.step === 'stock' && input.trim() === '9' && (current.stockMore || (current.stockPage ?? 0)>0)) {
+    const engine=await engineFor(db,userId); if (engine) { const next=await nextWaStockPage(engine,current.businessId!,current,true); return turnOf(state,next,salesPrompt(next,lang)); }
+  }
   const result = salesAnswer(data, input, lang, businesses, now, crypto.randomUUID());
   if (current.step === 'business' && result.data?.businessId) {
     const why = await openBusiness(db, userId, result.data, lang);
@@ -195,8 +201,12 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaSale
         ? `✅ ${record.reference} : ${t(lang, SALES_SAID.validated)}`
         : `✅ ${record.reference} : ${t(lang, SALES_SAID.inCheck)}`);
     }
-    const out = await engine.handle('POST', `${path}/${record.id}/carnet`, { received: { CASH: data.cash, MOBILE: data.mobile, BANK: data.bank }, ...(data.dueDate && record.amount > data.cash + data.mobile + data.bank ? { dueDate: data.dueDate } : {}) }) as CarnetLink;
-    return done(`✅ ${t(lang, SALES_SAID.written)} : ${record.reference} · ${salesMoney(out.amount)}`);
+    if (!data.stockPicked) {
+      const picked = await nextWaStockPage(engine,data.businessId!,data,false);
+      if (picked.stockArticles?.length) { const next: WaSales = { ...picked, step:'stock' }; return turnOf(state, next, salesPrompt(next, lang)); }
+    }
+    const out = await engine.handle('POST', `${path}/${record.id}/carnet`, { ...(data.stockId ? { stockId:data.stockId, stockQuantity:data.stockQuantity ?? 0 } : {}), received: { CASH: data.cash, MOBILE: data.mobile, BANK: data.bank }, ...(data.dueDate && record.amount > data.cash + data.mobile + data.bank ? { dueDate: data.dueDate } : {}) }) as CarnetLink;
+    return done(`✅ ${t(lang, SALES_SAID.written)} : ${record.reference} · ${salesMoney(out.amount)}`, ...(out.stockWarning ? [stockText('warning',lang)] : out.stockAfter != null ? [stockText('updated',lang)] : []));
   } catch (e) {
     const why = refusal(e);
     if (why !== null) return turnOf(state, home, `⚠️ ${why}\n${salesMenu(home, lang)}`);

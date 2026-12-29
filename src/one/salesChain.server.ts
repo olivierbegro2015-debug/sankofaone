@@ -1,5 +1,5 @@
 // Engine routes of the quote → invoice → carnet chain (rules in salesChain.ts); reached only through recordRoutes.
-import { carnetRoutes, loadCarnetOps } from './carnet.server';
+import { carnetRoutes, loadCarnetOps, loadCarnetStock } from './carnet.server';
 import { fail, now, object, toRecord, validateData } from './engineBase.server';
 import type { Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
@@ -59,7 +59,7 @@ export async function salesChainRoutes(ctx: EngineContext, business: Business, m
     const credits = await q(db.from('records').select('data, status').eq('business_id', bid).eq('kind', 'invoices').eq('data->>creditFor', record.id)) as Row[];
     const net = invoiceAmount(record as RecordItem) - credits.filter(c => c.status === 'APPROVED' || c.status === 'PAID').reduce((s, c) => s + Number(c.data?.amount ?? 0), 0);
     const opDate = link.active ? String(refs.find(r => r.id === link.active?.id)?.op_date ?? '') : null;
-    if (method === 'GET') return { linked: Boolean(link.active), opDate, cancelledBefore: link.attempts > 0 && !link.active, amount: net, canLink: business.role === 'OWNER' && invoiceCarnetError(record, net, link) === null };
+    if (method === 'GET') return { stock: business.role === 'OWNER' ? await loadCarnetStock(ctx, bid) : [], linked: Boolean(link.active), opDate, cancelledBefore: link.attempts > 0 && !link.active, amount: net, canLink: business.role === 'OWNER' && invoiceCarnetError(record, net, link) === null };
     if (method !== 'POST') fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     owner(business);
     const refused = invoiceCarnetError(record, net, link); if (refused) fail(409, 'INVALID_STATE', refused);
@@ -67,14 +67,15 @@ export async function salesChainRoutes(ctx: EngineContext, business: Business, m
     const rec = o.received && typeof o.received === 'object' && !Array.isArray(o.received) ? o.received as Record<string, unknown> : {};
     // The amount, the customer and the reference come from the invoice; the owner only says what was received, and how.
     const input = {
+      ...(typeof o.stockId === 'string' && o.stockId ? { stockId: o.stockId, stockQuantity: o.stockQuantity } : {}),
       clientRef: link.nextRef, kind: 'SALE', opDate: new Date().toISOString().slice(0, 10), amount: net,
       received: { CASH: rec['CASH'] ?? 0, MOBILE: rec['MOBILE'] ?? 0, BANK: rec['BANK'] ?? 0 },
       customer: String(record.data['client'] ?? '').slice(0, 120), label: `Facture ${String(record.data['reference'] ?? '')}`.trim().slice(0, 200),
       ...(typeof o.dueDate === 'string' && o.dueDate ? { dueDate: o.dueDate } : {}),
     };
-    const written = await carnetRoutes(ctx, business, 'POST', ['businesses', bid, 'carnet'], input) as { op?: { id: string; opDate: string }; replayed?: boolean };
+    const written = await carnetRoutes(ctx, business, 'POST', ['businesses', bid, 'carnet'], input) as { op?: { id: string; opDate: string; stockWarning?: boolean; stockAfter?: number | null }; replayed?: boolean };
     if (!written.replayed) await audit(bid, 'INVOICE_WRITTEN_IN_CARNET', record.id);
-    return { linked: true, opDate: written.op?.opDate ?? input.opDate, cancelledBefore: false, amount: net, canLink: false };
+    return { stockWarning: written.op?.stockWarning === true, stockAfter: written.op?.stockAfter ?? null, linked: true, opDate: written.op?.opDate ?? input.opDate, cancelledBefore: false, amount: net, canLink: false };
   }
   fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
 }

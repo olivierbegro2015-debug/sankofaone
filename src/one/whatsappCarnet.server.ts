@@ -1,5 +1,7 @@
 // Carnet par WhatsApp, côté serveur. Une opération n'est écrite et un chiffre n'est montré qu'après le code secret
 // WhatsApp choisi dans le compte ; tout passe ensuite par le moteur du site (rôle, abonnement, caissier, rejeu).
+import { nextWaStockPage } from './whatsappStock.server';
+import { stockText } from './whatsappStock';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { COUNTRIES } from './countries';
 import type { BotState, BotTurn } from './whatsappBot';
@@ -83,6 +85,9 @@ export async function continueWaCarnet(db: Db, userId: string, state: BotState, 
   }
   // The day changes while a conversation stays open: what is not yet at the code step takes today's date.
   const data = current.step === 'code' ? current : { ...current, today: today() };
+  if (data.step === 'stock' && input.trim() === '9' && (data.stockMore || (data.stockPage ?? 0)>0)) {
+    const engine=await engineFor(db,userId); if (engine) { const next=await nextWaStockPage(engine,data.businessId!,data,true); return turnOf(state,next,prompt(next,lang)); }
+  }
   const result = carnetAnswer(data, input, lang, businesses, now, crypto.randomUUID());
   if (current.step === 'business' && result.data?.businessId) {
     const why = await openBusiness(db, userId, result.data);
@@ -131,10 +136,15 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaCarn
       const older = v.ops.filter(open).length > picks.length ? `\n${t(lang, ['Les lignes plus anciennes s’annulent dans ton compte → Carnet.', 'Older lines are cancelled in your account → Cash book.', 'As linhas mais antigas anulam-se na tua conta → Carnet.', 'Las líneas más antiguas se anulan en tu cuenta → Carnet.', 'تُلغى السطور الأقدم من حسابك ← الدفتر.'])}` : '';
       return turnOf(state, next, `${forget}\n${prompt(next, lang)}${older}`);
     }
+    if (data.action === 'SALE' && !data.stockPicked) {
+      const picked = await nextWaStockPage(engine,data.businessId!,data,false);
+      if (picked.stockArticles?.length) { const next: WaCarnet = { ...picked, step: 'stock' }; return turnOf(state, next, prompt(next, lang)); }
+    }
     const res = await engine.handle('POST', path, carnetInput(data)) as CarnetView & { op?: CarnetOp };
     const gap = data.action === 'CLOSE' && res.op ? res.op.amount - (res.op.expected ?? 0) : 0;
     const reply = [
       `✅ ${t(lang, CARNET_SAID.saved)}`,
+      ...(res.op?.stockWarning ? [stockText('warning',lang)] : res.op?.stockBefore != null ? [stockText('updated',lang)] : []),
       ...(data.action === 'CLOSE' && res.op ? [`${t(lang, ['Attendu', 'Expected', 'Esperado', 'Esperado', 'المتوقع'])} : ${money(res.op.expected ?? 0, cur)}`, gap === 0 ? t(lang, CARNET_SAID.good) : `⚠️ ${gap < 0 ? t(lang, ['Il manque', 'Missing', 'Faltam', 'Faltan', 'ينقص']) : t(lang, ['Il y a en plus', 'Extra', 'A mais', 'Sobran', 'يزيد'])} ${money(Math.abs(gap), cur)}`] : []),
       ...balances(res),
       '', forget, menuText(home, lang),

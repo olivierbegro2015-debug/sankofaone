@@ -71,3 +71,9 @@
 .cn-pending .cn-sub { margin-top: 0; display: flex; align-items: center; gap: 6px; }
 .cn-keep, .cn-prepare { display: grid; gap: 10px; margin-top: 12px; min-width: 0; }
 .cn-keep input, .cn-prepare input, .cn-pending input { max-width: 100%; }
+
+/* Explicit stock picker in both the carnet and invoice sale. */
+[data-testid="sale-stock"] { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--c5-line); border-radius: 12px; }
+[data-testid="sale-stock"] label { display: grid; gap: 6px; min-width: 0; }
+[data-testid="sale-stock"] select, [data-testid="sale-stock"] input { width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding: 10px; box-sizing: border-box; font: inherit; font-size: 16px; color: var(--c5-ink); background: var(--c5-paper); border: 1px solid var(--c5-line); border-radius: 10px; }
+[data-testid="sale-stock"] p { margin: 0; font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }

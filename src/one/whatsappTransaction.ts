@@ -69,7 +69,7 @@ const SHORTCUTS: Record<WaLang, string> = {
   ar: '🧾 اختصارات: CARNET (المبيعات والمصاريف) · DEVIS (عرض سعر) · FACTURE (فاتورة).',
 };
 export function transactionMenu(lang: WaLang): string {
-  return [HELLO[lang][0], ...WA_SECTIONS.map((s, i) => `${i + 1} · *${waLabel(WA_SECTION_LABELS[s], lang)}* — ${HINT[s]?.[lang] ?? ''}`), HELLO[lang][1], SHORTCUTS[lang], TIP[lang], discoveryText(lang)].join('\n');
+  return [HELLO[lang][0], ...WA_SECTIONS.map((s, i) => `${i + 1} · *${waLabel(WA_SECTION_LABELS[s], lang)}*`), HELLO[lang][1], SHORTCUTS[lang], TIP[lang], discoveryText(lang)].join('\n');
 }
 const DISCOVERY: Record<WaLang, string> = {
   fr: '🔎 FONCTIONS : tous les menus · RECHERCHE suivi du besoin (ex. RECHERCHE stock).',

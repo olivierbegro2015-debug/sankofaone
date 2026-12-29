@@ -222,3 +222,5 @@
 - Quotes are `invoices` records with docType QUOTE; quote→invoice and invoice→carnet go once through salesChain.ts. Why: no double counting.
 - Client accounts (a company, no partner file, no desk, not admin) get neither « Partenaires » nor « Guichet numérique » (clientOnlyMenu in navAccess.ts) and partner/apply refuses them. Why: owner rule of 23 Dec. 2026.
 - WhatsApp traditional languages (whatsappTrad*.ts) translate only fixed sentences, in the 5-minute job, shown under the official text which prevails; never during message reception. Why: no name or amount reaches the model, replies stay fast.
+
+- Explicit carnet stock selection is applied by the service-only carnet_stock_apply database trigger in the sale/cancellation insert transaction; replay uniqueness rolls back duplicate debits, shortage is clamped and cancellation restores only the actual debit. Why: one atomic rule for web, WhatsApp and manual offline sync.

@@ -1,4 +1,5 @@
 import './carnetOfflineTerms';
+import { StockSaleFields } from './StockSaleFields';
 import { HIDDEN_AMOUNT, closeComparison, useHideAmounts } from './amountPrivacy';
 import { AmountToggle } from './AmountToggle';
 import { CashOutlook } from './CashOutlook';
@@ -33,11 +34,11 @@ const deviceToday = () => new Date().toISOString().slice(0, 10);
 /** Lecture impossible faute de réseau (et non refus du serveur). */
 const networkDown = (e: unknown) => e instanceof ApiRequestError ? e.code === 'OFFLINE' : e instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine);
 type Mode = Exclude<OpKind, 'CANCEL'>;
-type Form = { amount: string; cash: string; mobile: string; bank: string; account: Account; toAccount: Account; customer: string; label: string; reason: string; opDate: string; dueDate: string };
+type Form = { stockId: string; stockQuantity: string; amount: string; cash: string; mobile: string; bank: string; account: Account; toAccount: Account; customer: string; label: string; reason: string; opDate: string; dueDate: string };
 const digits = (v: string) => v.replace(/\D/g, '').slice(0, 13);
 const newRef = () => crypto.randomUUID();
-const formOf = (i: OpInput): Form => ({ amount: String(i.amount), cash: i.received?.CASH ? String(i.received.CASH) : '', mobile: i.received?.MOBILE ? String(i.received.MOBILE) : '', bank: i.received?.BANK ? String(i.received.BANK) : '', account: i.account ?? 'CASH', toAccount: i.toAccount ?? 'MOBILE', customer: i.customer ?? '', label: i.label ?? '', reason: '', opDate: i.opDate, dueDate: i.dueDate ?? '' });
-const blank = (today: string): Form => ({ amount: '', cash: '', mobile: '', bank: '', account: 'CASH', toAccount: 'MOBILE', customer: '', label: '', reason: '', opDate: today, dueDate: '' });
+const formOf = (i: OpInput): Form => ({ stockId: i.stockId ?? '', stockQuantity: i.stockQuantity == null ? '' : String(i.stockQuantity), amount: String(i.amount), cash: i.received?.CASH ? String(i.received.CASH) : '', mobile: i.received?.MOBILE ? String(i.received.MOBILE) : '', bank: i.received?.BANK ? String(i.received.BANK) : '', account: i.account ?? 'CASH', toAccount: i.toAccount ?? 'MOBILE', customer: i.customer ?? '', label: i.label ?? '', reason: '', opDate: i.opDate, dueDate: i.dueDate ?? '' });
+const blank = (today: string): Form => ({ stockId: '', stockQuantity: '', amount: '', cash: '', mobile: '', bank: '', account: 'CASH', toAccount: 'MOBILE', customer: '', label: '', reason: '', opDate: today, dueDate: '' });
 const OTHER: Mode[] = ['OPENING', 'OWNER_IN', 'OWNER_OUT', 'TRANSFER'];
 const TITLE: Record<Mode, string> = { SALE: 'Enregistrer une vente', EXPENSE: 'Enregistrer une dépense', SETTLEMENT: 'Un client me paie', OPENING: 'Argent de départ', OWNER_IN: 'Versement personnel', OWNER_OUT: 'Retrait personnel', TRANSFER: 'Transfert', CLOSE: 'Clôturer ma journée' };
 
@@ -160,7 +161,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
 
   function toInput(m: Mode): OpInput {
     const head = { clientRef: ref, kind: m, opDate: form.opDate, amount: Number(form.amount || 0), label: form.label.trim() };
-    if (m === 'SALE') return { ...head, received: { CASH: Number(form.cash || 0), MOBILE: Number(form.mobile || 0), BANK: Number(form.bank || 0) }, customer: form.customer.trim(), ...(form.dueDate && Number(form.amount || 0) > Number(form.cash || 0) + Number(form.mobile || 0) + Number(form.bank || 0) ? { dueDate: form.dueDate } : {}) };
+    if (m === 'SALE') return { ...head, ...(form.stockId ? { stockId: form.stockId, stockQuantity: Number(form.stockQuantity) } : {}), received: { CASH: Number(form.cash || 0), MOBILE: Number(form.mobile || 0), BANK: Number(form.bank || 0) }, customer: form.customer.trim(), ...(form.dueDate && Number(form.amount || 0) > Number(form.cash || 0) + Number(form.mobile || 0) + Number(form.bank || 0) ? { dueDate: form.dueDate } : {}) };
     if (m === 'CLOSE') return { ...head, reason: form.reason.trim() };
     if (m === 'TRANSFER') return { ...head, account: form.account, toAccount: form.toAccount };
     if (m === 'SETTLEMENT') return { ...head, account: form.account, customer: form.customer.trim() };
@@ -170,7 +171,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
     setBusy(true); setError(null);
     try {
       const v = await request<View & { replayed: boolean; op?: CarnetOp }>(base, { method: 'POST', body: JSON.stringify(input) });
-      show(v, userId); setMode(null); setCancelling(null); setNotice(done); setKeepOffer(null);
+      show(v, userId); setMode(null); setCancelling(null); setNotice(`${done} ${v.op?.stockWarning ? L('Stock à zéro : la quantité vendue dépassait le stock noté. Recompte ton stock.') : v.op?.stockBefore != null ? L('Stock mis à jour.') : ''}`.trim()); setKeepOffer(null);
       // Une opération gardée puis corrigée vient d'être écrite : elle n'a plus rien à faire sur le téléphone.
       if (fixing && userId) { await deleteCarnetDraft(userId, fixing.id).catch(() => undefined); setFixing(null); await refreshLocal(userId); }
       const picked = input.kind === 'CANCEL' ? null : photo; setPhoto(null);
@@ -206,14 +207,14 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
   async function sendKept() {
     if (!userId || busy) return;
     setBusy(true); setSyncNote(''); setNotice(''); setError(null);
-    const last: { view: View | null } = { view: null };
+    const last: { view: View | null } = { view: null }; let stockWarnings = 0;
     try {
       const r = await sendCarnetDrafts(userId, businessId, async (input): Promise<CarnetSendResult> => {
-        try { last.view = await request<View>(base, { method: 'POST', body: JSON.stringify(input) }); return { ok: true }; }
+        try { const result = await request<View & { op?: CarnetOp }>(base, { method: 'POST', body: JSON.stringify(input) }); last.view = result; if (result.op?.stockWarning) stockWarnings++; return { ok: true }; }
         catch (e) { return e instanceof ApiRequestError ? { ok: false, status: e.status, code: e.code, message: e.message } : { ok: false }; }
       });
       if (last.view) show(last.view, userId);
-      const done = r.sent ? `${r.sent} ${L('opération(s) écrite(s) dans ton carnet.')}` : '';
+      const done = r.sent ? `${r.sent} ${L('opération(s) écrite(s) dans ton carnet.')}${stockWarnings ? ` ${L('Stock à zéro : la quantité vendue dépassait le stock noté. Recompte ton stock.')} (${stockWarnings})` : ''}` : '';
       if (r.busy) setSyncNote(L('Un envoi est déjà en cours dans un autre onglet.'));
       else if (r.stopped) setSyncNote(`${done} ${L(r.stopped)}`.trim());
       else setNotice(done);
@@ -311,6 +312,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
     {mode && <form className="cn-form" onSubmit={submit} noValidate aria-label={L(TITLE[mode])}>
       <h3>{L(TITLE[mode])}</h3>
       {mode === 'SALE' && <>
+        <StockSaleFields articles={view.stock ?? []} stockId={form.stockId} quantity={form.stockQuantity} onChange={(stockId, stockQuantity) => set({ stockId, stockQuantity })} disabled={busy} />
         {amountField('Montant de la vente')}
         <label>{L('Qu’as-tu vendu ? (facultatif)')}<input value={form.label} maxLength={200} onChange={e => set({ label: e.target.value })} /></label>
         <fieldset className="cn-split" {...describe('received')}><legend>{L('Combien as-tu reçu maintenant ?')}</legend>
@@ -396,7 +398,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
       const canAttach = view.canWrite && !cashier && !offlineView && o.kind !== 'CANCEL' && photos.length < (view.maxPhotos ?? 3);
       const canCancel = view.canWrite && !cashier && !offlineView && !off && o.kind !== 'CANCEL' && !locked && (o.kind !== 'CLOSE' || s.lastClose?.id === o.id);
       return <li key={o.id} className={off ? 'cn-off' : ''}>
-        <span><b>{L(KIND_LABEL[o.kind])}</b> · {opText(o)}<small>{dateText(o.opDate)}{o.label ? ` · ${o.label}` : ''}{off ? ` · ${L('annulée')}` : ''}{locked ? ` · ${L('journée clôturée')}` : ''}</small></span>
+        <span><b>{L(KIND_LABEL[o.kind])}</b> · {opText(o)}<small>{dateText(o.opDate)}{o.label ? ` · ${o.label}` : ''}{o.stockAfter != null ? ` · ${L('Stock après cette opération')} : ${o.stockAfter}` : ''}{o.stockWarning ? ` · ${L('Stock à zéro : la quantité vendue dépassait le stock noté. Recompte ton stock.')}` : ''}{off ? ` · ${L('annulée')}` : ''}{locked ? ` · ${L('journée clôturée')}` : ''}</small></span>
         <span className="cn-row-actions">
           {!offlineView && photos.map((p, i) => <button key={p.id} type="button" className="c5-btn secondary small" aria-expanded={viewing?.id === p.id} onClick={() => setViewing(viewing?.id === p.id ? null : p)}><ImageIcon size={14} aria-hidden /> {L('Voir la photo')}{photos.length > 1 ? ` ${i + 1}` : ''}<span className="aux-visually-hidden"> · {L(PHOTO_TYPE_LABEL[p.docType as PhotoType] ?? PHOTO_TYPE_LABEL.OTHER)}</span></button>)}
           {canAttach && attaching?.opId !== o.id && <button type="button" className="c5-btn secondary small" onClick={() => { setAttaching({ opId: o.id, photo: null }); setError(null); }}><Camera size={14} aria-hidden /> {L('Ajouter une photo')}</button>}

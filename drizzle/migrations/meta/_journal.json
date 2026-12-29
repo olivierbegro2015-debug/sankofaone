@@ -1107,6 +1107,13 @@
       "when": 1798044742696,
       "tag": "0157_cashier_role",
       "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1798560538009,
+      "tag": "0158_carnet_automatic_stock",
+      "breakpoints": true
     }
   ]
 }

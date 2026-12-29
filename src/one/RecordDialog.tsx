@@ -96,7 +96,7 @@ export function RecordDialog({ kind, business, item, preset, onClose, onSaved }:
     }
     setPending(true);
     try {
-      await request(`/v2/businesses/${business.id}/${kind}${item ? `/${item.id}` : ''}`, { method: item ? 'PATCH' : 'POST', body: JSON.stringify({ title: finalTitle, data }) });
+      await request(`/v2/businesses/${business.id}/${kind}${item ? `/${item.id}` : ''}`, { method: item ? 'PATCH' : 'POST', body: JSON.stringify({ title: finalTitle, data, ...(item && kind === 'registry' && values['entryType'] === 'STOCK' ? { expectedRevision: item.revision } : {}) }) });
       onSaved();
     } catch (err) { setError(err instanceof Error ? err.message : L("Impossible d’enregistrer. Réessaie.")); }
     finally { setPending(false); }

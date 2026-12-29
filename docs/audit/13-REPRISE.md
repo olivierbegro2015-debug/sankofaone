@@ -7,3 +7,7 @@
 - 29 déc. 15:35 : scénarios 1, 6 et 10 passés (10-SCENARIOS.md) ; A-16 corrigée ; WhatsApp en langues officielles et traditionnelles (essai).
 - 29 déc. 15:50 : les 25 scénarios ont une première passe (10-SCENARIOS.md) ; A-21 à A-24 corrigées.
 - Prochaine action : audits détaillés par module, puis coûts, rentabilité, notation et rapport final.
+
+- 29 déc. : stock automatique site/WhatsApp ajouté avec choix explicite, annulation et dépassement à zéro ; ajout à la base autorisé. Catalogue WhatsApp borné à huit articles par écran (constat indépendant corrigé).
+- WhatsApp : menu raccourci, consignes sans commandes en majuscules, listes et boutons ; envois simulés seulement.
+- Audit Gérer/Développer : A-26 et A-27 corrigées et testées ; périmètre et limites dans 03-GERER-DEVELOPPER.md. Audits des autres modules, coûts, notation et rapport final restent ouverts.

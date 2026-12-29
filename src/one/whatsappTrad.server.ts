@@ -9,6 +9,7 @@ import { CARNET_SAID, menuText, prompt, startCarnetData, type CarnetWaStep, type
 import { SALES_SAID, salesPrompt, startSalesData, type SalesAction, type SalesStep } from './whatsappSales';
 import { WA_OFFICIAL_ROWS, toOfficial } from './whatsappOfficial';
 import { simulatorSources } from './whatsappSimulator';
+import { STOCK_SAID } from './whatsappStock';
 import { WA_LANGS, type WaLang } from './whatsappTransactionCatalog';
 
 type Db = SupabaseClient<any>;
@@ -27,7 +28,7 @@ export function waTradSources(lang: WaLang): string[] {
   const sales = startSalesData('u', 'i', '2000-01-01', 0, true, [{ id: 'b', name: DUMMY, country: 'CI', fcfa: true }]);
   for (const step of ['menu', 'client', 'description', 'quantity', 'price', 'validity', 'pick', 'paid', 'cash', 'mobile', 'due'] as SalesStep[]) texts.push(salesPrompt({ ...sales, step }, lang));
   for (const action of ['QUOTE', 'INVOICE', 'QUOTES'] as SalesAction[]) for (const pin of [true, false]) texts.push(salesPrompt({ ...sales, step: 'code', action, pin, client: DUMMY, description: DUMMY }, lang));
-  for (const said of [...Object.values(CARNET_SAID), ...Object.values(SALES_SAID)]) texts.push(said[WA_LANGS.indexOf(lang)] ?? said[0]);
+  for (const said of [...Object.values(CARNET_SAID), ...Object.values(SALES_SAID), ...Object.values(STOCK_SAID)]) texts.push(said[WA_LANGS.indexOf(lang)] ?? said[0]);
   for (const row of WA_OFFICIAL_ROWS) texts.push(toOfficial(row[0], lang));
   const out = new Set<string>();
   // A sentence with a name, an amount or a date of the example is never a fixed one: only its fixed parts are kept.

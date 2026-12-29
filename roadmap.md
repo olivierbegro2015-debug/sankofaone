@@ -148,3 +148,12 @@
 - [x] 29 déc. : défauts WhatsApp relevés à la relecture corrigés ; simulateur dans les cinq langues.
 - [ ] Nom affiché « Sankofa one » refusé par Meta : à redemander par Olivier dans WhatsApp Manager.
 - [ ] Audit : 25 scénarios passés une première fois ; restent audits par module, coûts, notation, rapport final ; stock non diminué par une vente (A-20).
+
+- [x] 29 déc. 15:54 : stock automatique après vente, site et WhatsApp ; dépassement enregistré à zéro avec alerte ; ajout à la base autorisé avant restauration.
+
+- [x] 29 déc. 16:10 : simplifier WhatsApp, consignes sans commandes en majuscules, interactions plus intuitives ; puis continuer l’audit et les corrections.
+
+- [x] Stock : essais PostgreSQL isolés (vente normale, dépassement, annulation, doublon, concurrence), écran 1280/360 dirigeant et caissier ; aucune vente réelle modifiée.
+- [x] WhatsApp : sept entrées conservées, menus courts et cliquables, consignes en minuscules ; stock paginé et reprise sur catalogue fictif de 2 000 articles. Essai réel après publication restant à faire.
+- [x] Audit Gérer/Développer : correction des brouillons/avoirs dans les recettes et la capacité indicative ; tests conservés ; détails dans docs/audit/03-GERER-DEVELOPPER.md.
+- [ ] Audit complet : autres modules détaillés, coûts, notation et rapport final à poursuivre ; opérations réelles, restauration et validations réglementaires attendent leurs éléments externes.

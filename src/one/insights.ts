@@ -67,6 +67,14 @@ export function formalizationProgress(records: RecordItem[], documents: Document
 
 export const invoiceAmount = (r: RecordItem) => Number(r.data['quantity'] || 0) * Number(r.data['unitPrice'] || 0) || Number(r.data['amount'] || 0);
 
+export const signedInvoiceAmount = (r: RecordItem) => r.data['creditFor'] ? -invoiceAmount(r) : invoiceAmount(r);
+/** Same issued-document rule for the dashboard and its chart: drafts never become revenue. */
+export function invoicePilot(records: readonly RecordItem[]) {
+  const invoices=records.filter(r=>r.kind==='invoices' && r.data['docType'] !== 'QUOTE');
+  const issued=invoices.filter(issuedInvoice);
+  return { issued, pending:invoices.filter(r=>!issuedInvoice(r)), total:issued.reduce((s,r)=>s+signedInvoiceAmount(r),0) };
+}
+
 /** Last 12 months of invoiced amounts (by creation month), oldest first. */
 export function monthlyRevenue(records: RecordItem[], now = new Date()): { month: string; total: number }[] {
   const out: { month: string; total: number }[] = [];
@@ -77,7 +85,7 @@ export function monthlyRevenue(records: RecordItem[], now = new Date()): { month
   for (const r of records) {
     if (!issuedInvoice(r)) continue;
     const slot = out.find(m => m.month === r.createdAt.slice(0, 7));
-    if (slot) slot.total += r.data['creditFor'] ? -invoiceAmount(r) : invoiceAmount(r);
+    if (slot) slot.total += signedInvoiceAmount(r);
   }
   return out;
 }
