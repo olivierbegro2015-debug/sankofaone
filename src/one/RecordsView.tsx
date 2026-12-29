@@ -67,7 +67,7 @@ const gateNote: Partial<Record<ResourceKind, string>> = {
   financing: 'Transmission bancaire fermée. Un consentement spécifique, un partenaire habilité et une durée d’accès seront requis avant tout partage.',
 };
 
-export function RecordsView({ kind, business, items, documents, onRefresh, onCreate, onEdit }: Props) {
+export function RecordsView({ kind, business, items, documents, onRefresh, onCreate, onEdit, onCreateQuote }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);

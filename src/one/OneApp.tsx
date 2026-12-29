@@ -18,7 +18,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { startDjeliFill } from './djeliFill';
 import { L, appLocale, setAppLang } from './appI18n';
 import { SlideRow } from './SlideRow';
-import { partnerOnlyMenu } from './navAccess';
+import { CLIENT_ONLY_KEY, clientOnlyMenu, partnerOnlyMenu } from './navAccess';
 import './partnerSpace.css';
 import { useUiLang } from './useUiLang';
 import { useCountryTranslation } from './useCountryTranslation';
@@ -318,6 +318,10 @@ export default function OneApp() {
   // Partner and state-desk accounts (admins excepted) keep only the lower menu and open on their own space.
   const partnerOnly = partnerOnlyMenu(session);
   useEffect(() => { if (partnerOnly && !location.hash.slice(1)) { setSpace('partner'); history.replaceState(null, '', '/?espace=1#partner'); } }, [partnerOnly]);
+  // Client accounts: neither the partner space nor the desk; remembered for the public pages, forgotten at sign-out.
+  const clientOnly = clientOnlyMenu(session);
+  useEffect(() => { try { if (clientOnly) sessionStorage.setItem(CLIENT_ONLY_KEY, '1'); else sessionStorage.removeItem(CLIENT_ONLY_KEY); } catch { /* storage unavailable */ } }, [clientOnly]);
+  useEffect(() => { if (clientOnly && space === 'partner') { setSpace('home'); history.replaceState(null, '', '/?espace=1#home'); } }, [clientOnly, space]);
   const navigate = useNavigate();
   async function logout() {
     try {
@@ -379,7 +383,7 @@ export default function OneApp() {
     <C5Head eyebrow={business.name} title={L('Carnet de caisse')} sub={L('Tu es caissier de cette entreprise : seul le carnet t’est ouvert.')} />
     <Suspense fallback={sectionFallback}><CarnetPanel key={'cn'+activeId} businessId={business.id} businessName={business.name} /></Suspense>
   </C5Shell>;
-  return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} partnerOnly={partnerOnly} partnerStatus={session.partnerStatus ?? null} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
+  return <C5Shell appClass="one-app" active={toNav[space] ?? 'home'} country={country} onNav={id => go(fromNav[id])} lang={lang} setLang={setLang} staff={Boolean(session.isAdmin)} partner={Boolean(session.isPartner)} partnerOnly={partnerOnly} clientOnly={clientOnly} partnerStatus={session.partnerStatus ?? null} signedIn documentsCount={current?.documents.length} business={businessSelect} onLogout={() => void logout()} hasAlerts={alerts} onAlerts={() => setNotifications(v => !v)}>
     {idleLock}
     <OfflineBar onSynced={refresh} />
     {session.deskInvite && !session.desk && !inviteLater && <Suspense fallback={null}><DeskInvitation invite={session.deskInvite} onLater={() => setInviteLater(true)} onAccepted={() => void request<Session>('/v2/session', { fresh: true }).then(setSession)} /></Suspense>}

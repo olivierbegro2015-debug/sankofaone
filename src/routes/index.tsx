@@ -53,9 +53,10 @@ function warmClientSpace() {
     if (!Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) return;
   } catch { return; }
   void import('../one/api').then(async ({ request }) => {
-    const s = await request<{ businesses: { id: string }[] }>('/v2/session');
-    const first = s.businesses[0]?.id;
-    if (first) await request(`/v2/businesses/${first}/workspace`);
+    const s = await request<{ businesses: { id: string; role?: string }[] }>('/v2/session');
+    const first = s.businesses[0];
+    // A cashier's company is not readable (carnet only): nothing to warm.
+    if (first && first.role !== 'CASHIER') await request(`/v2/businesses/${first.id}/workspace`);
   }).catch(() => { /* OneApp makes its own reads and shows any error */ });
 }
 

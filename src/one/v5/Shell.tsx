@@ -25,6 +25,7 @@ import '../uxLotBTerms';
 import { InstallAppButton } from '../InstallAppCard';
 import { supabase } from '@/integrations/supabase/client';
 import { isPrivateNav, isPublicNav } from './navAccess';
+import { CLIENT_ONLY_KEY } from '../navAccess';
 import { rememberCountryChoice } from '../countryChoice';
 import '../tutorialTerms';
 import '../offersTerms';
@@ -154,9 +155,11 @@ interface ShellProps {
   sideLabel?: string;
   /** Partner and state-desk accounts (not admins): only the lower part of the menu (partner space, pages, settings). */
   partnerOnly?: boolean;
+  /** Client accounts (a person or a plain company): no « Partenaires », no « Guichet numérique ». */
+  clientOnly?: boolean;
 }
 
-export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, partnerStatus, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass, deskNav, sideLabel, partnerOnly }: ShellProps) {
+export function C5Shell({ active, country, onNav, lang, setLang, children, staff, partner, partnerStatus, signedIn, documentsCount, business, topExtra, onLogout, hasAlerts, onAlerts, footer, appClass, deskNav, sideLabel, partnerOnly, clientOnly }: ShellProps) {
   // The pick shows at once while its translations download; otherwise the browser's follow-up change event reads the
   // previous value back and cancels the first switch.
   const [shownLang, setShownLang] = useState<UiLang>(lang);
@@ -176,6 +179,10 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
     return () => data.subscription.unsubscribe();
   }, [signedIn]);
   const isSignedIn = signedIn ?? sessionSeen ?? false;
+  // Public pages do not receive the session: they reuse what the client space remembered on this device.
+  const [clientSeen, setClientSeen] = useState(false);
+  useEffect(() => { try { setClientSeen(sessionStorage.getItem(CLIENT_ONLY_KEY) === '1'); } catch { /* storage unavailable */ } }, []);
+  const hidePartnerPages = !staff && (clientOnly ?? (isSignedIn && clientSeen));
   const logout = onLogout ?? (() => { void supabase.auth.signOut().finally(() => { window.location.href = brandHref(country); }); });
   const djeliName = aiLabel(country);
   const offersLink = <Link key="offers" to="/offres" search={{ country }} onClick={() => setOpen(false)} className={`c5-link ${active === 'offers' ? 'active' : ''}`} aria-current={active === 'offers' ? 'page' : undefined}><BadgeCheck size={17} />{L('Nos offres')}</Link>;
@@ -233,7 +240,7 @@ export function C5Shell({ active, country, onNav, lang, setLang, children, staff
         </>}
         {/* One « Partenaires » entry: the guided page before applying, the partner space once an application exists. */}
         {!partnerOnly ? null : offersLink}
-        {PAGE_LINKS.filter(n => n.id !== 'offers').map(n => n.id === 'partners' && (partner || partnerStatus)
+        {PAGE_LINKS.filter(n => n.id !== 'offers' && !(hidePartnerPages && (n.id === 'partners' || n.id === 'digital'))).map(n => n.id === 'partners' && (partner || partnerStatus)
           ? <button key={n.id} className={`c5-link ${active === 'partner' ? 'active' : ''}`} aria-current={active === 'partner' ? 'page' : undefined} onClick={() => go('partner')}><n.icon size={17} />{L(n.label)}<span className="c5-count">{L(partner || partnerStatus === 'APPROVED' ? 'Actif' : partnerStatus === 'PENDING' ? 'En attente' : 'À revoir')}</span></button>
           : <Link key={n.id} to={n.href} search={n.id === 'partners' ? { pays: country.toLowerCase() } : { country }} onClick={() => setOpen(false)} className={`c5-link ${active === n.id ? 'active' : ''}`} aria-current={active === n.id ? 'page' : undefined}><n.icon size={17} />{L(n.label)}</Link>)}
         <div className="c5-side-bottom">

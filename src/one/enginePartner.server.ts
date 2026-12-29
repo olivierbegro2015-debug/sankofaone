@@ -1,3 +1,4 @@
+import { CLIENT_ONLY_MESSAGE } from './navAccess';
 // Engine routes of the partner space (applications, portfolio, batches, marketplace offers, conventions); reached only through createEngine.
 import { portfolioCounts } from './partnerAccess';
 import { acceptanceSlotError, canAccept } from './appointments';
@@ -303,6 +304,11 @@ export async function partnerRoutes(ctx: EngineContext, method: string, parts: s
     const fields = applicationFields(body);
     const existing = await q(db.from('partner_applications').select('status').eq('user_id', actor.id).maybeSingle()) as Row | null;
     if (existing?.status === 'APPROVED') fail(409, 'ALREADY_APPROVED', 'Ton accès partenaire est déjà actif.');
+    // Owner rule (23 déc. 2026): a client account (it already has a company) never opens a partner file; the team is exempt.
+    if (!existing && !(await ctx.actorIsAdmin())) {
+      const mine = await q(db.from('memberships').select('business_id').eq('user_id', actor.id).limit(1)) as Row[];
+      if (mine.length) fail(403, 'CLIENT_ACCOUNT', CLIENT_ONLY_MESSAGE);
+    }
     const row = { user_id: actor.id, ...fields, status: 'PENDING', review_note: null, reviewed_by: null, reviewed_at: null, verification: null, updated_at: now() };
     const saved = await q(db.from('partner_applications').upsert(row, { onConflict: 'user_id' }).select('*').single()) as Row;
     // The partnership agreement is produced right away; the partner space retries if this step fails.
