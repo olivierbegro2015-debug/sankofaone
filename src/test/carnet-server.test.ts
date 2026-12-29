@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { carnetRoutes } from '@/one/carnet.server';
 import type { Business } from '@/one/types';
 
@@ -110,6 +110,23 @@ describe('carnet — route serveur', () => {
     await expect(send({}, business('ASSISTANT'))).rejects.toMatchObject({ status: 403 });
     await expect(carnetRoutes(ctxFor(db), business(), 'GET', ['businesses', 'b1', 'carnet', 'photos', 'nope'], undefined)).rejects.toMatchObject({ status: 404 });
     expect(db.photos).toHaveLength(0); expect(db.files.size).toBe(0);
+  });
+  it('caissier : renvoyer le lendemain une opération déjà écrite la confirme sans rien écrire ; une autre reste refusée', async () => {
+    const db = fakeDb({ staff: true });
+    const cashier = business('CASHIER');
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-28T15:00:00Z'));
+      const late = { ...sale, opDate: '2026-12-28' };
+      await post(db, late, cashier);
+      vi.setSystemTime(new Date('2026-12-29T09:00:00Z'));
+      const again = await post(db, late, cashier);
+      expect(again.replayed).toBe(true);
+      expect(db.rows).toHaveLength(1);
+      await expect(post(db, { ...late, amount: 90000 }, cashier)).rejects.toMatchObject({ status: 403, code: 'CASHIER_LIMITED' });
+      await expect(post(db, { ...late, clientRef: 'B1-000001' }, cashier)).rejects.toMatchObject({ status: 403, code: 'CASHIER_LIMITED' });
+      expect(db.rows).toHaveLength(1);
+    } finally { vi.useRealTimers(); }
   });
   it('IAM-01 caissier : écrit vente, dépense, règlement et clôture du jour ; ne peut ni annuler, ni rouvrir, ni toucher la banque, ni écrire un autre jour', async () => {
     const db = fakeDb({ staff: true });

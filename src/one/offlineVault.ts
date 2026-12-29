@@ -2,7 +2,7 @@
 // Activation volontaire par appareil et par compte. La clé n'existe qu'en mémoire : jamais en localStorage,
 // sessionStorage, cookie, IndexedDB ni service worker. Format partagé avec public/offline.js (écran de secours).
 import { minimizeSnapshot, nextSyncState, sanitizeDraftFields, SYNC_ENTITY, SYNC_INTENT, type OfflineDraftField, type SyncCommand, type SyncState, type VaultSnapshot } from './offlineSync';
-import { CARNET_DRAFT_MAX, compactView, isViewCopy, nextCarnetState, sanitizeCarnetDraft, sanitizeCarnetInput, type CarnetDraft, type CarnetDraftState, type CarnetSendResult, type CarnetView, type CarnetViewCopy } from './carnetOffline';
+import { CARNET_DRAFT_MAX, afterRetry, compactView, isViewCopy, nextCarnetState, sanitizeCarnetDraft, sanitizeCarnetInput, type CarnetDraft, type CarnetDraftState, type CarnetSendResult, type CarnetView, type CarnetViewCopy } from './carnetOffline';
 import type { OpInput } from './carnet';
 import { autoSendable, CENSUS_DRAFT_MAX, censusBody, draftName, nextCensusState, sanitizeCensusDraft, type CensusDraft, type CensusDraftState, type CensusSendResult } from './desk/offlineCensus';
 
@@ -372,7 +372,7 @@ export async function sendCarnetDrafts(userId: string, businessId: string, send:
       try { r = await send(input); } catch { r = { ok: false }; }
       const next = nextCarnetState(r);
       if (next === 'SENT') { await deleteCarnetDraft(userId, d.id); sent++; continue; }
-      await saveCarnetDraft({ ...d, state: next, updatedAt: new Date().toISOString(), message: r.ok ? undefined : r.message });
+      await saveCarnetDraft({ ...d, state: afterRetry(d.state, next), updatedAt: new Date().toISOString(), message: r.ok ? undefined : r.message });
       if (next === 'QUEUED') return { sent, stopped: (!r.ok && r.message) || 'Pas de connexion : réessaie dès que le réseau revient.' };
       if (next === 'UNKNOWN_RESULT') return { sent, stopped: 'La connexion a été coupée pendant l’envoi. Renvoie quand le réseau revient : rien ne sera écrit deux fois.' };
       return { sent, stopped: 'Une opération a été refusée : corrige-la ou retire-la, puis renvoie les suivantes.' };

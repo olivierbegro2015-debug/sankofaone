@@ -54,10 +54,30 @@ export type CarnetSendResult = { ok: true } | { ok: false; status?: number | und
 /** État après un envoi. 'SENT' = écrite dans le carnet (elle est alors effacée de l'appareil). */
 export function nextCarnetState(r: CarnetSendResult): CarnetDraftState | 'SENT' {
   if (r.ok) return 'SENT';
+  // Refus du rôle caissier : c'est l'opération elle-même (jour passé, compte non permis), elle doit être corrigée.
+  if (r.code === 'CASHIER_LIMITED') return 'REJECTED';
   // Rien n'a été écrit et l'opération n'y est pour rien : session, abonnement, droit, carnet occupé.
   if (r.code === 'OFFLINE' || r.code === 'BUSY' || r.status === 401 || r.status === 402 || r.status === 403 || r.status === 428 || r.status === 429) return 'QUEUED';
   if (!r.status || r.status >= 500 || r.status === 408 || r.code === 'UNKNOWN_RESULT') return 'UNKNOWN_RESULT';
   return 'REJECTED';
+}
+
+/** Un nouvel essai sans réseau ne prouve rien sur le précédent : une opération peut-être écrite reste marquée ainsi. */
+export const afterRetry = (before: CarnetDraftState, next: CarnetDraftState): CarnetDraftState =>
+  next === 'QUEUED' && (before === 'UNKNOWN_RESULT' || before === 'SYNC_CHECK') ? 'UNKNOWN_RESULT' : next;
+
+/**
+ * Le caissier écrit seulement la journée en cours. Une opération d'un jour passé dont on sait qu'elle n'est pas partie
+ * peut être redatée, sur sa demande ; une opération peut-être écrite est d'abord renvoyée telle quelle.
+ */
+export const canRedate = (d: Pick<CarnetDraft, 'state' | 'input'>, today: string) => d.input.opDate < today && (d.state === 'QUEUED' || d.state === 'REJECTED');
+/** Même référence (jamais deux fois) ; le jour d'origine reste dans le libellé. */
+export function redateCarnetInput(i: OpInput, today: string): OpInput {
+  if (i.opDate >= today) return i;
+  const old = (i.label ?? '').trim();
+  const note = `(du ${i.opDate.slice(8, 10)}/${i.opDate.slice(5, 7)})`;
+  const label = /\(du \d\d\/\d\d\)$/.test(old) ? old : [old.slice(0, 199 - note.length).trim(), note].filter(Boolean).join(' ');
+  return { ...i, opDate: today, label, ...(i.dueDate && i.dueDate < today ? { dueDate: today } : {}) };
 }
 
 /** OFF-05 : ce qui attend l'envoi est compté à part, jamais ajouté aux chiffres confirmés. */

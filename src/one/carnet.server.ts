@@ -138,8 +138,17 @@ export async function carnetRoutes(ctx: EngineContext, business: Business, metho
   if (method !== 'POST' || parts[3]) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
   if (!canWrite) fail(403, 'FORBIDDEN', 'Seuls le dirigeant et le caissier écrivent dans le carnet.');
   const input = parseInput(body);
-  if (cashier) { const refused = cashierOpError(input, new Date().toISOString().slice(0, 10), latestDate()); if (refused) fail(403, 'CASHIER_LIMITED', refused.message, { field: refused.field }); }
   const hash = await sha256Hex(payloadKey(input));
+  if (cashier) {
+    const refused = cashierOpError(input, new Date().toISOString().slice(0, 10), latestDate());
+    // Sent again a day later: what this cashier already wrote is confirmed (nothing new is written), anything else stays refused.
+    if (refused?.field === 'opDate') {
+      const { data: mine, error: mineErr } = await db.from('carnet_ops').select('id').eq('business_id', business.id).eq('client_ref', input.clientRef).eq('payload_hash', hash).eq('author_id', actor.id).maybeSingle();
+      if (mineErr) throw new Error(`carnet replay read ${mineErr.code}`);
+      if (mine) { const ops = await load(); return { ...(await view(ops)), op: ops.find(o => o.id === mine.id), replayed: true }; }
+    }
+    if (refused) fail(403, 'CASHIER_LIMITED', refused.message, { field: refused.field });
+  }
   for (let attempt = 0; attempt < 4; attempt++) {
     const ops = await load();
     // Replay (API-02): same reference and same content → the first result; same reference, other content → refused, nothing written.

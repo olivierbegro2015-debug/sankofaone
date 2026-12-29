@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { __resetVaultForTests, enableVault, listCarnetDrafts, saveCarnetDraft, sendCarnetDrafts, lockVault, unlockVault, readCarnetView, saveCarnetView } from '@/one/offlineVault';
-import { keepable, nextCarnetState, pendingTotals, sanitizeCarnetInput, staleView, type CarnetDraft, type CarnetView } from '@/one/carnetOffline';
+import { afterRetry, canRedate, keepable, nextCarnetState, redateCarnetInput, pendingTotals, sanitizeCarnetInput, staleView, type CarnetDraft, type CarnetView } from '@/one/carnetOffline';
 import { carnetState, daySummary, payloadKey, type OpInput } from '@/one/carnet';
 const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222', BIZ = '33333333-3333-4333-8333-333333333333';
 const PASS = 'phrase secrète du carnet';
@@ -51,4 +51,16 @@ describe('carnet hors connexion', () => {
     const copy=await readCarnetView(A,BIZ);expect(copy?.view.day.sold).toBe(85000);expect(staleView(copy!,'2026-12-24').day.sold).toBe(0);
     expect(await readCarnetView(B,BIZ)).toBeNull();
   },20000);
+  it('caissier : une vente d’un jour passé refusée est à corriger ; redatée sur demande, même référence, l’ancien jour reste écrit', () => {
+    expect(nextCarnetState({ ok: false, status: 403, code: 'CASHIER_LIMITED' })).toBe('REJECTED');
+    const moved = redateCarnetInput(input(1), '2026-12-31');
+    expect(moved).toEqual({ ...input(1), opDate: '2026-12-31', label: '(du 23/12)', dueDate: '2026-12-31' });
+    expect(redateCarnetInput(moved, '2027-01-02').label).toBe('(du 23/12)');
+    expect(redateCarnetInput(input(1), '2026-12-23')).toEqual(input(1));
+    expect(canRedate(draft(1), '2026-12-24')).toBe(true);
+    // Peut-être déjà écrite : d'abord renvoyée telle quelle, même après un essai sans réseau.
+    expect(canRedate({ ...draft(1), state: 'UNKNOWN_RESULT' }, '2026-12-24')).toBe(false);
+    expect(afterRetry('UNKNOWN_RESULT', 'QUEUED')).toBe('UNKNOWN_RESULT');
+    expect(afterRetry('UNKNOWN_RESULT', 'REJECTED')).toBe('REJECTED');
+  });
 });

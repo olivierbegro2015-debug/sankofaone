@@ -92,7 +92,7 @@
         var v = entry.copy.view, bid = entry.businessId, mine = carnets.filter(function (d) { return d.businessId === bid; });
         var business = snap && snap.businesses.filter(function (b) { return b.id === bid; })[0];
         var card = el('section', { class: 'off-card' }, [el('h2', { text: 'Mon carnet du jour' + (business ? ' — ' + business.name : '') }), el('p', { text: 'Chiffres confirmés le ' + new Date(entry.copy.savedAt).toLocaleString('fr-FR') + ' : caisse ' + v.state.balances.CASH.toLocaleString('fr-FR') + ' ' + v.currency + '. Les opérations en attente ne sont pas comptées.' })]);
-        var list = el('ul', { class: 'off-list' }); mine.forEach(function (d) { list.appendChild(el('li', { text: 'En attente d’envoi · ' + d.input.kind + ' · ' + d.input.amount.toLocaleString('fr-FR') + ' ' + v.currency + ' · ' + d.input.opDate })); }); card.appendChild(list);
+        var list = el('ul', { class: 'off-list' }); mine.forEach(function (d) { list.appendChild(el('li', { text: (d.state === 'UNKNOWN_RESULT' || d.state === 'SYNC_CHECK' ? 'Envoi interrompu, peut-être déjà enregistrée' : 'En attente d’envoi') + ' · ' + d.input.kind + ' · ' + d.input.amount.toLocaleString('fr-FR') + ' ' + v.currency + ' · ' + d.input.opDate })); }); card.appendChild(list);
         if (v.canWrite) {
           var amount = el('input', { type: 'number', min: '1', max: '1000000000000', step: '1', required: 'required' });
           var received = el('input', { type: 'number', min: '0', step: '1' });
@@ -115,7 +115,7 @@
           [[ 'Montant de la vente', amount ], [ 'Reçu en espèces', received ], [ 'Client (si crédit)', customer ], [ 'Date de vente', date ], [ 'Quand doit-il te payer ? (facultatif)', due ]].forEach(function (pair) { form.appendChild(el('label', {}, [document.createTextNode(pair[0]), pair[1]])); });
           form.appendChild(note); form.appendChild(submit); card.appendChild(form);
         }
-        card.appendChild(el('p', { text: 'Chiffré sur ce téléphone, pas encore dans le carnet. Au retour du réseau, ouvre Gérer → Mon carnet du jour → Envoyer maintenant. Photos, clôture et annulation attendent Internet.' })); content.appendChild(card);
+        card.appendChild(el('p', { text: (mine.some(function (d) { return d.state === 'UNKNOWN_RESULT' || d.state === 'SYNC_CHECK'; }) ? 'Chiffré sur ce téléphone. Un envoi interrompu est peut-être déjà dans le carnet : ne le ressaisis pas. Au retour du réseau, ouvre Gérer → Mon carnet du jour → Envoyer maintenant. Photos, clôture et annulation attendent Internet.' : 'Chiffré sur ce téléphone, pas encore dans le carnet. Au retour du réseau, ouvre Gérer → Mon carnet du jour → Envoyer maintenant. Photos, clôture et annulation attendent Internet.') })); content.appendChild(card);
       });
       if (carnets.length && !copies.length) content.appendChild(el('section', { class: 'off-card' }, [el('h2', { text: 'Mon carnet du jour' }), el('p', { text: carnets.length + ' opération(s) gardée(s) sur cet appareil. Ouvre ton carnet une fois connecté pour les envoyer.' })]));
       if (census) content.appendChild(el('section', { class: 'off-card' }, [el('h2', { text: 'Guichet numérique' }), el('p', { text: census + ' recensement(s) gardé(s) sur cet appareil, chiffré(s). Ouvre le guichet une fois connecté pour les envoyer.' })]));
