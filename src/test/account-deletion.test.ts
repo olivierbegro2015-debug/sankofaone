@@ -14,7 +14,7 @@ function fakeDb(failCompletion: boolean) {
     };
     return b;
   };
-  return { from: builder, auth: { admin: { deleteUser: async () => ({ error: null }) } } } as never;
+  return { from: builder, storage: { from: () => ({ remove: async () => ({ error: null }) }) }, auth: { admin: { deleteUser: async () => ({ error: null }) } } } as never;
 }
 
 describe('suppression de compte', () => {
@@ -23,3 +23,24 @@ describe('suppression de compte', () => {
     expect(await runAccountDeletion(fakeDb(true), 'u1', 'a@b.ci')).toBe('completed_mark');
   });
 });
+
+describe('fermeture de compte : données personnelles (audit, scénario 25)', () => {
+  it('efface le code secret, les calculs, le recensement et la photo de la Carte Jeunes, mais garde le carnet et les dossiers', async () => {
+    const deleted: string[] = [], files: string[] = [];
+    const db: any = {
+      from: (table: string) => {
+        let del = false;
+        const res = () => ({ data: table === 'youth_card_links' && !del ? { card_image_path: 'u1/carte.jpg' } : table === 'whatsapp_contacts' && !del ? { wa_id: '2250700000000' } : null, error: null });
+        const b: any = { select: () => b, eq: () => b, maybeSingle: () => Promise.resolve(res()), delete: () => { del = true; deleted.push(table); return b; }, upsert: () => Promise.resolve({ error: null }), update: () => b, then: (ok: any, ko: any) => Promise.resolve(res()).then(ok, ko) };
+        return b;
+      },
+      storage: { from: () => ({ remove: async (p: string[]) => { files.push(...p); return { error: null }; } }) },
+      auth: { admin: { deleteUser: async () => ({ error: null }) } },
+    };
+    expect(await runAccountDeletion(db, 'u1', 'a@b.ci')).toBeNull();
+    for (const t of ['whatsapp_pins', 'management_saves', 'pnri_transition_saves', 'informal_self_census', 'youth_card_links', 'login_devices', 'email_login_challenges']) expect(deleted, t).toContain(t);
+    expect(files).toEqual(['u1/carte.jpg']);
+    for (const t of ['carnet_ops', 'records', 'documents', 'youth_card_events']) expect(deleted, t).not.toContain(t);
+  });
+});
+
