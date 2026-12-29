@@ -163,3 +163,5 @@
 - [x] Commissions partenaires sur les abonnements annuels (base corrigée, accord d'Olivier du 29 déc. 16:23).
 - [x] Rapport final mis à jour (docs/audit/12-RAPPORT-FINAL.md).
 - [ ] Essai WhatsApp sur le téléphone d'Olivier : attend la publication puis son message « menu ».
+- [x] Essai réel de paiement Wave du 29 déc. : 5 000 FCFA encaissés sur Legalis Africa, paiement passé en PAID à 16:46:47 UTC. Remboursement NON lancé sur demande expresse d’Olivier à 16:47 UTC.
+- [ ] Webhook Wave non configuré côté Wave : aucune confirmation automatique reçue par sankofaone.com/api/public/wave-webhook pendant l’essai du 29 déc. ; le paiement n’a été validé que par la vérification manuelle depuis « Mon abonnement ». Attend qu’Olivier ajoute l’adresse dans Wave « Développeurs › Webhooks ».
