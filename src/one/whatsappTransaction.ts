@@ -2,7 +2,8 @@ import { localizeCallbackText } from './censusCallbackMessages';
 import { needsWaPin } from './whatsappPin';
 // Deterministic adapter over the existing simulator. Only navigation metadata is stored here.
 import { botTurn, normalizeState, parseCountry, type BotState, type BotTurn } from './whatsappBot';
-import { officialLang } from './simulator';
+import { languageName, officialLang } from './simulator';
+import { resolveTradLang, tradChoiceLines, tradHint, waTradLangs } from './whatsappTrad';
 import { WA_FEATURES, WA_LANGS, WA_SECTIONS, WA_SECTION_LABELS, WA_MENU_PAGE_SIZE, availableWaFeatures, searchWaFeatures, resolveWaSection, sectionFeatures, waFeatureUrl, waLabel, type WaFeature, type WaLang, type WaSection } from './whatsappTransactionCatalog';
 import { WA_DRAFT_KEY, readWaDraft, startNative, nativeAnswer, nativePrompt, waNativeMessage, NATIVE_FEATURES, type WaNativeContext } from './whatsappNative';
 import { taxPortalLinks } from './taxPortals';
@@ -13,7 +14,7 @@ import { PNRI_KEY, readPnri, resumePnri, pnriTurn, type PnriTurn } from './whats
 export const TX_KEY = '_tx';
 export const TX_VERSION = 1;
 export const TX_AI_TTL_MS = 23 * 3600_000;
-type Tx = { version: 1; workflowId: string; lang: WaLang; mode: 'transaction' | 'djeli'; expiresAt: number; section: WaSection | null; resume: BotState['step'] | null; page: number };
+type Tx = { version: 1; workflowId: string; lang: WaLang; trad: string | null; mode: 'transaction' | 'djeli'; expiresAt: number; section: WaSection | null; resume: BotState['step'] | null; page: number };
 const WORDS: Record<WaLang, { menu: string; choose: string; web: string; country: string; ai: string; off: string; voice: string }> = {
   fr: { menu: 'SANKOFA ONE', choose: 'Réponds avec un chiffre. MENU · RETOUR · CONTINUER · LANGUE · PAYS', web: 'Ouvre ton espace sécurisé. Connecte-toi si nécessaire ; choisis ton entreprise. Les règles et validations habituelles restent obligatoires.', country: 'Écris PAYS suivi du pays choisi (ex. PAYS SN).', ai: 'Djeli est activé à ta demande. Écris ta question. STOP IA revient aux démarches sans IA.', off: 'Djeli est arrêté. Tes démarches restent disponibles.', voice: 'Pour les démarches sans IA, réponds par écrit. Écris DJELI si tu veux demander la transcription de tes vocaux.' },
   en: { menu: 'SANKOFA ONE', choose: 'Reply with a number. MENU · BACK · CONTINUE · LANGUAGE · COUNTRY', web: 'Open your secure space. Sign in if needed and choose your business. The usual rules and checks still apply.', country: 'Write COUNTRY followed by your chosen country (e.g. COUNTRY SN).', ai: 'Djeli is enabled at your request. Write your question. STOP IA returns to transactions without AI.', off: 'Djeli is off. Your applications remain available.', voice: 'For transactions without AI, reply in writing. Write DJELI to request voice transcription.' },
@@ -22,11 +23,11 @@ const WORDS: Record<WaLang, { menu: string; choose: string; web: string; country
   ar: { menu: 'SANKOFA ONE', choose: 'أرسل رقما. MENU · RETOUR · CONTINUER · LANGUE · PAYS', web: 'افتح مساحتك الآمنة. سجل الدخول عند الحاجة واختر شركتك. تظل القواعد والتحققات المعتادة إلزامية.', country: 'أرسل PAYS ثم رمز البلد الذي اخترته مثل PAYS SN.', ai: 'تم تفعيل جيلي بطلبك. اكتب سؤالك. STOP IA يعود إلى الإجراءات دون ذكاء اصطناعي.', off: 'تم إيقاف جيلي. تظل إجراءاتك متاحة.', voice: 'للإجراءات دون ذكاء اصطناعي، أجب كتابة. أرسل DJELI لطلب تفريغ الرسائل الصوتية.' },
 };
 export function readTransaction(state: BotState, now = Date.now(), workflowId = ''): Tx {
-  const fallback: Tx = { version: 1, workflowId, lang: (WA_LANGS.find(l => l === officialLang(state.country ?? 'CI')) ?? 'fr'), mode: 'transaction', expiresAt: 0, section: null, resume: null, page: 0 };
+  const fallback: Tx = { version: 1, workflowId, lang: (WA_LANGS.find(l => l === officialLang(state.country ?? 'CI')) ?? 'fr'), trad: null, mode: 'transaction', expiresAt: 0, section: null, resume: null, page: 0 };
   try {
     const raw = JSON.parse(state.answers[TX_KEY] ?? 'null') as Partial<Tx> | null;
     if (!raw || raw.version !== TX_VERSION || !WA_LANGS.includes(raw.lang as WaLang)) return fallback;
-    return { ...fallback, lang: raw.lang as WaLang, workflowId: typeof raw.workflowId === 'string' ? raw.workflowId.slice(0, 200) : workflowId,
+    return { ...fallback, lang: raw.lang as WaLang, trad: typeof raw.trad === 'string' && waTradLangs(state.country).includes(raw.trad) ? raw.trad : null, workflowId: typeof raw.workflowId === 'string' ? raw.workflowId.slice(0, 200) : workflowId,
       mode: raw.mode === 'djeli' && typeof raw.expiresAt === 'number' && raw.expiresAt > now && raw.expiresAt <= now + TX_AI_TTL_MS ? 'djeli' : 'transaction',
       expiresAt: typeof raw.expiresAt === 'number' ? raw.expiresAt : 0,
       section: resolveWaSection(raw.section),
@@ -86,11 +87,19 @@ export function transactionChoices(state: BotState): { command: string; label: s
   return sectionFeatures(tx.section, state.country).slice(tx.page * WA_MENU_PAGE_SIZE, (tx.page + 1) * WA_MENU_PAGE_SIZE).map((feature, i) => ({ command: String(i + 1), label: waLabel(feature.labels, tx.lang) }));
 }
 function sectionMenu(tx: Tx, country: string | null): string {
-  if (!tx.section) return transactionMenu(tx.lang);
+  if (!tx.section) return [transactionMenu(tx.lang), tradHint(country, tx.lang)].filter(Boolean).join('\n');
   const features = sectionFeatures(tx.section, country);
   const pages = Math.max(1, Math.ceil(features.length / WA_MENU_PAGE_SIZE));
   const page = Math.min(tx.page, pages - 1);
   return [`*${waLabel(WA_SECTION_LABELS[tx.section], tx.lang)}* · ${page + 1}/${pages}`, ...features.slice(page * WA_MENU_PAGE_SIZE, (page + 1) * WA_MENU_PAGE_SIZE).map((f, i) => `${i + 1} · ${waLabel(f.labels, tx.lang)} — ${accessLabel(f, tx.lang)}`), ...((page + 1) * WA_MENU_PAGE_SIZE < features.length ? [`10 · ${waLabel(['Suite', 'Next', 'Seguinte', 'Siguiente', 'التالي'], tx.lang)} (${page + 2}/${pages})`] : []), ...(tx.section === 'help' ? ['ASSISTANCE'] : []), WORDS[tx.lang].choose, discoveryText(tx.lang)].join('\n');
+}
+
+/** Every fixed screen of the menus, to prepare the traditional-language translations. */
+export function transactionScreens(lang: WaLang): string[] {
+  const tx: Tx = { version: 1, workflowId: '', lang, trad: null, mode: 'transaction', expiresAt: 0, section: null, resume: null, page: 0 };
+  const pages = WA_SECTIONS.flatMap(section => Array.from({ length: Math.ceil(sectionFeatures(section, 'CI').length / WA_MENU_PAGE_SIZE) }, (_, page) => sectionMenu({ ...tx, section, page }, 'CI')));
+  const words = WORDS[lang];
+  return [transactionMenu(lang), ...pages, words.choose, words.web, words.country, words.ai, words.off, words.voice, PIN_PROMPT[lang] ?? ''];
 }
 
 /** Read the linked business projection only for a native form, not for ordinary navigation. */
@@ -173,16 +182,22 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     if (draft && opts.native && draft.userId === opts.native.userId) state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: true });
     tx.mode = 'djeli'; tx.expiresAt = now + TX_AI_TTL_MS; tx.resume = state.step; state.step = 'menu'; return emit([askAi[2]?.trim() ?? WORDS[tx.lang].ai], askAi[2]?.trim() ? 'ai' : 'none');
   }
-  if (/^(LANGUE|LANGUAGE|IDIOMA)(\s+\S+)?$/.test(word) || /^WA:LANG:/.test(word)) {
-    const code = word.startsWith('WA:LANG:') ? word.slice(8).toLowerCase() : word.split(/\s+/)[1]?.toLowerCase();
-    const lang = WA_LANGS.find(l => l === code);
-    if (lang) tx.lang = lang;
-    return emit([lang ? draft && opts.native && draft.userId === opts.native.userId && !draft.paused ? nativePrompt(draft, tx.lang, opts.native.businesses) : menu() : 'LANGUE FR · LANGUAGE EN · IDIOMA PT · IDIOMA ES · LANGUE AR']);
+  if (/^(LANGUE|LANGUAGE|IDIOMA)(\s+.+)?$/.test(word) || /^WA:LANG:/.test(word)) {
+    const value = word.startsWith('WA:LANG:') ? word.slice(8) : word.replace(/^\S+\s*/, '');
+    const lang = WA_LANGS.find(l => l === value.toLowerCase());
+    const trad = lang ? null : resolveTradLang(value, state.country);
+    if (lang) { tx.lang = lang; tx.trad = null; }
+    // A traditional language is shown under the official one of the country, which keeps prevailing.
+    if (trad) { tx.lang = WA_LANGS.find(l => l === officialLang(state.country ?? 'CI')) ?? 'fr'; tx.trad = trad; }
+    const current = () => draft && opts.native && draft.userId === opts.native.userId && !draft.paused ? nativePrompt(draft, tx.lang, opts.native.businesses) : menu();
+    if (trad) return emit([`🗣️ ${languageName(trad)} ✅`, current()]);
+    if (lang) return emit([current()]);
+    return emit([['LANGUE FR · LANGUAGE EN · IDIOMA PT · IDIOMA ES · LANGUE AR', ...tradChoiceLines(state.country, tx.lang)].join('\n')]);
   }
   if (/^(PAYS|COUNTRY|PAIS)(\s+.+)?$/.test(word) || /^WA:COUNTRY:/.test(word)) {
     const value = word.startsWith('WA:COUNTRY:') ? word.slice(11) : input.trim().replace(/^\S+\s*/, '');
     const country = parseCountry(value);
-    if (country) { state.country = country; state.step = 'menu'; tx.section = null; tx.page = 0; tx.resume = null; tx.mode = 'transaction'; state.answers = {}; }
+    if (country) { state.country = country; state.step = 'menu'; tx.section = null; tx.page = 0; tx.resume = null; tx.mode = 'transaction'; tx.trad = null; state.answers = {}; }
     return emit([country ? menu() : WORDS[tx.lang].country]);
   }
   if (/^(MENU|ACCUEIL|BONJOUR|SALUT|HELLO|AIDE|0|WA:MENU)$/.test(word) && !(word === '0' && draft && !draft.paused)) {

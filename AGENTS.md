@@ -55,6 +55,7 @@
 - Country share image: public/og/<code>.jpg via shareImageUrl (seo.ts). Why: matches page hero.
 - Speed: above-fold AVIF/700w twin; deferAppScripts.ts after paint.
 - WA shares engine/forms/links; chat writes need the WhatsApp PIN. Why: gates.
+- WA traditional languages: fixed lines only, job-translated, under official text. Why: no private text to AI.
 - Stock/trademark = registry entryTypes; rules businessTools.ts. Why: audit.
 - 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
 - Partner features: partnerServices.ts (no fake API).

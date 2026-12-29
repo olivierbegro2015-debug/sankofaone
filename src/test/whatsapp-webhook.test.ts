@@ -11,8 +11,9 @@ const rowsOf = (t: string) => { if (!tables.has(t)) tables.set(t, []); return ta
 // Minimal in-memory stand-in for the admin database client (only what the webhook path uses).
 function query(table: string) {
   const filters: ((r: Row) => boolean)[] = [];
-  let op: 'select' | 'insert' | 'update' | 'upsert' = 'select';
+  let op: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select';
   let payload: Row | Row[] = {};
+  let ignoreDuplicates = false;
   let wantSingle: 'one' | 'maybe' | null = null;
   const run = () => {
     const failure = failures.get(table);
@@ -41,6 +42,12 @@ function query(table: string) {
       if (!rows.some(x => x['meta_message_id'] === r['meta_message_id'])) rows.push({ ...r });
       return { data: null, error: null };
     }
+    if (op === 'upsert' && table === 'translation_cache') {
+      const r = payload as Row;
+      const at = rows.findIndex(x => x['cache_key'] === r['cache_key']);
+      if (at < 0) rows.push({ ...r }); else if (!ignoreDuplicates) rows[at] = { ...r };
+      return { data: null, error: null };
+    }
     if (op === 'upsert') {
       const r = payload as Row;
       let found = rows.find(x => x.wa_id === r.wa_id);
@@ -48,6 +55,7 @@ function query(table: string) {
       return { data: wantSingle ? found : [found], error: null };
     }
     const matched = rows.filter(r => filters.every(f => f(r)));
+    if (op === 'delete') { for (const r of matched) rows.splice(rows.indexOf(r), 1); return { data: matched, error: null }; }
     if (op === 'update') { for (const r of matched) Object.assign(r, payload); return { data: wantSingle ? matched[0] ?? null : matched, error: null }; }
     if (wantSingle) return { data: matched[0] ?? null, error: null };
     return { data: matched, error: null };
@@ -56,7 +64,9 @@ function query(table: string) {
     select: () => b, order: () => b, limit: () => b, range: () => b, gte: () => b,
     insert: (p: Row | Row[]) => { op = 'insert'; payload = p; return b; },
     update: (p: Row) => { op = 'update'; payload = p; return b; },
-    upsert: (p: Row) => { op = 'upsert'; payload = p; return b; },
+    upsert: (p: Row, o?: { ignoreDuplicates?: boolean }) => { op = 'upsert'; payload = p; ignoreDuplicates = Boolean(o?.ignoreDuplicates); return b; },
+    delete: () => { op = 'delete'; return b; },
+    like: (k: string, v: string) => { filters.push(r => String(r[k] ?? '').startsWith(v.replace(/%$/, ''))); return b; },
     eq: (k: string, v: unknown) => { filters.push(r => r[k] === v); return b; },
     neq: (k: string, v: unknown) => { filters.push(r => r[k] !== v); return b; },
     lte: (k: string, v: string) => { filters.push(r => String(r[k] ?? '') <= v); return b; },
@@ -199,7 +209,7 @@ describe('POST notifications', () => {
     expect((await post(body, sign(body))).status).toBe(200);
     expect((await post(body, sign(body))).status).toBe(200);
     expect(djeliAnswer).toHaveBeenCalledTimes(1);
-    expect(djeliAnswer).toHaveBeenCalledWith(fakeDb, 'user-1', 'CI', 'Bonjour, comment créer mon entreprise ?', 'wamid.ai', [], 'fr');
+    expect(djeliAnswer).toHaveBeenCalledWith(fakeDb, 'user-1', 'CI', 'Bonjour, comment créer mon entreprise ?', 'wamid.ai', [], 'fr', null);
     expect(graphCalls.filter(c => c.body.type === 'text')).toHaveLength(1);
   });
 
@@ -511,6 +521,34 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
       expect(rowsOf('whatsapp_messages').some(m => m['direction'] === 'out' && String(m['body']).includes('chiffres privés'))).toBe(true);
       // Neither what the person typed (name, goods, price) nor the summaries and lists reach the back-office history.
       expect(JSON.stringify(rowsOf('whatsapp_messages').map(m => m['body']))).not.toMatch(/Client fictif|Robes|15000|45 000/);
+    } finally { staff.value = null; }
+  });
+
+  it('langue traditionnelle : le français reste, la traduction préparée par la tâche programmée s’ajoute dessous', async () => {
+    staff.value = true;
+    try {
+      rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: null, step: 'menu', country: null, answers: {}, link_attempts: 0 });
+      let n = 0;
+      const say = async (text: string) => { const body = inbound(`wamid.trad.${n++}`, text); expect((await post(body, sign(body))).status).toBe(200); return String(graphCalls.filter(c => c.body.type === 'text').at(-1)?.body['text']?.body ?? ''); };
+      // No country chosen: the phone number (+225) gives Côte d’Ivoire and its languages.
+      expect(await say('LANGUE')).toContain('LANGUE 4 · Baoulé');
+      const waiting = await say('LANGUE BAOULE');
+      expect(waiting).toContain('se préparent');
+      expect(waiting).not.toContain('↳');
+      expect(rowsOf('translation_cache').map(r => r['cache_key'])).toEqual(['wareq:bci:fr']);
+      const { produceWaTranslations } = await import('@/one/whatsappTrad.server');
+      // Spread over several runs: nothing partial is shown before the end.
+      const make = async (source: string[]) => Object.fromEntries(source.map((s, i) => [s, `bci ${i}`]));
+      expect(await produceWaTranslations(fakeDb as never, make)).toEqual({ waTranslated: null });
+      expect(await say('MENU')).not.toContain('↳');
+      expect(await produceWaTranslations(fakeDb as never, make)).toEqual({ waTranslated: 'bci' });
+      expect(rowsOf('translation_cache').map(r => String(r['cache_key']).slice(0, 10))).toEqual(['wa:bci:fr:']);
+      const menu = await say('MENU');
+      expect(menu).toContain('Que veux-tu faire');
+      expect(menu).toMatch(/↳ bci \d+/);
+      expect(menu).toContain('le texte en français fait foi');
+      expect(await say('LANGUE FR')).not.toContain('↳');
+      expect(djeliAnswer).not.toHaveBeenCalled();
     } finally { staff.value = null; }
   });
 

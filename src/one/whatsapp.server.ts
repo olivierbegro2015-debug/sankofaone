@@ -227,6 +227,13 @@ async function recordVoiceNote(db: Db, messageId: string, wa: string, m: Incomin
     if (error && error.code !== '23505') throw new Error(`voice note store failed: ${error.code}`);
 }
 
+async function dialCodes(): Promise<Record<string, string>> {
+  const { WORLD_ROWS } = await import('./countryData');
+  const dial: Record<string, string> = {};
+  for (const row of WORLD_ROWS.split('\n')) { const [iso, code] = row.split('|'); if (iso && code && code !== '1' && code !== '7') dial[code] = iso; }
+  return dial;
+}
+
 async function handleMessage(db: Db, m: IncomingMessage) {
   const id = typeof m.id === 'string' ? m.id : null;
   const wa = typeof m.from === 'string' && /^[0-9]{6,20}$/.test(m.from) ? m.from : null;
@@ -245,6 +252,11 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     return;
   }
   const contact = await loadContact(db, wa);
+  // No country chosen yet: the one of the phone number gives the official language (PAYS changes it at any time).
+  if (!contact.country) {
+    const { countryFromWa } = await import('./whatsappBot');
+    contact.country = countryFromWa(wa, await dialCodes());
+  }
   let input = messageText(m);
   let turn: BotTurn;
   let heard = '';
@@ -328,10 +340,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     const question = turn.replies[0] ?? input;
     const { parseCountry, countryMentioned, countryFromWa } = await import('./whatsappBot');
     // Country is inferred (named in the message, remembered, or the number's calling code), never asked by default.
-    const { WORLD_ROWS } = await import('./countryData');
-    const dial: Record<string, string> = {};
-    for (const row of WORLD_ROWS.split('\n')) { const [iso, code] = row.split('|'); if (iso && code && code !== '1' && code !== '7') dial[code] = iso; }
-    const country = turn.state.country ?? parseCountry(question) ?? countryMentioned(question) ?? countryFromWa(wa, dial);
+    const country = turn.state.country ?? parseCountry(question) ?? countryMentioned(question) ?? countryFromWa(wa, await dialCodes());
     if (!country) {
       turn = { ...turn, replies: ['Pour te répondre selon la bonne loi, écris le nom de ton pays avec ta question (par exemple : « Créer une SARL au Sénégal »).'] };
     } else {
@@ -343,7 +352,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
         if (markError) throw new Error(`whatsapp generation claim failed: ${markError.code}`);
         const { answerWhatsAppDjeli } = await import('./whatsappDjeli.server');
         const { readMemory, memoryMessages } = await import('./whatsappMemory');
-        answer = await answerWhatsAppDjeli(db, contact.user_id, country, question, id, memoryMessages(readMemory(normalizeState(contact).answers)), readTransaction(turn.state).lang);
+        answer = await answerWhatsAppDjeli(db, contact.user_id, country, question, id, memoryMessages(readMemory(normalizeState(contact).answers)), readTransaction(turn.state).lang, readTransaction(turn.state).trad);
       }
       // Persist before contact updates. A crash during inference is not automatically billed again.
       const { queueReply } = await import('./whatsappReplies.server');
@@ -403,7 +412,16 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     delete (patch['answers'] as Record<string, string>)[WA_DRAFT_KEY];
   }
   await saveContact(db, wa, patch);
-  const body = heardPrefix + replies.filter(Boolean).join('\n\n');
+  // Fixed sentences in the official language chosen, then, when asked, the traditional language under each of them.
+  const { lang, trad } = readTransaction({ ...turn.state, answers });
+  const { toOfficial } = await import('./whatsappOfficial');
+  let body = heardPrefix + toOfficial(replies.filter(Boolean).join('\n\n'), lang);
+  if (trad && body) {
+    const { readTradRows } = await import('./whatsappTrad.server');
+    const { addTradLines, tradPreparing } = await import('./whatsappTrad');
+    const rows = await readTradRows(db, trad, lang).catch(e => { console.error('whatsapp trad', (e as Error).message); return null; });
+    body = rows ? addTradLines(body, rows, lang) : `${body}\n\n${tradPreparing(lang)}`;
+  }
   // The reply is stored in the outbox before the turn is marked processed: a retry never re-applies the turn,
   // and a failed send is retried from the outbox instead of being lost.
   const { queueReply, sendQueuedReply } = await import('./whatsappReplies.server');

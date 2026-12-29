@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { COUNTRIES } from './countries';
 import type { BotState, BotTurn } from './whatsappBot';
 import {
-  ACCOUNT_WORDS, KIND_WORDS, WA_CARNET_KEY, accountsFor, carnetAnswer, carnetHome, carnetInput, menuText, money, prompt, startCarnetData, t,
+  ACCOUNT_WORDS, CARNET_SAID, KIND_WORDS, WA_CARNET_KEY, accountsFor, carnetAnswer, carnetHome, carnetInput, menuText, money, prompt, startCarnetData, t,
   type WaCarnet, type WaCarnetBusiness,
 } from './whatsappCarnet';
 import type { WaLang } from './whatsappTransactionCatalog';
@@ -96,14 +96,14 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaCarn
   const { verifyWaPin } = await import('./whatsappPin.server');
   const check = await verifyWaPin(db, userId, pin, now);
   if (check === 'none') return turnOf(state, null, SETUP[lang]);
-  if (check === 'locked') return turnOf(state, null, t(lang, ['Trop d’essais : le code est bloqué 30 minutes. Rien n’a été fait.', 'Too many tries: the code is blocked for 30 minutes. Nothing was done.', 'Demasiadas tentativas: código bloqueado 30 minutos. Nada foi feito.', 'Demasiados intentos: código bloqueado 30 minutos. No se hizo nada.', 'محاولات كثيرة: الرمز محظور 30 دقيقة. لم يحدث شيء.']));
-  if (check === 'wrong') return turnOf(state, data, t(lang, ['Code incorrect. Rien n’a été fait. Réessaie, ou envoie ANNULER.', 'Wrong code. Nothing was done. Try again or send CANCEL.', 'Código errado. Nada foi feito. Tenta de novo ou envia CANCELAR.', 'Código incorrecto. No se hizo nada. Inténtalo o envía CANCELAR.', 'رمز خاطئ. لم يحدث شيء. أعد المحاولة أو أرسل ANNULER.']));
+  if (check === 'locked') return turnOf(state, null, t(lang, CARNET_SAID.locked));
+  if (check === 'wrong') return turnOf(state, data, t(lang, CARNET_SAID.wrong));
   const engine = await engineFor(db, userId);
   if (!engine) return turnOf(state, null, 'Ton compte n’a pas pu être vérifié. Rien n’a été fait.');
   const path = `/v2/businesses/${data.businessId}/carnet`;
   const home = carnetHome(data, crypto.randomUUID(), today(), now);
   const cur = data.currency;
-  const forget = t(lang, ['🔐 Tu peux supprimer ton message avec le code.', '🔐 You can delete your message with the code.', '🔐 Podes apagar a mensagem com o código.', '🔐 Puedes borrar tu mensaje con el código.', '🔐 يمكنك حذف رسالتك التي فيها الرمز.']);
+  const forget = t(lang, CARNET_SAID.forget);
   const balances = (v: CarnetView) => accountsFor(data).map(a => `${t(lang, ACCOUNT_WORDS[a])} : ${money(v.state.balances[a], cur)}`);
   try {
     if (data.action === 'VIEW') {
@@ -133,8 +133,8 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaCarn
     const res = await engine.handle('POST', path, carnetInput(data)) as CarnetView & { op?: CarnetOp };
     const gap = data.action === 'CLOSE' && res.op ? res.op.amount - (res.op.expected ?? 0) : 0;
     const reply = [
-      `✅ ${t(lang, ['Enregistré dans ton carnet.', 'Saved in your cash book.', 'Guardado no teu livro.', 'Guardado en tu libro.', 'سُجّل في دفترك.'])}`,
-      ...(data.action === 'CLOSE' && res.op ? [`${t(lang, ['Attendu', 'Expected', 'Esperado', 'Esperado', 'المتوقع'])} : ${money(res.op.expected ?? 0, cur)}`, gap === 0 ? t(lang, ['👌 Le compte est bon.', '👌 It matches.', '👌 Confere.', '👌 Cuadra.', '👌 الحساب مطابق.']) : `⚠️ ${gap < 0 ? t(lang, ['Il manque', 'Missing', 'Faltam', 'Faltan', 'ينقص']) : t(lang, ['Il y a en plus', 'Extra', 'A mais', 'Sobran', 'يزيد'])} ${money(Math.abs(gap), cur)}`] : []),
+      `✅ ${t(lang, CARNET_SAID.saved)}`,
+      ...(data.action === 'CLOSE' && res.op ? [`${t(lang, ['Attendu', 'Expected', 'Esperado', 'Esperado', 'المتوقع'])} : ${money(res.op.expected ?? 0, cur)}`, gap === 0 ? t(lang, CARNET_SAID.good) : `⚠️ ${gap < 0 ? t(lang, ['Il manque', 'Missing', 'Faltam', 'Faltan', 'ينقص']) : t(lang, ['Il y a en plus', 'Extra', 'A mais', 'Sobran', 'يزيد'])} ${money(Math.abs(gap), cur)}`] : []),
       ...balances(res),
       '', forget, menuText(home, lang),
     ].join('\n');
@@ -144,6 +144,6 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaCarn
     if (why !== null) return turnOf(state, home, `⚠️ ${why}\n${menuText(home, lang)}`);
     // Result unknown: the same reference is kept, so sending the code again never writes twice.
     console.error('whatsapp carnet', e instanceof Error ? e.message : 'error');
-    return turnOf(state, data, t(lang, ['La réponse n’est pas arrivée : c’est peut-être déjà enregistré. Renvoie ton code, rien ne sera compté deux fois.', 'No answer: it may already be saved. Send your code again; nothing is counted twice.', 'Sem resposta: talvez já esteja guardado. Reenvia o código; nada conta duas vezes.', 'Sin respuesta: quizá ya está guardado. Reenvía tu código; nada se cuenta dos veces.', 'لم يصل الرد: ربما سُجّل. أعد إرسال رمزك، لن يُحسب مرتين.']));
+    return turnOf(state, data, t(lang, CARNET_SAID.unsure));
   }
 }

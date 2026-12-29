@@ -3,9 +3,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { COUNTRIES } from './countries';
 import type { BotState, BotTurn } from './whatsappBot';
-import { t } from './whatsappCarnet';
+import { CARNET_SAID, t } from './whatsappCarnet';
 import {
-  WA_SALES_KEY, detailText, salesAnswer, salesDocument, salesHome, salesMenu, salesMoney, salesPicks, salesPrompt, startSalesData, toSalesRecord,
+  SALES_SAID, WA_SALES_KEY, detailText, salesAnswer, salesDocument, salesHome, salesMenu, salesMoney, salesPicks, salesPrompt, startSalesData, toSalesRecord,
   type WaSales, type WaSalesBusiness,
 } from './whatsappSales';
 import { WA_FEATURES, waFeatureUrl, type WaLang } from './whatsappTransactionCatalog';
@@ -136,7 +136,7 @@ function stageInAccount(state: BotState, data: WaSales, lang: WaLang, base: stri
   const draft: WaDraft = { version: 1, id: data.id, userId: data.userId, feature: 'invoices', country: data.country, businessId: data.businessId, businessName: data.name, phase: 'ready', index: 0, values: { title: doc.title, ...doc.data }, paused: true, expiresAt: now + WA_DRAFT_TTL };
   draft.index = nativeFields(draft).length;
   // The conversation ends here: the person continues in the account.
-  const turn = turnOf(state, null, withUrl(t(lang, ['📥 C’est prêt. Ouvre ton compte → Paramètres → WhatsApp → Démarches à confirmer. Tant que tu n’as pas confirmé, rien n’est créé.', '📥 Ready. Open your account → Settings → WhatsApp → Requests to confirm. Nothing is created until you confirm.', '📥 Pronto. Abre a conta → Definições → WhatsApp → Processos a confirmar. Nada é criado antes de confirmares.', '📥 Listo. Abre tu cuenta → Ajustes → WhatsApp → Trámites por confirmar. Nada se crea hasta que confirmes.', '📥 جاهز. افتح حسابك ← الإعدادات ← واتساب ← الطلبات للتأكيد. لا يُنشأ شيء قبل تأكيدك.']), accountUrl('security', base, data.country, lang)));
+  const turn = turnOf(state, null, withUrl(t(lang, SALES_SAID.staged), accountUrl('security', base, data.country, lang)));
   turn.state.answers[WA_DRAFT_KEY] = JSON.stringify(draft);
   return turn;
 }
@@ -149,20 +149,20 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaSale
   const inAccount = () => withUrl(openInAccount(lang), accountUrl('invoices', base, data.country, lang));
   if (check === 'none') return creating ? turnOf(state, { ...data, pin: false }, salesPrompt({ ...data, pin: false }, lang)) : turnOf(state, null, inAccount());
   if (check === 'locked') {
-    const locked = t(lang, ['Trop d’essais : le code est bloqué 30 minutes. Rien n’a été fait.', 'Too many tries: the code is blocked for 30 minutes. Nothing was done.', 'Demasiadas tentativas: código bloqueado 30 minutos. Nada foi feito.', 'Demasiados intentos: código bloqueado 30 minutos. No se hizo nada.', 'محاولات كثيرة: الرمز محظور 30 دقيقة. لم يحدث شيء.']);
+    const locked = t(lang, CARNET_SAID.locked);
     return creating ? turnOf(state, { ...data, pin: false }, `${locked}\n${salesPrompt({ ...data, pin: false }, lang)}`) : turnOf(state, null, `${locked}\n${inAccount()}`);
   }
-  if (check === 'wrong') return turnOf(state, data, t(lang, ['Code incorrect. Rien n’a été fait. Réessaie, ou envoie ANNULER.', 'Wrong code. Nothing was done. Try again or send CANCEL.', 'Código errado. Nada foi feito. Tenta de novo ou envia CANCELAR.', 'Código incorrecto. No se hizo nada. Inténtalo o envía CANCELAR.', 'رمز خاطئ. لم يحدث شيء. أعد المحاولة أو أرسل ANNULER.']));
+  if (check === 'wrong') return turnOf(state, data, t(lang, CARNET_SAID.wrong));
   const engine = await engineFor(db, userId);
   if (!engine) return turnOf(state, null, 'Ton compte n’a pas pu être vérifié. Rien n’a été fait.');
   const path = `/v2/businesses/${data.businessId}/invoices`;
-  const forget = t(lang, ['🔐 Tu peux supprimer ton message avec le code.', '🔐 You can delete your message with the code.', '🔐 Podes apagar a mensagem com o código.', '🔐 Puedes borrar tu mensaje con el código.', '🔐 يمكنك حذف رسالتك التي فيها الرمز.']);
+  const forget = t(lang, CARNET_SAID.forget);
   const done = (...lines: string[]) => turnOf(state, home, [...lines, '', forget, salesMenu(home, lang)].join('\n'));
   try {
     if (data.action === 'QUOTES' || data.action === 'INVOICES') {
       const records = await engine.handle('GET', path, {}) as RecordItem[];
       const { picks, more } = salesPicks(records, data.action, lang, data.today);
-      if (!picks.length) return done(data.action === 'QUOTES' ? t(lang, ['Aucun devis en attente.', 'No open quote.', 'Nenhum orçamento em aberto.', 'Ningún presupuesto pendiente.', 'لا توجد عروض أسعار مفتوحة.']) : t(lang, ['Aucune facture pour le moment.', 'No invoice yet.', 'Ainda sem faturas.', 'Todavía no hay facturas.', 'لا توجد فواتير بعد.']));
+      if (!picks.length) return done(data.action === 'QUOTES' ? t(lang, SALES_SAID.noQuote) : t(lang, SALES_SAID.noInvoice));
       const next: WaSales = { ...data, step: 'pick', picks };
       return turnOf(state, next, [forget, salesPrompt(next, lang), ...(more ? [`… +${more} ${t(lang, ['dans ton compte', 'in your account', 'na tua conta', 'en tu cuenta', 'في حسابك'])}`] : [])].join('\n'));
     }
@@ -178,30 +178,30 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaSale
       const record = await recordRoutes(ctx, 'POST', ['businesses', business.id, 'invoices'], salesDocument(data), business, data.id) as RecordItem;
       const reference = String(record.data['reference'] ?? '');
       return done(data.action === 'QUOTE'
-        ? `✅ ${t(lang, ['Devis créé', 'Quote created', 'Orçamento criado', 'Presupuesto creado', 'أُنشئ عرض السعر'])} : ${reference}`
-        : `✅ ${t(lang, ['Facture créée en brouillon', 'Draft invoice created', 'Fatura criada em rascunho', 'Factura creada en borrador', 'أُنشئت الفاتورة كمسودة'])} : ${reference}`,
+        ? `✅ ${t(lang, SALES_SAID.quoteCreated)} : ${reference}`
+        : `✅ ${t(lang, SALES_SAID.invoiceCreated)} : ${reference}`,
         data.action === 'QUOTE'
-          ? t(lang, ['Quand ton client accepte : 3 · Mes devis.', 'When your client accepts: 3 · My quotes.', 'Quando o cliente aceitar: 3 · Os meus orçamentos.', 'Cuando tu cliente acepte: 3 · Mis presupuestos.', 'عند موافقة العميل: 3 · عروض أسعاري.'])
-          : t(lang, ['Pour la valider : 4 · Mes factures.', 'To validate it: 4 · My invoices.', 'Para a validar: 4 · As minhas faturas.', 'Para validarla: 4 · Mis facturas.', 'لاعتمادها: 4 · فواتيري.']));
+          ? t(lang, SALES_SAID.quoteNext)
+          : t(lang, SALES_SAID.invoiceNext));
     }
     const record = data.record!;
     if (data.action === 'CONVERT') {
       const out = await engine.handle('POST', `${path}/${record.id}/convert`, {}) as { invoice: RecordItem };
-      return done(`✅ ${t(lang, ['Facture créée en brouillon', 'Draft invoice created', 'Fatura criada em rascunho', 'Factura creada en borrador', 'أُنشئت الفاتورة كمسودة'])} : ${String(out.invoice.data['reference'] ?? '')}`, t(lang, ['Pour la valider : 4 · Mes factures.', 'To validate it: 4 · My invoices.', 'Para a validar: 4 · As minhas faturas.', 'Para validarla: 4 · Mis facturas.', 'لاعتمادها: 4 · فواتيري.']));
+      return done(`✅ ${t(lang, SALES_SAID.invoiceCreated)} : ${String(out.invoice.data['reference'] ?? '')}`, t(lang, SALES_SAID.invoiceNext));
     }
     if (data.action === 'SUBMIT') {
       const out = await engine.handle('PATCH', `${path}/${record.id}`, { status: 'IN_REVIEW', expectedRevision: record.revision }) as RecordItem;
       return done(out.status === 'APPROVED'
-        ? `✅ ${record.reference} : ${t(lang, ['validée par le contrôle automatique. Ce n’est pas une certification fiscale.', 'validated by the automatic check. This is not a tax certification.', 'validada pela verificação automática. Não é uma certificação fiscal.', 'validada por el control automático. No es una certificación fiscal.', 'اعتُمدت بالمراجعة الآلية. ليست شهادة ضريبية.'])}`
-        : `✅ ${record.reference} : ${t(lang, ['envoyée en contrôle.', 'sent for checking.', 'enviada para verificação.', 'enviada a revisión.', 'أُرسلت للمراجعة.'])}`);
+        ? `✅ ${record.reference} : ${t(lang, SALES_SAID.validated)}`
+        : `✅ ${record.reference} : ${t(lang, SALES_SAID.inCheck)}`);
     }
     const out = await engine.handle('POST', `${path}/${record.id}/carnet`, { received: { CASH: data.cash, MOBILE: data.mobile, BANK: data.bank }, ...(data.dueDate && record.amount > data.cash + data.mobile + data.bank ? { dueDate: data.dueDate } : {}) }) as CarnetLink;
-    return done(`✅ ${t(lang, ['Vente notée dans ton carnet', 'Sale written in your cash book', 'Venda registada no teu livro', 'Venta anotada en tu libro', 'سُجّل البيع في دفترك'])} : ${record.reference} · ${salesMoney(out.amount)}`);
+    return done(`✅ ${t(lang, SALES_SAID.written)} : ${record.reference} · ${salesMoney(out.amount)}`);
   } catch (e) {
     const why = refusal(e);
     if (why !== null) return turnOf(state, home, `⚠️ ${why}\n${salesMenu(home, lang)}`);
     // Result unknown: the same entry is kept; the server refuses to do it a second time.
     console.error('whatsapp sales', e instanceof Error ? e.message : 'error');
-    return turnOf(state, data, t(lang, ['La réponse n’est pas arrivée : c’est peut-être déjà fait. Renvoie ton code, rien ne sera fait deux fois.', 'No answer: it may already be done. Send your code again; nothing is done twice.', 'Sem resposta: talvez já esteja feito. Reenvia o código; nada é feito duas vezes.', 'Sin respuesta: quizá ya está hecho. Reenvía tu código; nada se hace dos veces.', 'لم يصل الرد: ربما تم. أعد إرسال رمزك، لن يتكرر شيء.']));
+    return turnOf(state, data, t(lang, SALES_SAID.unsure));
   }
 }

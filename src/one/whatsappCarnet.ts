@@ -22,6 +22,16 @@ export type CarnetWaResult = { data: WaCarnet | null; reply: string; pin?: strin
 type T5 = readonly [string, string, string, string, string];
 export const t = (lang: WaLang, labels: T5) => labels[(['fr', 'en', 'pt', 'es', 'ar'] as const).indexOf(lang)] ?? labels[0];
 
+/** Sentences said after the secret code (also prepared in the traditional languages). */
+export const CARNET_SAID = {
+  saved: ['Enregistré dans ton carnet.', 'Saved in your cash book.', 'Guardado no teu livro.', 'Guardado en tu libro.', 'سُجّل في دفترك.'],
+  forget: ['🔐 Tu peux supprimer ton message avec le code.', '🔐 You can delete your message with the code.', '🔐 Podes apagar a mensagem com o código.', '🔐 Puedes borrar tu mensaje con el código.', '🔐 يمكنك حذف رسالتك التي فيها الرمز.'],
+  wrong: ['Code incorrect. Rien n’a été fait. Réessaie, ou envoie ANNULER.', 'Wrong code. Nothing was done. Try again or send CANCEL.', 'Código errado. Nada foi feito. Tenta de novo ou envia CANCELAR.', 'Código incorrecto. No se hizo nada. Inténtalo o envía CANCELAR.', 'رمز خاطئ. لم يحدث شيء. أعد المحاولة أو أرسل ANNULER.'],
+  locked: ['Trop d’essais : le code est bloqué 30 minutes. Rien n’a été fait.', 'Too many tries: the code is blocked for 30 minutes. Nothing was done.', 'Demasiadas tentativas: código bloqueado 30 minutos. Nada foi feito.', 'Demasiados intentos: código bloqueado 30 minutos. No se hizo nada.', 'محاولات كثيرة: الرمز محظور 30 دقيقة. لم يحدث شيء.'],
+  unsure: ['La réponse n’est pas arrivée : c’est peut-être déjà enregistré. Renvoie ton code, rien ne sera compté deux fois.', 'No answer: it may already be saved. Send your code again; nothing is counted twice.', 'Sem resposta: talvez já esteja guardado. Reenvia o código; nada conta duas vezes.', 'Sin respuesta: quizá ya está guardado. Reenvía tu código; nada se cuenta dos veces.', 'لم يصل الرد: ربما سُجّل. أعد إرسال رمزك، لن يُحسب مرتين.'],
+  good: ['👌 Le compte est bon.', '👌 It matches.', '👌 Confere.', '👌 Cuadra.', '👌 الحساب مطابق.'],
+} satisfies Record<string, readonly [string, string, string, string, string]>;
+
 export const ACCOUNT_WORDS: Record<Account, T5> = {
   CASH: ['💵 Espèces', '💵 Cash', '💵 Dinheiro', '💵 Efectivo', '💵 نقدا'],
   MOBILE: ['📱 Mobile Money', '📱 Mobile Money', '📱 Mobile Money', '📱 Mobile Money', '📱 المال عبر الهاتف'],

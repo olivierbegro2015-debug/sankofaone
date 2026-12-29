@@ -23,6 +23,21 @@ export type WaSales = {
 export type SalesResult = { data: WaSales | null; reply: string; pin?: string; account?: boolean; open?: string };
 type T5 = readonly [string, string, string, string, string];
 
+/** Sentences said after the secret code (also prepared in the traditional languages). */
+export const SALES_SAID = {
+  quoteCreated: ['Devis créé', 'Quote created', 'Orçamento criado', 'Presupuesto creado', 'أُنشئ عرض السعر'],
+  invoiceCreated: ['Facture créée en brouillon', 'Draft invoice created', 'Fatura criada em rascunho', 'Factura creada en borrador', 'أُنشئت الفاتورة كمسودة'],
+  quoteNext: ['Quand ton client accepte : 3 · Mes devis.', 'When your client accepts: 3 · My quotes.', 'Quando o cliente aceitar: 3 · Os meus orçamentos.', 'Cuando tu cliente acepte: 3 · Mis presupuestos.', 'عند موافقة العميل: 3 · عروض أسعاري.'],
+  invoiceNext: ['Pour la valider : 4 · Mes factures.', 'To validate it: 4 · My invoices.', 'Para a validar: 4 · As minhas faturas.', 'Para validarla: 4 · Mis facturas.', 'لاعتمادها: 4 · فواتيري.'],
+  validated: ['validée par le contrôle automatique. Ce n’est pas une certification fiscale.', 'validated by the automatic check. This is not a tax certification.', 'validada pela verificação automática. Não é uma certificação fiscal.', 'validada por el control automático. No es una certificación fiscal.', 'اعتُمدت بالمراجعة الآلية. ليست شهادة ضريبية.'],
+  inCheck: ['envoyée en contrôle.', 'sent for checking.', 'enviada para verificação.', 'enviada a revisión.', 'أُرسلت للمراجعة.'],
+  written: ['Vente notée dans ton carnet', 'Sale written in your cash book', 'Venda registada no teu livro', 'Venta anotada en tu libro', 'سُجّل البيع في دفترك'],
+  noQuote: ['Aucun devis en attente.', 'No open quote.', 'Nenhum orçamento em aberto.', 'Ningún presupuesto pendiente.', 'لا توجد عروض أسعار مفتوحة.'],
+  noInvoice: ['Aucune facture pour le moment.', 'No invoice yet.', 'Ainda sem faturas.', 'Todavía no hay facturas.', 'لا توجد فواتير بعد.'],
+  unsure: ['La réponse n’est pas arrivée : c’est peut-être déjà fait. Renvoie ton code, rien ne sera fait deux fois.', 'No answer: it may already be done. Send your code again; nothing is done twice.', 'Sem resposta: talvez já esteja feito. Reenvia o código; nada é feito duas vezes.', 'Sin respuesta: quizá ya está hecho. Reenvía tu código; nada se hace dos veces.', 'لم يصل الرد: ربما تم. أعد إرسال رمزك، لن يتكرر شيء.'],
+  staged: ['📥 C’est prêt. Ouvre ton compte → Paramètres → WhatsApp → Démarches à confirmer. Tant que tu n’as pas confirmé, rien n’est créé.', '📥 Ready. Open your account → Settings → WhatsApp → Requests to confirm. Nothing is created until you confirm.', '📥 Pronto. Abre a conta → Definições → WhatsApp → Processos a confirmar. Nada é criado antes de confirmares.', '📥 Listo. Abre tu cuenta → Ajustes → WhatsApp → Trámites por confirmar. Nada se crea hasta que confirmes.', '📥 جاهز. افتح حسابك ← الإعدادات ← واتساب ← الطلبات للتأكيد. لا يُنشأ شيء قبل تأكيدك.'],
+} satisfies Record<string, T5>;
+
 const MAX_TOTAL = 1e12;
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const frDay = (iso: string) => iso.split('-').reverse().join('/');

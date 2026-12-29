@@ -16,7 +16,10 @@ export const Route = createFileRoute('/api/public/jobs/staff-alerts')({
           // C11.03 : tâche confiée sans accusé depuis 10 minutes → le suppléant est prévenu (une panne ici ne bloque pas les alertes).
           const { runOpsEscalations } = await import('@/one/opsQueue.server');
           const esc = await runOpsEscalations(supabaseAdmin).catch(e => { console.error('ops escalations', (e as Error).message); return { escalated: -1 }; });
-          return Response.json({ success: true, ...sweep, ...esc });
+          // WhatsApp: the translation of a traditional language asked for by someone is prepared here, one per run.
+          const { produceWaTranslations } = await import('@/one/whatsappTrad.server');
+          const wa = await produceWaTranslations(supabaseAdmin).catch(e => { console.error('whatsapp translations', (e as Error).message); return { waTranslated: null }; });
+          return Response.json({ success: true, ...sweep, ...esc, ...wa });
         } catch (e) {
           console.error('staff alerts', (e as Error).message);
           return Response.json({ success: false }, { status: 500 });

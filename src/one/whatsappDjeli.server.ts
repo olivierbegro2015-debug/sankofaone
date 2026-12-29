@@ -5,7 +5,7 @@ import { buildAssistantSystemPrompt } from './assistant.functions';
 import { officialLang, languageName } from './simulator';
 import { fixedLang, localizeFixed } from './djeliMessages';
 
-export async function answerWhatsAppDjeli(db: SupabaseClient<any>, userId: string | null, country: string, question: string, messageId: string, history: { role: 'user' | 'assistant'; content: string }[] = [], selectedLang?: string): Promise<string> {
+export async function answerWhatsAppDjeli(db: SupabaseClient<any>, userId: string | null, country: string, question: string, messageId: string, history: { role: 'user' | 'assistant'; content: string }[] = [], selectedLang?: string, trad?: string | null): Promise<string> {
   if (!userId) return 'Pour poser ta question à Djeli, lie ce numéro à ton compte : SANKOFA ONE › Paramètres › WhatsApp, puis envoie LIER suivi du code. Tes quotas restent les mêmes sur le site et ici.';
   const lang = fixedLang(selectedLang ?? officialLang(country), 'fr');
   const { aiAllowed } = await import('./aiAvailability.server');
@@ -16,7 +16,7 @@ export async function answerWhatsAppDjeli(db: SupabaseClient<any>, userId: strin
   const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
   try {
     const result = await runDjeliTurn(
-      { userId, country, lang, langName: languageName(lang), channel: 'whatsapp', messages: [...history.slice(-6), { role: 'user', content: question.slice(0, 4000) }] },
+      { userId, country, lang: trad ?? lang, langName: languageName(trad ?? lang), channel: 'whatsapp', messages: [...history.slice(-6), { role: 'user', content: question.slice(0, 4000) }] },
       {
         // No businessId is supplied: the orchestrator cannot invoke private dossier tools.
         userDb: db, adminDb: db,

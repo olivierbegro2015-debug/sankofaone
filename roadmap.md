@@ -142,3 +142,5 @@
 - [ ] WhatsApp = toute l’application (demande d’Olivier) : carnet fait dans la conversation (essais simulés, non publié) ; ensuite les autres services « lien vers le site » et « saisie à confirmer », imports, signatures, voix et personnes non lettrées.
 - [ ] Mission stratégique 360° (document joint du 29 déc.) : première passe dans docs/audit/ ; suite à partir de docs/audit/13-REPRISE.md.
 - [ ] Tutoriel (vidéo et guide) du carnet, dont le carnet WhatsApp : pas encore enregistré.
+- [ ] 29 déc. 15:22 : WhatsApp autant en langues officielles modernes qu’en langues traditionnelles, selon le pays.
+- [ ] 29 déc. 15:22 : ensuite, poursuivre l’audit (docs/audit/13-REPRISE.md : scénarios 1, 6 et 10, audits par module).
