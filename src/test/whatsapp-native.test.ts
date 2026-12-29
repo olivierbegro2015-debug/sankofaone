@@ -6,8 +6,14 @@ const now = 1000;
 const context: WaNativeContext = { userId: 'client-test', draftId: '11111111-1111-4111-8111-111111111111', businesses: [{ id: '22222222-2222-4222-8222-222222222222', name: 'Entreprise fictive', country: 'SN', legalForm: 'SARL', activity: 'Conseil', city: 'Dakar' }] };
 const base = 'https://www.sankofaone.com';
 const initial = { ...INITIAL_STATE, country: 'SN', answers: {} };
+// « FACTURE » opens the quotes and invoices conversation; a guided invoice still waiting keeps working, started here directly.
 function run(commands: string[], native: WaNativeContext | undefined = context) {
   let result = transactionTurn(initial, 'MENU', base, { now, ...(native ? { native } : {}) });
+  if (commands[0] === 'FACTURE') {
+    commands = commands.slice(1);
+    const draft = startNative('invoices', 'SN', context, now);
+    result = { ...result, state: { ...result.state, answers: { ...result.state.answers, [WA_DRAFT_KEY]: JSON.stringify(draft) } } };
+  }
   for (const input of commands) { result = transactionTurn(normalizeState(result.state), input, base, { now, ...(native ? { native } : {}) }); expect(result.action).toBe('none'); }
   return result;
 }
@@ -15,7 +21,7 @@ describe('Démarches WhatsApp sans IA', () => {
   it('un numéro non lié ne peut pas commencer à saisir une facture privée', () => {
     const t = transactionTurn(initial, 'FACTURE', base, { now });
     expect(t.state.answers[WA_DRAFT_KEY]).toBeUndefined();
-    expect(t.action).toBe('none');
+    expect(t.action).toBe('sales');
   });
   it('termine une facture 3 × 1500 sans IA ni montant calculé par le client', () => {
     const t = run(['FACTURE', '1', 'Facture fictive', 'Client fictif', 'Marchandises fictives', '3', '1500', 'CONFIRMER']);

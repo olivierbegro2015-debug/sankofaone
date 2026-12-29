@@ -346,6 +346,11 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     await notifyOwners(bid, 'Tes documents sont prêts à signer', `Les documents de « ${current.title} » sont remplis et rangés dans ton coffre. Ouvre « Mes dossiers » puis « À signer » pour les signer électroniquement.`, { type: 'documents_ready', params: [current.title], key: `${current.id}:${inputHash.slice(0, 16)}:prepared` });
     return { ready: true, unchanged: false, created: produced.items.length };
   }
+  // Quotes and invoices alone, newest first, behind the same subscription rule as writing them (used by WhatsApp).
+  if (kind === 'invoices' && !b2 && method === 'GET') {
+    await requirePlan(kind);
+    return ((await q(db.from('records').select('*').eq('business_id', bid).eq('kind', 'invoices').order('updated_at', { ascending: false }).limit(200))) as Row[]).map(toRecord);
+  }
   if (b2 && c && ['submit', 'certify', 'sign', 'pay', 'share'].includes(c) && method === 'POST') {
     await findRecord(bid, kind, b2); owner(business);
     await audit(bid, `GATE_BLOCKED_${c.toUpperCase()}`, b2);

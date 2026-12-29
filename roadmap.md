@@ -138,6 +138,7 @@
 - [ ] 29 déc. 14:34 : WhatsApp doit permettre tout ce que fait l'application (web, mobile, boutiques), sans réserve : import de documents, signatures électroniques, tous les services ; langue officielle selon le pays (Côte d'Ivoire en premier exemple), langues traditionnelles, parcours simple et utilisable par les personnes non lettrées (voix). Commencer par un relevé des écarts WhatsApp / application.
 
 ## Demandes du 29 décembre
+- [x] 29 déc. 15:12 : devis et factures dans WhatsApp (créer, consulter, transformer, valider, noter au carnet) avec code secret, ou confirmation dans le compte pour un nouveau document ; essais simulés, non publié. Restent : avoir (dans le compte), envoi du devis/facture au client, pays hors franc CFA.
 - [ ] WhatsApp = toute l’application (demande d’Olivier) : carnet fait dans la conversation (essais simulés, non publié) ; ensuite les autres services « lien vers le site » et « saisie à confirmer », imports, signatures, voix et personnes non lettrées.
 - [ ] Mission stratégique 360° (document joint du 29 déc.) : première passe dans docs/audit/ ; suite à partir de docs/audit/13-REPRISE.md.
 - [ ] Tutoriel (vidéo et guide) du carnet, dont le carnet WhatsApp : pas encore enregistré.

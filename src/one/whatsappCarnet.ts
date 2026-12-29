@@ -94,7 +94,8 @@ export function readWaCarnet(answers: Record<string, string>, userId: string, no
 /** Une autre demande (MENU, STOP, un autre service…) quitte le carnet ; dans un nom ou un motif, seuls les mots de sortie comptent. */
 export function leavesCarnet(input: string, d: Pick<WaCarnet, 'step'>): boolean {
   const word = normalizeWaCommand(input);
-  if (/^(MENU|STOP|ARRET|DESABONNER|START|BONJOUR|SALUT|HELLO)$/.test(word) || (word.startsWith('WA:') && !/^WA:(ANSWER:\d+|BACK)$/.test(word))) return true;
+  // Linking the number to another account always leaves the conversation.
+  if (/^(MENU|STOP|ARRET|DESABONNER|START|BONJOUR|SALUT|HELLO)$/.test(word) || /^(LIER|LINK) [A-Z0-9-]{6,}$/.test(word) || (word.startsWith('WA:') && !/^WA:(ANSWER:\d+|BACK)$/.test(word))) return true;
   if (d.step === 'customer' || d.step === 'reason') return word === 'CARNET';
   if (d.step === 'menu' && /^(VENTE|DEPENSE|SOLDE)$/.test(word)) return false;
   return /^(AIDE|LANGUE|LANGUAGE|IDIOMA|PAYS|COUNTRY|PAIS|DJELI|ASSISTANCE|CONSEILLER|SUPPORT|FONCTIONS|SIMULATEUR|CREER|SECURISER|GERER|DEVELOPPER)\b|^RECHERCHE /.test(word) || Boolean(resolveWaIntent(input));

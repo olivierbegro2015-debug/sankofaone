@@ -56,6 +56,13 @@ beforeEach(() => {
   setDraft(stagedDraft());
 });
 describe('Confirmation WhatsApp par le moteur métier existant', () => {
+  it('un devis préparé sur WhatsApp et confirmé dans le compte reste un devis, sans numéro de facture', async () => {
+    const d = stagedDraft();
+    setDraft({ ...d, values: { ...d.values, docType: 'QUOTE', validUntil: '2027-01-15' } });
+    const out = await createEngine(database() as never, actor).handle('POST', `/v2/wa-drafts/${draftId}/confirm`, { confirmed: true }) as { id: string; status: string; data: Row };
+    expect(out).toMatchObject({ id: draftId, status: 'DRAFT', data: { docType: 'QUOTE', validUntil: '2027-01-15', amount: 4500 } });
+    expect(String(out.data['reference'])).toMatch(/^DEV-/);
+  });
   it('une consultation lit la facture déjà créée sur le Web sans ajouter de dossier métier', async () => {
     tables['records']?.push({ id: '99999999-9999-4999-8999-999999999999', business_id: businessId, kind: 'invoices', title: 'Facture du Web fictive', status: 'DRAFT', data: { amount: 25000 } });
     setDraft({ ...stagedDraft('overview'), values: { readGroup: 'ACTIVITY', readView: 'INVOICES' } });

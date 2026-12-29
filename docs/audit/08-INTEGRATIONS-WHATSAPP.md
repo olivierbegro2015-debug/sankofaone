@@ -4,8 +4,8 @@
 
 | Niveau | Nombre de fonctions |
 |---|---|
-| Entièrement dans WhatsApp | 3 |
-| Saisie dans WhatsApp, confirmation dans le compte | 25 |
+| Entièrement dans WhatsApp | 4 |
+| Saisie dans WhatsApp, confirmation dans le compte | 24 |
 | Lien vers le site seulement | 21 |
 | **Total** | **49** |
 
@@ -22,7 +22,7 @@
 | Sécuriser | Associés et décisions | Saisie dans WhatsApp, confirmation dans le compte |
 | Sécuriser | Autorisations et veille | Saisie dans WhatsApp, confirmation dans le compte |
 | Gérer | Mon carnet du jour (vendre, dépenser, caisse) | Entièrement dans WhatsApp |
-| Gérer | Factures et devis | Saisie dans WhatsApp, confirmation dans le compte |
+| Gérer | Factures et devis | Entièrement dans WhatsApp (code secret), ou confirmation dans le compte ; avoir et FNE à part ; pays en franc CFA seulement |
 | Gérer | Trésorerie et indicateurs | Saisie dans WhatsApp, confirmation dans le compte |
 | Gérer | Livre privé d’activité | Saisie dans WhatsApp, confirmation dans le compte |
 | Gérer | Voyages professionnels | Saisie dans WhatsApp, confirmation dans le compte |
@@ -71,7 +71,7 @@
 - **Paiements** : le lien de paiement est envoyé ; le paiement se fait chez le prestataire.
 
 ## Ordre proposé pour la suite
-1. Passer « Saisie + confirmation » à « Entièrement dans WhatsApp » avec le code secret (factures et devis d'abord).
+1. Passer « Saisie + confirmation » à « Entièrement dans WhatsApp » avec le code secret (factures et devis faits ; les autres services ensuite).
 2. Remplacer les « liens vers le site » des outils de gestion (stock, achats, paie, congés, clients).
 3. Photo de reçu au carnet, puis documents et pièces du dossier de création.
 4. Questions audio en français, puis langues traditionnelles avec des locuteurs.

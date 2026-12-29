@@ -71,7 +71,7 @@ const DISCOVERY: Record<WaLang, string> = {
 };
 const discoveryText = (lang: WaLang) => DISCOVERY[lang];
 export function waFeatureAccess(feature: WaFeature, lang: WaLang): 'chat' | 'guided' | 'web' {
-  if (feature.id === 'transition' || feature.id === 'carnet' || (feature.id === 'diagnostic' && lang === 'fr')) return 'chat';
+  if (feature.id === 'transition' || feature.id === 'carnet' || feature.id === 'invoices' || (feature.id === 'diagnostic' && lang === 'fr')) return 'chat';
   return NATIVE_FEATURES.some(id => id === feature.id) ? 'guided' : 'web';
 }
 function accessLabel(feature: WaFeature, lang: WaLang): string {
@@ -279,6 +279,8 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     if (feature.id === 'diagnostic') return startDiagnostic();
     // The cash book is kept entirely in the conversation; the server checks the account and asks for the secret code.
     if (feature.id === 'carnet') { tx.expiresAt = 0; state.step = 'menu'; return emit([], 'carnet'); }
+    // Quotes and invoices too: created, listed and followed in the conversation, confirmed by the code or in the account.
+    if (feature.id === 'invoices') { tx.expiresAt = 0; state.step = 'menu'; return emit([], 'sales'); }
     if (NATIVE_FEATURES.some(id => id === feature.id)) {
       tx.expiresAt = 0;
       if (!opts.native) {

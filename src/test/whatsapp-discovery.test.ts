@@ -27,9 +27,9 @@ describe('Accès à toutes les fonctions WhatsApp existantes', () => {
     expect(cancelled.state.answers[PNRI_KEY]).toBeUndefined();
     expect(readTransaction(cancelled.state).section).toBeNull();
   });
-  it('change de module pendant une facture sans remplacer une réponse ni lancer une écriture', () => {
+  it('change de module pendant une saisie sans remplacer une réponse ni lancer une écriture', () => {
     const native = { userId: 'fiction', draftId: '11111111-1111-4111-8111-111111111111', businesses: [{ id: '22222222-2222-4222-8222-222222222222', name: 'Fiction', country: 'CI', legalForm: 'EI', activity: 'Commerce', city: 'Abidjan' }] };
-    const started = transactionTurn(initial, 'OUVRIR invoices', base, { native }).state;
+    const started = transactionTurn(initial, 'OUVRIR financing', base, { native }).state;
     const before = readWaDraft(started.answers);
     expect(before).not.toBeNull();
     const module = transactionTurn(started, 'GERER', base, { native });
@@ -41,15 +41,15 @@ describe('Accès à toutes les fonctions WhatsApp existantes', () => {
   });
   it('nomme la démarche en pause quand on choisit une autre fonction, et la reprise annonce laquelle', () => {
     const native = { userId: 'fiction', draftId: '11111111-1111-4111-8111-111111111111', businesses: [{ id: '22222222-2222-4222-8222-222222222222', name: 'Fiction', country: 'CI', legalForm: 'EI', activity: 'Commerce', city: 'Abidjan' }] };
-    let state = transactionTurn(initial, 'OUVRIR invoices', base, { native }).state;
+    let state = transactionTurn(initial, 'OUVRIR financing', base, { native }).state;
     state = transactionTurn(state, 'SECURISER', base, { native }).state;
     const blocked = transactionTurn(state, '1', base, { native });
     const text = blocked.replies.join('\n');
-    expect(text).toMatch(/Tu avais commencé « [^»]*[Ff]actur/);
+    expect(text).toMatch(/Tu avais commencé « [^»]*[Ff]inancement/);
     expect(text).toContain('ANNULER');
-    expect(readWaDraft(blocked.state.answers)?.feature).toBe('invoices');
+    expect(readWaDraft(blocked.state.answers)?.feature).toBe('financing');
     const resumed = transactionTurn(blocked.state, 'CONTINUER', base, { native });
-    expect(resumed.replies[0]).toMatch(/^▶️ .*[Ff]actur/);
+    expect(resumed.replies[0]).toMatch(/^▶️ .*[Ff]inancement/);
   });
   it('reprend PNRI à la question en attente sans perdre les réponses déjà saisies', () => {
     let state = transactionTurn(initial, 'PNRI', base).state;
@@ -119,15 +119,15 @@ describe('Accès à toutes les fonctions WhatsApp existantes', () => {
     }
   });
   it('OUVRIR conserve la liaison obligatoire pour une saisie et ne donne pas de privilège', () => {
-    expect(transactionTurn(initial, 'OUVRIR invoices', base).state.answers['_waDraft']).toBeUndefined();
-    expect(transactionTurn(initial, 'OUVRIR invoices', base).action).toBe('none');
-    const accountLink = new URL(transactionTurn(initial, 'OUVRIR invoices', base).replies.at(-1) ?? '');
+    expect(transactionTurn(initial, 'OUVRIR financing', base).state.answers['_waDraft']).toBeUndefined();
+    expect(transactionTurn(initial, 'OUVRIR financing', base).action).toBe('none');
+    const accountLink = new URL(transactionTurn(initial, 'OUVRIR financing', base).replies.at(-1) ?? '');
     expect(accountLink.pathname).toBe('/pays/ci');
     expect(accountLink.searchParams.get('next')).toBe('/?espace=1#settings');
     expect(transactionTurn(initial, 'OUVRIR delete-all', base).action).toBe('none');
     const invoice = availableWaFeatures('CI').find(f => f.id === 'invoices');
     if (!invoice) throw new Error('Missing invoice');
-    expect(waFeatureAccess(invoice, 'fr')).toBe('guided');
+    expect(waFeatureAccess(invoice, 'fr')).toBe('chat');
     const pnri = availableWaFeatures('CI').find(f => f.id === 'pnri-followup');
     if (!pnri) throw new Error('Missing PNRI');
     expect(waFeatureAccess(pnri, 'fr')).toBe('web');

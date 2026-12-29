@@ -30,7 +30,7 @@ describe('Prompt maître : commandes et parité protégée', () => {
     const back = transactionTurn(paused.state, 'REPRENDRE', base, { native: context }); expect(readWaDraft(back.state.answers)?.paused).toBe(false); expect(readWaDraft(back.state.answers)?.values['amount']).toBe(25000); expect(back.state.country).toBe('SN');
   });
   it('une nouvelle intention ne devient pas une réponse de formulaire et ne détruit pas la saisie', () => {
-    const t = run('VENTE 25000'); const next = transactionTurn(t.state, 'FACTURE', base, { native: context }); expect(readWaDraft(next.state.answers)?.feature).toBe('activity-book'); expect(readWaDraft(next.state.answers)?.values['amount']).toBe(25000); expect(next.action).toBe('none');
+    const t = run('VENTE 25000'); const next = transactionTurn(t.state, 'FACTURE', base, { native: context }); expect(readWaDraft(next.state.answers)?.feature).toBe('activity-book'); expect(readWaDraft(next.state.answers)?.values['amount']).toBe(25000); expect(next.action).toBe('sales');
   });
   it('SOLDE et IMPOTS préparent des consultations privées, pas une réponse contenant les données', () => {
     const balance = run('SOLDE'); expect(readWaDraft(balance.state.answers)?.values).toEqual({ readGroup: 'ACTIVITY', readView: 'CASH' }); expect(balance.action).toBe('none');

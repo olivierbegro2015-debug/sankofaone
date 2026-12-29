@@ -22,9 +22,9 @@ function query(table: string) {
       const list = Array.isArray(payload) ? payload : [payload];
       for (const r of list) {
         if (table === 'whatsapp_events' && rows.some(x => x.kind === r.kind && x.external_id === r.external_id)) return { data: null, error: { code: '23505' } };
-        rows.push(table === 'carnet_ops' ? { processed_at: null, id: `op-${rows.length + 1}`, recorded_at: new Date().toISOString(), ...r } : { processed_at: null, ...r });
+        rows.push(table === 'carnet_ops' ? { processed_at: null, id: `op-${rows.length + 1}`, recorded_at: new Date().toISOString(), ...r } : table === 'records' ? { revision: 0, ...r } : { processed_at: null, ...r });
       }
-      return { data: table === 'carnet_ops' && wantSingle ? rows[rows.length - 1] : list, error: null };
+      return { data: (table === 'carnet_ops' || table === 'records') && wantSingle ? rows[rows.length - 1] : list, error: null };
     }
     if (op === 'upsert' && table === 'whatsapp_webhook_events') {
       const r = payload as Row;
@@ -71,10 +71,10 @@ function query(table: string) {
   return b;
 }
 const staff = { value: null as boolean | null };
-const fakeDb = { from: (t: string) => query(t), rpc: async () => ({ data: staff.value, error: null }), auth: { admin: { getUserById: async () => ({ data: { user: { email: 'awa@example.test', user_metadata: { first_name: 'Awa' } } }, error: null }) } } };
+const fakeDb = { from: (t: string) => query(t), rpc: async (name?: string) => ({ data: name === 'next_invoice_number' ? rowsOf('records').length + 1 : staff.value, error: null }), auth: { admin: { getUserById: async () => ({ data: { user: { email: 'awa@example.test', user_metadata: { first_name: 'Awa' } } }, error: null }) } } };
 
 vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: fakeDb }));
-vi.mock('@/one/notify.server', () => ({ applyAlertStatus: vi.fn(async () => false) }));
+vi.mock('@/one/notify.server', () => ({ applyAlertStatus: vi.fn(async () => false), notifyUsers: vi.fn(async () => {}) }));
 const djeliAnswer = vi.hoisted(() => vi.fn(async () => 'Réponse Djeli contrôlée.'));
 vi.mock('@/one/whatsappDjeli.server', () => ({ answerWhatsAppDjeli: djeliAnswer }));
 const transcribe = vi.hoisted(() => vi.fn(async (_db: unknown, userId: string | null) => userId ? { text: 'Comment créer une SARL ?' } : { reply: 'Pour que Djeli écoute tes messages vocaux, lie ce numéro à ton compte.' }));
@@ -132,15 +132,18 @@ describe('POST notifications', () => {
   it('collecte une facture par webhook signé sans IA ni écriture métier, puis efface la saisie lors d’une reliaison', async () => {
     const businessId = '22222222-2222-4222-8222-222222222222';
     rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'SN', answers: {}, link_attempts: 0 });
-    rowsOf('memberships').push({ user_id: 'user-1', business_id: businessId });
+    rowsOf('memberships').push({ user_id: 'user-1', business_id: businessId, role: 'OWNER', businesses: { id: businessId, name: 'Entreprise fictive', country: 'SN', legal_form: 'SARL', activity: 'Commerce', city: 'Dakar' } });
     rowsOf('businesses').push({ id: businessId, name: 'Entreprise fictive', country: 'SN', legal_form: 'SARL', activity: 'Commerce', city: 'Dakar' });
-    for (const [i, command] of ['FACTURE', '1', 'Facture fictive', 'Client fictif', 'Articles', '3', '1500', 'CONFIRMER'].entries()) {
-      const body = inbound(`wamid.native.${i}`, command);
-      expect((await post(body, sign(body))).status).toBe(200);
-    }
+    staff.value = true; // module access is checked elsewhere; here we follow the conversation.
+    try {
+      for (const [i, command] of ['FACTURE', '2', 'Client fictif', 'Articles', '3', '1500', 'COMPTE'].entries()) {
+        const body = inbound(`wamid.native.${i}`, command);
+        expect((await post(body, sign(body))).status).toBe(200);
+      }
+    } finally { staff.value = null; }
     const contact = rowsOf('whatsapp_contacts')[0]; if (!contact) throw new Error('Missing contact fixture');
     const draft = JSON.parse(contact['answers']['_waDraft']);
-    expect(draft).toMatchObject({ feature: 'invoices', userId: 'user-1', businessId, phase: 'ready', values: { quantity: 3, unitPrice: 1500 } });
+    expect(draft).toMatchObject({ feature: 'invoices', userId: 'user-1', businessId, phase: 'ready', values: { title: 'Articles', client: 'Client fictif', quantity: 3, unitPrice: 1500 } });
     expect(rowsOf('records')).toHaveLength(0);
     expect(djeliAnswer).not.toHaveBeenCalled(); expect(transcribe).not.toHaveBeenCalled();
     const { sha256Hex } = await import('@/one/whatsapp.server');
@@ -467,6 +470,46 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
     expect(replyOutcome({ sent: false, code: 'NETWORK' }, 1)).toBe('UNKNOWN');
     expect(replyOutcome({ sent: false, code: 'RATE_LIMIT' }, 1)).toBe('FAILED');
     expect(replyOutcome({ sent: false, code: 'RATE_LIMIT' }, 5)).toBe('EXPIRED');
+  });
+
+  it('devis puis facture dans la conversation : code exigé, une seule création, une seule transformation, liste privée au journal', async () => {
+    staff.value = true;
+    try {
+      const businessId = '44444444-4444-4444-8444-444444444444';
+      rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'CI', answers: {}, link_attempts: 0 });
+      rowsOf('memberships').push({ user_id: 'user-1', business_id: businessId, role: 'OWNER', businesses: { id: businessId, name: 'Awa Couture', country: 'CI', legal_form: 'EI', activity: 'Couture', city: 'Abidjan', status: 'ACTIVE' } });
+      rowsOf('businesses').push({ id: businessId, name: 'Awa Couture', country: 'CI' });
+      const { setWaPin } = await import('@/one/whatsappPin.server');
+      expect(await setWaPin(fakeDb as never, 'user-1', '482913')).toBeNull();
+      let n = 0;
+      const say = async (text: string) => { const body = inbound(`wamid.sales.${n++}`, text); expect((await post(body, sign(body))).status).toBe(200); return String(graphCalls.filter(c => c.body.type === 'text').at(-1)?.body['text']?.body ?? ''); };
+      expect(await say('DEVIS')).toContain('Awa Couture');
+      await say('1'); await say('Client fictif'); await say('Robes'); await say('3'); await say('15000');
+      expect(await say('3')).toContain('45 000 FCFA');
+      expect(await say('111222')).toContain('Code incorrect');
+      expect(rowsOf('records')).toHaveLength(0);
+      expect(await say('482913')).toContain('DEV-');
+      await say('482913');
+      expect(rowsOf('records')).toHaveLength(1);
+      expect(rowsOf('records')[0]).toMatchObject({ kind: 'invoices', status: 'DRAFT', data: { docType: 'QUOTE', amount: 45000, client: 'Client fictif' } });
+      // The list shows nothing before the code.
+      expect(await say('3')).not.toContain('Client fictif');
+      expect(await say('482913')).toContain('Client fictif');
+      expect(await say('1')).toContain('en faire une facture');
+      expect(await say('1')).toContain('code secret');
+      expect(rowsOf('records')).toHaveLength(1);
+      expect(await say('482913')).toContain('FAC-');
+      expect(rowsOf('records')).toHaveLength(2);
+      await say('482913');
+      expect(rowsOf('records')).toHaveLength(2);
+      // Then the invoice is validated, again only with the code.
+      await say('4'); await say('482913'); await say('1'); await say('1');
+      expect(await say('482913')).toContain('contrôle automatique');
+      expect(rowsOf('records').find(r => !r['data']['docType'])).toMatchObject({ status: 'APPROVED' });
+      const stored = JSON.stringify([rowsOf('whatsapp_webhook_events'), rowsOf('whatsapp_contacts'), rowsOf('whatsapp_messages'), rowsOf('whatsapp_reply_outbox')]);
+      expect(stored).not.toContain('482913');
+      expect(rowsOf('whatsapp_messages').some(m => m['direction'] === 'out' && String(m['body']).includes('chiffres privés'))).toBe(true);
+    } finally { staff.value = null; }
   });
 
   it('tient le carnet dans la conversation : rien n’est écrit sans le bon code, puis une seule opération, code non conservé', async () => {

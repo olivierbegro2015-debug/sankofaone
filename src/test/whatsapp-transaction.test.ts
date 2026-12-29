@@ -138,9 +138,10 @@ describe('WhatsApp transactionnel — cahier 29 novembre', () => {
   it('n’expose ni données privées ni session dans les raccourcis métier', () => {
     for (const command of ['DOSSIERS', 'FACTURE', 'PAIEMENT']) {
       const t = turn(command);
-      expect(t.action).toBe('none');
+      // Quotes and invoices are a conversation of their own: the server asks an unlinked number to link first.
+      expect(t.action).toBe(command === 'FACTURE' ? 'sales' : 'none');
       const text = t.replies.join('');
-      expect(text).toContain('relie d’abord ton numéro');
+      if (command !== 'FACTURE') expect(text).toContain('relie d’abord ton numéro');
       expect(t.state.answers['_waDraft']).toBeUndefined();
       expect(text).not.toContain('token=');
     }
