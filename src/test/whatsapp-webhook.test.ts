@@ -541,7 +541,9 @@ describe('V6.2 : un seul traitement et file des réponses', () => {
       const make = async (source: string[]) => Object.fromEntries(source.map((s, i) => [s, `bci ${i}`]));
       expect(await produceWaTranslations(fakeDb as never, make)).toEqual({ waTranslated: null });
       expect(await say('MENU')).not.toContain('↳');
-      expect(await produceWaTranslations(fakeDb as never, make)).toEqual({ waTranslated: 'bci' });
+      let done = await produceWaTranslations(fakeDb as never, make);
+      for (let pass = 0; pass < 4 && !done.waTranslated; pass++) done = await produceWaTranslations(fakeDb as never, make);
+      expect(done).toEqual({ waTranslated: 'bci' });
       expect(rowsOf('translation_cache').map(r => String(r['cache_key']).slice(0, 10))).toEqual(['wa:bci:fr:']);
       const menu = await say('MENU');
       expect(menu).toContain('Que veux-tu faire');

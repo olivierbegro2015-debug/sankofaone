@@ -8,6 +8,7 @@ import { transactionScreens } from './whatsappTransaction';
 import { CARNET_SAID, menuText, prompt, startCarnetData, type CarnetWaStep, type CarnetWaAction } from './whatsappCarnet';
 import { SALES_SAID, salesPrompt, startSalesData, type SalesAction, type SalesStep } from './whatsappSales';
 import { WA_OFFICIAL_ROWS, toOfficial } from './whatsappOfficial';
+import { simulatorSources } from './whatsappSimulator';
 import { WA_LANGS, type WaLang } from './whatsappTransactionCatalog';
 
 type Db = SupabaseClient<any>;
@@ -16,6 +17,7 @@ const DUMMY = '§';
 /** Every fixed sentence WhatsApp shows in one official language, taken from the conversation itself. */
 export function waTradSources(lang: WaLang): string[] {
   const texts: string[] = [...transactionScreens(lang)];
+  texts.push(...simulatorSources(lang));
   const business = { id: 'b', name: DUMMY, currency: 'XOF', cashier: false };
   const carnet = startCarnetData('u', 'i', '2000-01-01', 0, [business]);
   texts.push(menuText(carnet, lang));

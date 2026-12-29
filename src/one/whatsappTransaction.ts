@@ -1,7 +1,7 @@
 import { localizeCallbackText } from './censusCallbackMessages';
 import { needsWaPin } from './whatsappPin';
 // Deterministic adapter over the existing simulator. Only navigation metadata is stored here.
-import { botTurn, normalizeState, parseCountry, type BotState, type BotTurn } from './whatsappBot';
+import { botTurn, simulatorPrompt, normalizeState, parseCountry, type BotState, type BotTurn } from './whatsappBot';
 import { languageName, officialLang } from './simulator';
 import { resolveTradLang, tradChoiceLines, tradHint, waTradLangs } from './whatsappTrad';
 import { WA_FEATURES, WA_LANGS, WA_SECTIONS, WA_SECTION_LABELS, WA_MENU_PAGE_SIZE, availableWaFeatures, searchWaFeatures, resolveWaSection, sectionFeatures, waFeatureUrl, waLabel, type WaFeature, type WaLang, type WaSection } from './whatsappTransactionCatalog';
@@ -80,7 +80,7 @@ const DISCOVERY: Record<WaLang, string> = {
 };
 const discoveryText = (lang: WaLang) => DISCOVERY[lang];
 export function waFeatureAccess(feature: WaFeature, lang: WaLang): 'chat' | 'guided' | 'web' {
-  if (feature.id === 'transition' || feature.id === 'carnet' || feature.id === 'invoices' || (feature.id === 'diagnostic' && lang === 'fr')) return 'chat';
+  if (['transition', 'carnet', 'invoices', 'diagnostic'].includes(feature.id)) return 'chat';
   return NATIVE_FEATURES.some(id => id === feature.id) ? 'guided' : 'web';
 }
 function accessLabel(feature: WaFeature, lang: WaLang): string {
@@ -161,18 +161,13 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
   const menu = () => sectionMenu(tx, state.country);
   const startDiagnostic = (): BotTurn => {
     tx.section = 'simulator'; tx.mode = 'transaction'; tx.expiresAt = 0;
-    if (tx.lang !== 'fr') {
-      const diagnostic = WA_FEATURES.find(f => f.id === 'diagnostic');
-      const url = diagnostic ? waFeatureUrl(diagnostic, base, state.country, tx.lang) : null;
-      return emit([url ?? WORDS[tx.lang].country]);
-    }
-    const turn = botTurn({ ...state, step: 'menu' }, '1', base);
+    const turn = botTurn({ ...state, step: 'menu' }, '1', base, tx.lang);
     turn.state.country = state.country;
     turn.state.answers[TX_KEY] = JSON.stringify(tx);
     return turn;
   };
   if (/^(STOP|ARRET|DESABONNER|START)$/.test(word) || /^(LIER|LINK)\b/.test(word)) {
-    const turn = botTurn(state, input, base);
+    const turn = botTurn(state, input, base, tx.lang);
     if (turn.action === 'optout') return turn;
     tx.mode = 'transaction'; tx.section = null;
     turn.state.answers[TX_KEY] = JSON.stringify(tx);
@@ -279,7 +274,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
       const fields = ['intent', 'country', 'activity', 'team', 'budget', 'goal'];
       const stages = ['q_intent', 'q_country', 'q_activity', 'q_team', 'q_budget', 'q_goal'];
       for (const field of fields.slice(stages.indexOf(step))) delete state.answers[field];
-      const turn = botTurn(state, '', base); turn.state.answers[TX_KEY] = JSON.stringify(tx); return turn;
+      return emit([simulatorPrompt(step, tx.lang) ?? menu()]);
     }
     state.step = 'menu'; tx.section = null;
     return emit([menu()]);
@@ -290,7 +285,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
   }
   if (/^(CONTINUER|REPRENDRE|RESUME|CONTINUE|CONTINUAR|WA:CONTINUE)$/.test(word)) {
     tx.mode = 'transaction';
-    if (tx.resume && tx.resume !== 'menu' && tx.lang === 'fr') { state.step = tx.resume; const turn = botTurn(state, '', base); turn.state.answers[TX_KEY] = JSON.stringify(tx); return turn; }
+    if (tx.resume && tx.resume !== 'menu') { state.step = tx.resume; return emit([simulatorPrompt(tx.resume, tx.lang) ?? menu()]); }
     return emit([menu()]);
   }
   const featureId = intent?.feature;
@@ -330,9 +325,8 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
   }
   if (state.step !== 'menu') {
     if (word.startsWith('WA:') && !/^WA:ANSWER:[1-9]$/.test(word)) return emit([menu()]);
-    if (tx.lang !== 'fr') { const diagnostic = WA_FEATURES.find(f => f.id === 'diagnostic'); const url = diagnostic ? waFeatureUrl(diagnostic, base, state.country, tx.lang) : null; return emit([url ?? WORDS[tx.lang].country]); }
     const answer = /^WA:ANSWER:([1-9])$/.exec(word)?.[1] ?? input;
-    const turn = botTurn(state, answer, base);
+    const turn = botTurn(state, answer, base, tx.lang);
     turn.state.country = turn.state.country ?? state.country;
     if (turn.state.step === 'menu') {
       tx.resume = null; tx.section = null;

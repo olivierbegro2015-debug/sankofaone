@@ -3,6 +3,8 @@
 import { COUNTRIES } from './countries';
 import { nationalFormOptions } from './countryForms';
 import { QUESTIONS, RULESET_VERSION, simulate, type Answers } from './simulator';
+import { simText } from './whatsappSimulator';
+import type { WaLang } from './whatsappTransactionCatalog';
 
 export type BotStep = 'menu' | 'q_intent' | 'q_country' | 'q_activity' | 'q_team' | 'q_budget' | 'q_goal';
 export type BotState = { step: BotStep; country: string | null; answers: Record<string, string> };
@@ -39,6 +41,18 @@ export function menuText(): string {
   ].join('\n');
 }
 
+// Noms des pays dans les cinq langues officielles : « Senegal », « Costa do Marfim » ou « السنغال » sont compris.
+let localNames: Map<string, string> | null = null;
+function localCountryNames(): Map<string, string> {
+  if (localNames) return localNames;
+  const names = new Map<string, string>([['ivory coast', 'CI']]);
+  for (const lang of ['en', 'pt', 'es', 'ar']) {
+    const display = new Intl.DisplayNames([lang], { type: 'region' });
+    for (const c of COUNTRIES) { const name = display.of(c.code); if (name && name !== c.code) names.set(strip(name), c.code); }
+  }
+  return localNames = names;
+}
+
 export function parseCountry(input: string): string | null {
   const raw = input.trim();
   if (/^[A-Za-z]{2}$/.test(raw)) { const code = raw.toUpperCase(); return COUNTRIES.some(c => c.code === code) ? code : null; }
@@ -46,6 +60,8 @@ export function parseCountry(input: string): string | null {
   if (q.length < 3) return null;
   const exact = COUNTRIES.find(c => strip(c.name) === q);
   if (exact) return exact.code;
+  const local = localCountryNames().get(q);
+  if (local) return local;
   const partial = COUNTRIES.filter(c => strip(c.name).startsWith(q));
   return partial.length === 1 ? partial[0]!.code : null;
 }
@@ -70,17 +86,25 @@ export function parseLinkCode(input: string): string | null {
   return [...code].every(ch => LINK_CODE_ALPHABET.includes(ch)) ? code : null;
 }
 
-function questionText(index: number): string {
+function questionText(index: number, lang: WaLang): string {
   const { id } = QUESTION_STEPS[index]!;
   const q = QUESTIONS.find(x => x.id === id)!;
-  return [`Question ${index + 2}/5 — ${q.q}`, ...q.a.map(([, label], i) => `${i + 1} · ${label}`)].join('\n');
+  return [`Question ${index + 2}/5 — ${simText(q.q, lang)}`, ...q.a.map(([, label], i) => `${i + 1} · ${simText(label, lang)}`)].join('\n');
 }
 
 /** V5.1 § 9 — after « Formaliser », the same situation question as the web diagnostic. */
 export const INTENT_ANSWERS = ['ALREADY_OPERATING', 'NEW_ACTIVITY', 'ALREADY_REGISTERED'] as const;
-export const intentQuestion = () => ['As-tu déjà une activité ?', '1 · Oui, j’ai une activité', '2 · Non, je veux créer mon entreprise', '3 · Mon entreprise est déjà créée'].join('\n');
+export const intentQuestion = (lang: WaLang = 'fr') => [simText('As-tu déjà une activité ?', lang), `1 · ${simText('Oui, j’ai une activité', lang)}`, `2 · ${simText('Non, je veux créer mon entreprise', lang)}`, `3 · ${simText('Mon entreprise est déjà créée', lang)}`].join('\n');
 
-const countryQuestion = () => 'Question 1/5 — Dans quel pays veux-tu créer ton entreprise ? Écris son nom (ex. Sénégal) ou son code (ex. SN).';
+const countryQuestion = (lang: WaLang) => `Question 1/5 — ${simText('Dans quel pays veux-tu créer ton entreprise ? Écris son nom (ex. Sénégal) ou son code (ex. SN).', lang)}`;
+
+/** La question en attente, seule : après RETOUR ou CONTINUER, sans message d'erreur. */
+export function simulatorPrompt(step: BotStep, lang: WaLang = 'fr'): string | null {
+  if (step === 'q_intent') return intentQuestion(lang);
+  if (step === 'q_country') return countryQuestion(lang);
+  const index = QUESTION_STEPS.findIndex(q => q.step === step);
+  return index < 0 ? null : questionText(index, lang);
+}
 
 /** Maps any of the 54 countries onto the simulator's country answer (CI/SN/BJ/TG, other OHADA, or none). */
 export function simulatorCountry(code: string): string | null {
@@ -88,29 +112,36 @@ export function simulatorCountry(code: string): string | null {
   return COUNTRIES.find(c => c.code === code)?.ohada ? 'OHADA' : null;
 }
 
-export function resultText(country: string, answers: Record<string, string>, publicUrl: string | null): string {
-  const name = COUNTRIES.find(c => c.code === country)?.name ?? country;
-  const link = publicUrl ? `\nContinue en ligne : ${publicUrl}/simulateur?country=${country}${answers['intent'] === 'ALREADY_OPERATING' ? '&intention=exerce' : ''}` : '';
+export function resultText(country: string, answers: Record<string, string>, publicUrl: string | null, lang: WaLang = 'fr'): string {
+  const known = COUNTRIES.find(c => c.code === country)?.name;
+  const name = (lang === 'fr' ? known : known && new Intl.DisplayNames([lang], { type: 'region' }).of(country)) || known || country;
+  const url = publicUrl ? `${publicUrl}/simulateur?country=${country}${answers['intent'] === 'ALREADY_OPERATING' ? '&intention=exerce' : ''}` : '';
+  const link = url ? simText('Continue en ligne : {url}', lang, { url }) : '';
+  const back = simText('Écris MENU pour revenir au menu.', lang);
   const simCountry = simulatorCountry(country);
   if (!simCountry) {
     const forms = nationalFormOptions(country) ?? [];
-    const list = forms.length ? ` Formes prévues par le droit du pays : ${forms.map(f => f.label).join(' ; ')}.` : ' Les formes de société relèvent du droit national.';
-    return `${name} n’applique pas le droit OHADA.${list} Un conseiller vérifie ton projet avant toute recommandation. Écris 3 pour lui parler.${link}\nÉcris MENU pour revenir au menu.`;
+    const list = forms.length ? simText('Formes prévues par le droit du pays : {list}.', lang, { list: forms.map(f => f.label).join(' ; ') }) : simText('Les formes de société relèvent du droit national.', lang);
+    return [`${simText('{name} n’applique pas le droit OHADA.', lang, { name })} ${list}`, simText('Un conseiller vérifie ton projet avant toute recommandation. Écris ASSISTANCE pour lui parler.', lang), link, back].filter(Boolean).join('\n');
   }
   const r = simulate({ ...(answers as Answers), country: simCountry });
+  const other = r.alternative ? ` ${simText('(autre choix : {form})', lang, { form: r.alternative })}` : '';
   return [
-    `Forme conseillée pour ${name} : ${r.recommended}${r.alternative ? ` (autre choix : ${r.alternative})` : ''}.`,
-    ...r.reasons.map(x => `• ${x}`),
-    answers['intent'] === 'ALREADY_OPERATING' ? 'Tu exerces déjà : ce pré-diagnostic t’oriente vers la formalisation de ton activité ; il ne fixe pas seul ta situation légale.' : '',
-    r.requiresHumanReview ? 'Un juriste vérifiera ce choix avant toute démarche.' : '',
-    `Pré-diagnostic indicatif, non opposable, pas un conseil juridique (règles ${RULESET_VERSION}).`,
-    link.trim(),
-    'Écris MENU pour revenir au menu.',
+    `${simText('Forme conseillée pour {name} : {form}', lang, { name, form: r.recommended })}${other}.`,
+    ...r.reasons.map(x => `• ${simText(x, lang)}`),
+    answers['intent'] === 'ALREADY_OPERATING' ? simText('Tu exerces déjà : ce pré-diagnostic t’oriente vers la formalisation de ton activité ; il ne fixe pas seul ta situation légale.', lang) : '',
+    r.requiresHumanReview ? simText('Un juriste vérifiera ce choix avant toute démarche.', lang) : '',
+    simText('Pré-diagnostic indicatif, non opposable, pas un conseil juridique (règles {version}).', lang, { version: RULESET_VERSION }),
+    link,
+    back,
   ].filter(Boolean).join('\n');
 }
 
+/** Saisies en cours d'autres conversations (clés « _ ») : le simulateur ne les efface jamais. */
+const keptAnswers = (answers: Record<string, string>) => Object.fromEntries(Object.entries(answers).filter(([k]) => k.startsWith('_')));
+
 /** One conversation turn. Database-dependent actions (link, track, handoff) are returned for the server to perform. */
-export function botTurn(prev: BotState, input: string, publicUrl: string | null = null): BotTurn {
+export function botTurn(prev: BotState, input: string, publicUrl: string | null = null, lang: WaLang = 'fr'): BotTurn {
   const text = input.trim().slice(0, 500);
   const word = strip(text);
   const state: BotState = { step: prev.step, country: prev.country, answers: { ...prev.answers } };
@@ -123,39 +154,40 @@ export function botTurn(prev: BotState, input: string, publicUrl: string | null 
   if (/^\s*(lier|link)\b/i.test(text)) return { state, replies: ['Code invalide. Ouvre SANKOFA ONE › Paramètres › WhatsApp, puis envoie : LIER suivi du code à 8 caractères.'], action: 'none' };
 
   if (state.step === 'menu') {
-    if (word === '1') { state.step = 'q_intent'; state.country = null; state.answers = {}; return { state, replies: [intentQuestion()], action: 'none' }; }
+    if (word === '1') { state.step = 'q_intent'; state.country = null; state.answers = keptAnswers(state.answers); return { state, replies: [intentQuestion(lang)], action: 'none' }; }
     if (word === '2' || word === 'suivi') return { state, replies: [], action: 'track' };
     if (word === '3' || word === 'conseiller') return { state, replies: [], action: 'handoff' };
     return { state, replies: [menuText()], action: 'none' };
   }
+  const range = (n: number) => simText('Réponds avec un chiffre de 1 à {n}.', lang, { n: String(n) });
   if (state.step === 'q_intent') {
     const n = Number(word);
-    if (!Number.isInteger(n) || n < 1 || n > 3) return { state, replies: ['Réponds avec un chiffre de 1 à 3.\n' + intentQuestion()], action: 'none' };
+    if (!Number.isInteger(n) || n < 1 || n > 3) return { state, replies: [`${range(3)}\n${intentQuestion(lang)}`], action: 'none' };
     const intent = INTENT_ANSWERS[n - 1]!;
     if (intent === 'ALREADY_REGISTERED') {
       const link = publicUrl ? ` : ${publicUrl}/simulateur?intention=enregistree` : '';
-      return { state: { ...INITIAL_STATE }, replies: [`Ajoute ton entreprise dans ton espace SANKOFA ONE${link}. L’équipe vérifie ton RCCM ou ton certificat avant de confirmer ton entreprise. Ne m’envoie pas ta pièce ici.\nÉcris MENU pour revenir au menu.`], action: 'none' };
+      return { state: { ...INITIAL_STATE, answers: keptAnswers(state.answers) }, replies: [`${simText('Ajoute ton entreprise dans ton espace SANKOFA ONE{link}. L’équipe vérifie ton RCCM ou ton certificat avant de confirmer ton entreprise. Ne m’envoie pas ta pièce ici.', lang, { link })}\n${simText('Écris MENU pour revenir au menu.', lang)}`], action: 'none' };
     }
-    state.answers = { intent }; state.step = 'q_country';
-    return { state, replies: [countryQuestion()], action: 'none' };
+    state.answers = { ...keptAnswers(state.answers), intent }; state.step = 'q_country';
+    return { state, replies: [countryQuestion(lang)], action: 'none' };
   }
-  if (word === '3' && state.step === 'q_country') return { state: { ...INITIAL_STATE }, replies: [], action: 'handoff' };
+  if (word === '3' && state.step === 'q_country') return { state: { ...INITIAL_STATE, answers: keptAnswers(state.answers) }, replies: [], action: 'handoff' };
   if (state.step === 'q_country') {
     // « En Côte d’Ivoire. » or « au Sénégal » must not loop on the same question.
     const code = parseCountry(text) ?? countryMentioned(text);
-    if (!code) return { state, replies: ['Je n’ai pas reconnu ce pays. ' + countryQuestion()], action: 'none' };
+    if (!code) return { state, replies: [`${simText('Je n’ai pas reconnu ce pays.', lang)} ${countryQuestion(lang)}`], action: 'none' };
     state.country = code; state.step = 'q_activity';
-    return { state, replies: [questionText(0)], action: 'none' };
+    return { state, replies: [questionText(0, lang)], action: 'none' };
   }
   const index = QUESTION_STEPS.findIndex(q => q.step === state.step);
   if (index < 0) return { state: { ...INITIAL_STATE, country: prev.country }, replies: [menuText()], action: 'none' };
   const q = QUESTIONS.find(x => x.id === QUESTION_STEPS[index]!.id)!;
   const n = Number(word);
-  if (!Number.isInteger(n) || n < 1 || n > q.a.length) return { state, replies: [`Réponds avec un chiffre de 1 à ${q.a.length}.\n${questionText(index)}`], action: 'none' };
+  if (!Number.isInteger(n) || n < 1 || n > q.a.length) return { state, replies: [`${range(q.a.length)}\n${questionText(index, lang)}`], action: 'none' };
   state.answers[q.id] = q.a[n - 1]![0];
-  if (index + 1 < QUESTION_STEPS.length) { state.step = QUESTION_STEPS[index + 1]!.step; return { state, replies: [questionText(index + 1)], action: 'none' }; }
+  if (index + 1 < QUESTION_STEPS.length) { state.step = QUESTION_STEPS[index + 1]!.step; return { state, replies: [questionText(index + 1, lang)], action: 'none' }; }
   const country = state.country ?? 'CI';
-  return { state: { step: 'menu', country, answers: state.answers }, replies: [resultText(country, state.answers, publicUrl)], action: 'none' };
+  return { state: { step: 'menu', country, answers: state.answers }, replies: [resultText(country, state.answers, publicUrl, lang)], action: 'none' };
 }
 
 export function normalizeState(raw: { step?: unknown; country?: unknown; answers?: unknown } | null | undefined): BotState {

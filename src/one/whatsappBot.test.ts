@@ -1,5 +1,7 @@
+import { QUESTIONS, simulate } from '@/one/simulator';
+import { simText } from '@/one/whatsappSimulator';
 import { describe, expect, it } from 'vitest';
-import { INITIAL_STATE, botTurn, menuText } from './whatsappBot';
+import { INITIAL_STATE, botTurn, menuText, parseCountry } from './whatsappBot';
 
 describe('WhatsApp formalisation path (V5.1 § 9)', () => {
   it('offers the three intentions in the menu', () => {
@@ -40,3 +42,30 @@ describe('pays écrit dans une phrase (audit 27 nov.)', () => {
     expect(botTurn({ step: 'q_country', country: null, answers: {} }, 'je veux au Sénégal').state.country).toBe('SN');
   });
 });
+
+it('le simulateur se fait entièrement dans la langue choisie, avec le même conseil', () => {
+  let s = botTurn({ ...INITIAL_STATE, answers: { _waDraft: 'brouillon en pause' } }, '1', null, 'en');
+  expect(s.replies[0]).toContain('Do you already have a business activity?');
+  s = botTurn(s.state, '2', null, 'en');
+  s = botTurn(s.state, 'Senegal', null, 'en');
+  expect(s.state.country).toBe('SN');
+  for (const a of ['1', '1', '1', '1']) s = botTurn(s.state, a, 'https://exemple.test', 'en');
+  expect(s.replies[0]).toContain('Recommended form for Senegal: EI');
+  expect(s.replies[0]).not.toMatch(/Forme conseillée|Tu |juriste/);
+  // Une saisie en pause n'est pas effacée par le simulateur.
+  expect(s.state.answers['_waDraft']).toBe('brouillon en pause');
+});
+
+it('chaque raison donnée par le simulateur existe dans les cinq langues', () => {
+  const values = (id: string) => [...(QUESTIONS.find(q => q.id === id)!.a.map(a => a[0])), ''];
+  for (const activity of values('activity')) for (const team of values('team')) for (const goal of values('goal')) for (const country of ['CI', 'OHADA']) {
+    for (const reason of simulate({ activity, team, goal, country }).reasons) for (const lang of ['en', 'pt', 'es', 'ar'] as const) expect(simText(reason, lang), reason).not.toBe(reason);
+  }
+});
+
+it('comprend le nom d’un pays dans les langues officielles', () => {
+  expect(parseCountry('Ivory Coast')).toBe('CI');
+  expect(parseCountry('Costa do Marfim')).toBe('CI');
+  expect(parseCountry('السنغال')).toBe('SN');
+});
+
