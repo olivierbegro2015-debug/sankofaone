@@ -4,4 +4,5 @@
 - Corrections : A-05 à A-09.
 - Essais : 361 fichiers / 2 796 réussis ; carnet (hors réseau, caissier) vérifié à l'écran avec des données fictives ; carnet WhatsApp vérifié par réception signée simulée, sans envoi réel.
 - Blocages : export pour la restauration (A-02), paiement réel autorisé (A-03), pièces et partenaire réels (A-04), locuteurs (A-12).
-- Prochaine action : WhatsApp factures et devis entièrement dans la conversation (08-INTEGRATIONS-WHATSAPP.md), puis scénarios 1, 6 et 10 du document.
+- 29 déc. 15:35 : scénarios 1, 6 et 10 passés (10-SCENARIOS.md) ; A-16 corrigée ; WhatsApp en langues officielles et traditionnelles (essai).
+- Prochaine action : scénarios 2, 7, 11 et 18, puis audits détaillés par module.

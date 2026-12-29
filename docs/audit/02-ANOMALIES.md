@@ -19,3 +19,7 @@ P0 bloque le lancement ; P1 majeure ; P2 importante ; P3 amélioration.
 | A-13 | P3 | Base | 25 règles d'accès recalculent l'identité à chaque ligne (lenteur à grande échelle) ; 1 clé sans index | Ouvert, migration après A-02 |
 | A-14 | P3 | Base | Extension `pg_net` dans l'espace public ; 6 fonctions privilégiées appelables par un compte connecté (utilisées par les règles d'accès, à revoir une par une) | Ouvert |
 | A-15 | P3 | Tutoriel | Pas de chapitre vidéo pour le carnet WhatsApp | Ouvert |
+| A-16 | P1 | Factures | Une facture soldée par le carnet restait « à encaisser » et proposée à la relance (scénario 6) | Corrigé, essais |
+| A-17 | P2 | Accès au carnet | Une commerçante qui vient de s'inscrire ne peut pas noter ses ventes (carnet réservé aux abonnés ; scénario 1) | Ouvert, attend Olivier |
+| A-18 | P2 | Langues WhatsApp | Simulateur en français seulement ; plusieurs refus et messages rares restent en français | Ouvert |
+| A-19 | P2 | Langues traditionnelles | Traductions automatiques non relues par des locuteurs ; aucune voix enregistrée | Ouvert, attend des locuteurs |
