@@ -1,3 +1,11 @@
+## 29 décembre — Alerte WhatsApp des paiements et essai Wave (17:24 UTC)
+- [x] Meta : message « sankofa_paiement_equipe_v1 » en cours d'examen (PENDING, aucun refus) ; compte approuvé, entreprise vérifiée.
+- [x] Envoi corrigé : attend l'accord de Meta, garde les paiements 7 jours, lots de 10, les envois faits ne bloquent plus les suivants. Essais sans message réel.
+- [x] Confirmation Wave testée sur sankofaone.com : signées acceptées, fausses/anciennes refusées, rejeu du paiement réel sans changement.
+- [ ] Publier pour activer l'alerte WhatsApp (Olivier).
+- [ ] Aucune notification envoyée par Wave depuis le secret : vérifier l'adresse chez Wave (Olivier).
+- [ ] Meta : nom affiché « Sankofa one » refusé, « Sankofaone » en examen ; clé WhatsApp expirant le 25 janvier 2027 à remplacer par une clé permanente (Olivier).
+
 - [x] Sécurité : défis d’activation et de connexion protégés ; tests de concurrence, de rejeu et parcours navigateur validés.
 - [x] Suppression des données : aucun compteur réseau exposé ; enregistrement des demandes légitimes vérifié sur téléphone.
 - [x] Publication : essais IA et parcours corrigés validés ; publication de ws 8.23.1 et des corrections demandée.

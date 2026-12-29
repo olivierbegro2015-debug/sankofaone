@@ -100,24 +100,52 @@ async function emailStaff(db: Db, staff: StaffMember[], items: Pending[]) {
   return { sent, failed };
 }
 
-const WA_RETRY_MS = 48 * 3600_000;
+// Meta can take up to 24 h to review a message, longer if it has to be corrected: a payment waits up to 7 days.
+const WA_WINDOW_MS = 7 * 864e5;
+// The job only has a few seconds in the background: a small batch per run, the rest goes 5 minutes later.
+const WA_BATCH = 10;
+
+/** Meta's review state of the payment message; null when it cannot be read (the send is then simply tried). */
+async function paymentTemplateStatus(): Promise<string | null> {
+  const { waEndpoint } = await import('./whatsappTransport.server');
+  const ep = waEndpoint('templates', { name: PAYMENT_WA_ALERT.template, fields: 'name,status,language' });
+  if (!ep) return null;
+  try {
+    const res = await fetch(ep.url, { headers: ep.headers, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return null;
+    const { data } = await res.json() as { data?: { name?: string; language?: string; status?: string }[] };
+    if (!data) return null;
+    return data.find(t => t.name === PAYMENT_WA_ALERT.template && t.language === PAYMENT_WA_ALERT.language)?.status ?? 'MISSING';
+  } catch { return null; }
+}
 
 /**
  * WhatsApp copy of each confirmed payment to the owner's number, sent at most once per payment (claimed in the send
- * log first). A refused send, e.g. while Meta has not yet approved the message, is retried for 48 hours.
+ * log first). While Meta has not approved the message nothing is sent; the payment waits up to 7 days. A refused send
+ * is retried at the next run.
  */
 export async function sendPaymentWaAlerts(db: Db, staff: StaffMember[], now = Date.now()) {
   const logOwner = staff.find(s => adminScope(s.scopes).global)?.userId;
   if (!logOwner) return { waSent: 0, waFailed: 0 };
   // Start mark set on the first run: payments made before this alert existed are never sent.
   const start = await cursor(db, 'wa_payments', async () => ({ last_seq: 0, last_at: new Date(now).toISOString() }));
-  const since = new Date(Math.max(Date.parse(start.at), now - WA_RETRY_MS)).toISOString();
-  const { data, error } = await db.from('payments').select('id, product, amount, currency, provider, businesses(name, is_test)').eq('status', 'PAID').gte('paid_at', since).order('paid_at', { ascending: true }).limit(50);
+  const since = new Date(Math.max(Date.parse(start.at), now - WA_WINDOW_MS)).toISOString();
+  const { data, error } = await db.from('payments').select('id, product, amount, currency, provider, businesses(name, is_test)').eq('status', 'PAID').gte('paid_at', since).order('paid_at', { ascending: true }).limit(1000);
   if (error) throw new Error(`wa payments read failed: ${error.code}`);
+  // Already sent ones are set aside first, so they never crowd newer payments out of the batch.
+  const { data: done, error: doneErr } = await db.from('email_notification_log').select('dedupe_key').eq('status', 'SENT').like('dedupe_key', 'staff:wa:payment:%').gte('created_at', since).limit(1000);
+  if (doneErr) throw new Error(`wa payment log read failed: ${doneErr.code}`);
+  const sent = new Set(((done ?? []) as Row[]).map(r => String(r.dedupe_key)));
+  const todo = ((data ?? []) as Row[]).filter(r => !r.businesses?.is_test && !sent.has(`staff:wa:payment:${r.id}`));
+  if (!todo.length) return { waSent: 0, waFailed: 0 };
+  const review = await paymentTemplateStatus();
+  if (review && review !== 'APPROVED') {
+    console.warn('wa payment alert waiting for Meta', review, todo.length);
+    return { waSent: 0, waFailed: 0, waWaiting: todo.length };
+  }
   const { waPostMessage, waErrorCode } = await import('./whatsappTransport.server');
   let waSent = 0, waFailed = 0;
-  for (const r of (data ?? []) as Row[]) {
-    if (r.businesses?.is_test) continue;
+  for (const r of todo.slice(0, WA_BATCH)) {
     const key = `staff:wa:payment:${r.id}`;
     const { data: ins, error: insErr } = await db.from('email_notification_log').upsert({ user_id: logOwner, kind: 'staff_alert', dedupe_key: key, lang: 'fr' }, { onConflict: 'dedupe_key', ignoreDuplicates: true }).select('id');
     if (insErr) { console.error('wa payment log', insErr.code); waFailed++; continue; }
