@@ -81,7 +81,7 @@ export function toOfficial(body: string, lang: WaLang): string {
     const marked = /^(⚠️ )?(.*)$/.exec(line)!;
     const hit = INDEX.get(marked[2] ?? '');
     if (hit) return `${marked[1] ?? ''}${hit[COLUMN[lang]]}`;
-    for (const { row, re } of COMPILED) { const m = re.exec(marked[2] ?? ''); if (m) return `${marked[1] ?? ''}${row[COLUMN[lang]].replace('{a}', () => m[1]!)}`; }
+    for (const { row, re } of COMPILED) { const m = re.exec(marked[2] ?? ''); if (m) return `${marked[1] ?? ''}${row[COLUMN[lang]]!.replace('{a}', () => m[1]!)}`; }
     return line;
   }).join('\n');
 }
