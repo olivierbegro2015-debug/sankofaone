@@ -168,6 +168,6 @@
 - [x] Retour de paiement (29 déc.) : adresse sankofaone.com, arrivée sur « Mon abonnement » avec revérification et message ; offres annuelles mises en avant (page pays, Nos offres, Mon abonnement) ; 2 855 tests réussis. Non publié.
 - [x] 29 déc. 17:06 : « Au mois » en premier ; « À l’année » reste sélectionné de « Nos offres » jusqu’au paiement, au bon tarif (essais à l’écran avec paiements simulés). Non publié.
 - [x] 29 déc. 17:16 : alertes de paiement avec offre, montant et « Wave » ; l’adresse professionnelle d’Olivier les reçoit déjà (celle du paiement de 16:46 est partie à 16:51). Non publié.
-- [ ] 29 déc. 17:16 : alerte de paiement aussi sur WhatsApp au numéro Wave d’Olivier : attend sa réponse (modèle Meta à faire approuver, messages payants).
+- [ ] 29 déc. 17:21 : alerte de paiement aussi sur WhatsApp au +225 07 77 34 61 36 (choix « les 2 ») : codée, message soumis à Meta (en attente d’approbation), essais sans envoi réel. Reste : approbation Meta, publication, premier envoi réel à vérifier.
 - [x] 29 déc. 17:16 : question WhatsApp du pays avec « Côte d’Ivoire » / « CI » en exemple, dans les cinq langues. Non publié.
 - [ ] 29 déc. 17:16 : GitHub et VPS automatiques : GitHub et l’image Docker se mettent à jour ; reste à installer la reprise automatique sur le VPS (docs/vps-mise-a-jour.md), à faire par Olivier.

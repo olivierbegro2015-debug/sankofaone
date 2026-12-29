@@ -5,7 +5,8 @@ import { notifyUsers } from './notify.server';
 import { publicBaseUrl } from './publicUrl';
 import { WA_EMAIL_DOMAIN } from './authOtp';
 import { deliverableEmail } from './email/activityEmails';
-import { auditAlertKey, youthAlertKey, youthCardAlert, partnerAlert, partnerAlertKey, paymentAlert, paymentAlertBody, paymentAlertKey, refundDueAlert, refundAlertKey, staffAlertBody, staffAlertFor, staffRecipients, type StaffAlert, type StaffMember } from './staffAlerts';
+import { adminScope } from './adminScope';
+import { PAYMENT_WA_ALERT, paymentWaParams, auditAlertKey, youthAlertKey, youthCardAlert, partnerAlert, partnerAlertKey, paymentAlert, paymentAlertBody, paymentAlertKey, refundDueAlert, refundAlertKey, staffAlertBody, staffAlertFor, staffRecipients, type StaffAlert, type StaffMember } from './staffAlerts';
 
 type Db = SupabaseClient<any>;
 type Row = any;
@@ -99,6 +100,44 @@ async function emailStaff(db: Db, staff: StaffMember[], items: Pending[]) {
   return { sent, failed };
 }
 
+const WA_RETRY_MS = 48 * 3600_000;
+
+/**
+ * WhatsApp copy of each confirmed payment to the owner's number, sent at most once per payment (claimed in the send
+ * log first). A refused send, e.g. while Meta has not yet approved the message, is retried for 48 hours.
+ */
+export async function sendPaymentWaAlerts(db: Db, staff: StaffMember[], now = Date.now()) {
+  const logOwner = staff.find(s => adminScope(s.scopes).global)?.userId;
+  if (!logOwner) return { waSent: 0, waFailed: 0 };
+  // Start mark set on the first run: payments made before this alert existed are never sent.
+  const start = await cursor(db, 'wa_payments', async () => ({ last_seq: 0, last_at: new Date(now).toISOString() }));
+  const since = new Date(Math.max(Date.parse(start.at), now - WA_RETRY_MS)).toISOString();
+  const { data, error } = await db.from('payments').select('id, product, amount, currency, provider, businesses(name, is_test)').eq('status', 'PAID').gte('paid_at', since).order('paid_at', { ascending: true }).limit(50);
+  if (error) throw new Error(`wa payments read failed: ${error.code}`);
+  const { waPostMessage, waErrorCode } = await import('./whatsappTransport.server');
+  let waSent = 0, waFailed = 0;
+  for (const r of (data ?? []) as Row[]) {
+    if (r.businesses?.is_test) continue;
+    const key = `staff:wa:payment:${r.id}`;
+    const { data: ins, error: insErr } = await db.from('email_notification_log').upsert({ user_id: logOwner, kind: 'staff_alert', dedupe_key: key, lang: 'fr' }, { onConflict: 'dedupe_key', ignoreDuplicates: true }).select('id');
+    if (insErr) { console.error('wa payment log', insErr.code); waFailed++; continue; }
+    if (!ins?.length) {
+      const { data: retry, error: retryErr } = await db.from('email_notification_log').update({ status: 'PENDING', last_error: null }).eq('dedupe_key', key).eq('status', 'FAILED').select('id');
+      if (retryErr) { console.error('wa payment retry', retryErr.code); waFailed++; continue; }
+      if (!retry?.length) continue;
+    }
+    let code = 'NOT_CONFIGURED';
+    try {
+      const res = await waPostMessage({ messaging_product: 'whatsapp', recipient_type: 'individual', to: PAYMENT_WA_ALERT.to, type: 'template', template: { name: PAYMENT_WA_ALERT.template, language: { code: PAYMENT_WA_ALERT.language }, components: [{ type: 'body', parameters: paymentWaParams(r.businesses?.name, String(r.product), r.amount, r.currency, r.provider).map(text => ({ type: 'text', text })) }] } });
+      if (res) { const text = await res.text(); code = res.ok ? '' : waErrorCode(res.status, text); }
+    } catch { code = 'NETWORK'; }
+    const { error: saveErr } = await db.from('email_notification_log').update(code ? { status: 'FAILED', last_error: code.slice(0, 200) } : { status: 'SENT', sent_at: new Date().toISOString() }).eq('dedupe_key', key);
+    if (saveErr) console.error('wa payment log save', saveErr.code);
+    if (code) { waFailed++; console.error('wa payment alert', code); } else waSent++;
+  }
+  return { waSent, waFailed };
+}
+
 /**
  * Sweep job (every 5 min): new audit events, confirmed payments and partner applications since the last run.
  * In-app alerts are deduplicated per event, e-mails per event and admin, so overlapping runs never double-send.
@@ -169,7 +208,9 @@ export async function runStaffAlertSweep(db: Db, opts: { limit?: number } = {}) 
   await notifyStaff(db, staff, items);
   for (const save of cursorSaves) await save();
   const email = await emailStaff(db, staff, items);
-  return { alerts: items.length, ...email };
+  // A WhatsApp failure never blocks the e-mail and in-app alerts above.
+  const wa = await sendPaymentWaAlerts(db, staff).catch(e => { console.error('wa payment alerts', (e as Error).message); return { waSent: 0, waFailed: -1 }; });
+  return { alerts: items.length, ...email, ...wa };
 }
 
 /** Alerts the team at once (in-app + e-mail) for one item, deduplicated by key. Never throws. */

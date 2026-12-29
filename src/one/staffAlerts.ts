@@ -1,10 +1,11 @@
 /**
  * Back-office alerts (browser-safe, deterministic): which client events the Legalis Africa team is told about,
  * and which admins receive them. Only `ALL` admins see every country; a country admin sees only that country.
- * Channels: in-app notification at once, e-mail through the scheduled sweep. WhatsApp only once the number is
- * connected and a template is approved; never SMS.
+ * Channels: in-app notification at once, e-mail through the scheduled sweep. WhatsApp only for confirmed payments,
+ * to the owner's number, through an approved Meta template; never SMS.
  */
 import { adminScope } from './adminScope';
+import { cleanParam } from './whatsappAlerts';
 
 export const STAFF_ALERTS_VERSION = 'STAFF-ALERTS-2026-11-20';
 export type StaffPriority = 'HIGH' | 'NORMAL';
@@ -64,6 +65,21 @@ export const staffAlertBody = (company: string | null | undefined, country: stri
 export const paymentAlertBody = (company: string | null | undefined, country: string | null | undefined, amount: unknown, currency: string | null | undefined, provider: string | null | undefined) =>
   [staffAlertBody(company, country), typeof amount === 'number' && Number.isFinite(amount) ? `${amount.toLocaleString('fr-FR')} ${!currency || currency === 'XOF' ? 'FCFA' : currency}` : null,
     provider ? `payé par ${PROVIDER_FR[provider] ?? provider}` : null].filter(Boolean).join(' · ').slice(0, 300);
+
+/**
+ * Owner's choice (29 Dec. 2026, « les 2 ») : chaque paiement confirmé arrive aussi sur WhatsApp à son numéro Wave,
+ * par un modèle Meta de catégorie UTILITY (le texte ci-dessous est celui soumis à Meta ; chaque envoi est payant).
+ */
+export const PAYMENT_WA_ALERT = {
+  to: '2250777346136', template: 'sankofa_paiement_equipe_v1', language: 'fr',
+  body: 'SANKOFA ONE, équipe Legalis Africa : un paiement vient d’être confirmé. Entreprise : {{1}}. Offre choisie : {{2}}. Montant reçu : {{3}}. Ouvre le back-office de SANKOFA ONE pour voir le détail et agir si nécessaire.',
+} as const;
+
+export function paymentWaParams(company: string | null | undefined, product: string, amount: unknown, currency: string | null | undefined, provider: string | null | undefined): string[] {
+  const money = typeof amount === 'number' && Number.isFinite(amount) ? `${amount.toLocaleString('fr-FR')} ${!currency || currency === 'XOF' ? 'FCFA' : currency}` : '';
+  const by = provider ? `payé par ${PROVIDER_FR[provider] ?? provider}` : '';
+  return [company?.trim() || 'Entreprise sans nom', PRODUCT_FR[product] ?? product, [money, by].filter(Boolean).join(', ')].map(cleanParam);
+}
 
 export const auditAlertKey = (auditId: string) => `staff:audit:${auditId}`;
 export const paymentAlertKey = (paymentId: string) => `staff:payment:${paymentId}`;
