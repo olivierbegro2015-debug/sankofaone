@@ -227,7 +227,8 @@
 - [ ] Publier pour que WhatsApp et le site reçoivent les corrections (accord d'Olivier).
 
 ## 30 décembre — Points ouverts des cahiers 17/19, PNRI, WhatsApp (13:27)
-- [ ] Discussion Djeli IA remise à zéro au changement d’entreprise (C02.04) ; réponses en attente annulées pour un numéro délié (T08.02).
-- [ ] Back-office : activation en 24 h et retour J22–J28 (KPI-02/03) ; exercice « vente à crédit » (ECO-02).
+- [x] Discussion Djeli IA remise à zéro au changement d’entreprise (C02.04) ; réponses en attente annulées pour un numéro délié (T08.02).
+- [x] Back-office : activation en 24 h et retour J22–J28 (KPI-02/03) ; exercice « vente à crédit » (ECO-02). Écrans non essayés dans le navigateur.
 - [ ] 13:32, ajouts à la base autorisés (ajouts seulement) : fiche d’incident avec deux visas (C11.04), demande de rectification suivie (C03.03), puis garde des originaux (PF06.03).
 - [ ] Mettre à jour les états des cahiers dans les Fichiers.
+- Arrêt à 13:35 (crédits épuisés) : aucune table ajoutée, états des cahiers non mis à jour.

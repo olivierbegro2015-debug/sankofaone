@@ -21,7 +21,7 @@ export const EXERCISE_DUE = 10_000 - 6_000;
 export function CreditExercise({ onRealSale }: { onRealSale?: (() => void) | undefined }) {
   const [answer, setAnswer] = useState('');
   const [result, setResult] = useState<'right' | 'wrong' | null>(null);
-  const check = (e: FormEvent) => { e.preventDefault(); setResult(wholeAmount(answer) === EXERCISE_DUE ? 'right' : 'wrong'); };
+  const check = (e: FormEvent) => { e.preventDefault(); setResult(Number(wholeAmount(answer) ?? NaN) === EXERCISE_DUE ? 'right' : 'wrong'); };
   return <details className="c5-advanced cn-exercise">
     <summary><GraduationCap size={17} aria-hidden /> {L('M’entraîner : la vente à crédit')}</summary>
     <p className="cn-hint">{L('Exemple inventé. Rien n’est écrit dans ton carnet.')}</p>
