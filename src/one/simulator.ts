@@ -1,10 +1,11 @@
+import { isOscForm, OSC_FLOOR } from './oscPricing';
 // Browser-safe deterministic pre-diagnostic (CDC-SNK-SIM-001). Non-binding; rules await legal approval.
 import { ARABIC_UI_COUNTRIES } from './i18n';
 export const RULESET_VERSION = 'CI-OHADA-2026-5Q-4';
 export const SANKOFA_FORMALIZATION_FEE = 20_000;
 /** Grille 2027 : honoraires de création selon la forme juridique (miroir de prepare_sankofa_payment), hors frais officiels. */
 export const FORMALIZATION_FEES: Record<string, number> = { SARL: 35_000, SARLU: 35_000, SAS: 50_000, SASU: 50_000, GIE: 40_000, SCOOPS: 50_000, 'COOP-CA': 50_000, SA: 150_000, SUCCURSALE: 100_000, BUREAU_REP: 150_000, FILIALE_ETR: 150_000 };
-export const formalizationFee = (legalForm?: string | null): number => FORMALIZATION_FEES[String(legalForm ?? '').toUpperCase()] ?? SANKOFA_FORMALIZATION_FEE;
+export const formalizationFee = (legalForm?: string | null): number => isOscForm(legalForm) ? OSC_FLOOR : FORMALIZATION_FEES[String(legalForm ?? '').toUpperCase()] ?? SANKOFA_FORMALIZATION_FEE;
 /** TVA par défaut sur les honoraires Sankofa ; le taux réel de chaque pays est réglé au back-office (vat_rates, src/one/vat.ts). */
 export const SANKOFA_VAT_RATE = 0;
 export const sankofaVat = (amount: number, rateBp = SANKOFA_VAT_RATE * 10000) => Math.round((amount * rateBp) / 10000);
