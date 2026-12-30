@@ -45,7 +45,7 @@ const TITLE: Record<Mode, string> = { SALE: 'Enregistrer une vente', EXPENSE: 'E
 
 /** COP-02 : le solde affiché vaut à l'heure de la dernière opération enregistrée, jamais « à l'instant ». */
 export const lastKnownAt = (ops: readonly { recordedAt: string }[]) => ops.reduce<string | null>((d, o) => (d === null || o.recordedAt > d ? o.recordedAt : d), null);
-function LastKnown({ ops, at: known }: { ops: readonly CarnetOp[]; at?: string | null }) {
+function LastKnown({ ops, at: known }: { ops: readonly CarnetOp[]; at?: string | null | undefined }) {
   const at = known ?? lastKnownAt(ops);
   return <p className="cn-hint cn-asof" data-testid="carnet-asof">{at ? `${L('Dernier solde connu')} : ${new Date(at).toLocaleString(appLocale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} (${L('dernière opération enregistrée')}).` : L('Aucune opération enregistrée : le solde n’est pas encore connu.')}</p>;
 }

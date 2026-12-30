@@ -12,7 +12,7 @@ const commands: Record<string, string> = {
   PAIE: 'payroll', PAYROLL: 'payroll', STOCK: 'stock', ACHATS: 'purchases', CONGES: 'leave', CLIENTS: 'client-followups', RAPPROCHEMENT: 'bank-reconciliation', TUTORIELS: 'tutorials', OFFRES: 'offers', 'SUIVI PNRI': 'pnri-followup',
 };
 /** Commandes du menu comprises partout, même à la place d'un nom ou d'un motif : elles ne sont jamais enregistrées comme donnée. */
-export const WA_GLOBAL_COMMAND = /^(ACCUEIL|AIDE|SOS|BILAN|CAISSE|OFFRES|PROMO|WAVE|LEGER|IMAGES|PRIVE|ASSISTANCE|CONSEILLER|SUPPORT|FONCTIONS|DJELI|STOP (IA|AI)|(LANGUE|LANGUAGE|IDIOMA)( \S+)?|(PAYS|COUNTRY|PAIS)( [A-Z]{2})?|CARNET|MON CARNET|FACTURES?|DEVIS|MES DEVIS|INVOICE|QUOTE)$/;
+export const WA_GLOBAL_COMMAND = /^(ACCUEIL|AIDE|SOS|BILAN|CAISSE|OFFRES|PROMO|WAVE|LEGER|IMAGES|PRIVE|ASSISTANCE|CONSEILLER|SUPPORT|FONCTIONS|DJELI( IA)?|STOP (IA|AI)|(LANGUE|LANGUAGE|IDIOMA)( \S+)?|(PAYS|COUNTRY|PAIS)( [A-Z]{2})?|CARNET|MON CARNET|FACTURES?|DEVIS|MES DEVIS|INVOICE|QUOTE)$/;
 
 export function resolveWaIntent(input: string): WaIntent | null {
   const word = normalizeWaCommand(input);

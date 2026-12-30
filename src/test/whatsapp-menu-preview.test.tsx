@@ -27,7 +27,7 @@ describe('aperçu local WhatsApp', () => {
     send('Question libre');
     expect(screen.getByLabelText('Pays et langue de la conversation').textContent).toBe('SN · EN · Sans IA');
     send('DJELI');
-    expect(screen.getByLabelText('Pays et langue de la conversation').textContent).toBe('SN · EN · Djeli demandé');
+    expect(screen.getByLabelText('Pays et langue de la conversation').textContent).toBe('SN · EN · Djeli IA demandé');
     send('STOP IA');
     expect(screen.getByLabelText('Pays et langue de la conversation').textContent).toBe('SN · EN · Sans IA');
   });

@@ -51,7 +51,7 @@ function stepText(d: PnriData): string[] {
     4: 'Maintenant, c’est toi qui choisis :\n1 · *Oui, je crée mon entreprise* : on prépare ton dossier ici, l’équipe le vérifie.\n2 · *Pas maintenant* : je me déclare gratuitement comme entreprenant sur e-Entreprenant.\nRéponds 1 ou 2.',
     5: 'Protéger ta famille : la CMU couvre la santé, la CNPS (RSTI) la retraite des travailleurs indépendants.',
     6: 'Calculons ce que tu gagnes vraiment sur chaque pièce vendue.',
-    7: 'Pour apprendre à ton rythme, écris *DJELI* suivi de ta question (ex. DJELI comment faire une facture ?). Djeli t’explique, en français ou dans ta langue.',
+    7: 'Pour apprendre à ton rythme, écris *Djeli IA* suivi de ta question (ex. Djeli IA comment faire une facture ?). Djeli IA t’explique, en français ou dans ta langue.',
     8: 'Voyons quel crédit tu pourrais rembourser sans te mettre en danger.',
     9: 'Pour aller plus loin : factures, caisse et rappels d’impôts avec l’offre TPE (5 000 FCFA/mois), ou écris MENU puis *Gérer*. Tu as terminé le parcours, bravo !',
   };

@@ -12,7 +12,7 @@ export const WA_SECTION_LABELS: Record<WaSection, WaFeature['labels']> = {
   funding: ['Développer', 'Grow', 'Desenvolver', 'Desarrollar', 'تطوير'],
   simulator: ['Simulateur', 'Simulator', 'Simulador', 'Simulador', 'المحاكي'],
   help: ['Assistance', 'Support', 'Assistência', 'Asistencia', 'المساعدة'],
-  djeli: ['DJELI', 'DJELI', 'DJELI', 'DJELI', 'جيلي'],
+  djeli: ['Djeli IA', 'Djeli IA', 'Djeli IA', 'Djeli IA', 'جيلي IA'],
 };
 /** Keep saved conversations and older list IDs usable after regrouping. */
 export function resolveWaSection(value: unknown): WaSection | null {

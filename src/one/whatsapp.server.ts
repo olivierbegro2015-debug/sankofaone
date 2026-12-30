@@ -407,7 +407,7 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     } else {
       const { data: generation, error: generationError } = await db.from('whatsapp_events').select('outcome').eq('kind', 'message').eq('external_id', id).maybeSingle();
       if (generationError) throw new Error(`whatsapp generation read failed: ${generationError.code}`);
-      let answer = (await import('./whatsappOfficial')).toOfficial('La réponse précédente n’a pas pu être conservée. Renvoie ta question pour demander une nouvelle réponse à Djeli.', readTransaction(turn.state).lang);
+      let answer = (await import('./whatsappOfficial')).toOfficial('La réponse précédente n’a pas pu être conservée. Renvoie ta question pour demander une nouvelle réponse à Djeli IA.', readTransaction(turn.state).lang);
       if (generation?.outcome !== 'djeli_started') {
         const { error: markError } = await db.from('whatsapp_events').update({ outcome: 'djeli_started' }).eq('kind', 'message').eq('external_id', id);
         if (markError) throw new Error(`whatsapp generation claim failed: ${markError.code}`);

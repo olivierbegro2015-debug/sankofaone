@@ -220,3 +220,8 @@
 - [ ] Restauration non démontrée (export à lancer par Olivier) ; perte maximale (5 min ou 24 h) et coupure IA au plafond à décider.
 - [ ] Devis régionaux : Olivier enverra la liste des correspondants validés plus tard ; il faut aussi les lieux de dépôt confirmés par ville.
 - [ ] Cahiers 17 et 19 déc., PNRI, WhatsApp : pas avancés pendant cette demande (nouvelles tables après l’essai de restauration, décisions, partenaires).
+
+## 30 décembre — Reprise des cahiers 17/19, PNRI, WhatsApp et correction des erreurs (13:05)
+- [x] 18 défauts trouvés et corrigés (guichet/recensement, calculateurs, carnet, devis, avoirs, WhatsApp).
+- [x] WhatsApp : « Djeli IA » à la place de « Djeli » (13:22) ; essais automatiques réussis, aucun message réel envoyé.
+- [ ] Publier pour que WhatsApp et le site reçoivent les corrections (accord d'Olivier).
