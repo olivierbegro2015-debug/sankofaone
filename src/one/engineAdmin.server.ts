@@ -406,11 +406,18 @@ export async function adminRoutes(ctx: EngineContext, method: string, parts: str
     const payments = scopedIds === null ? await readAll(payQuery) : owners.length ? await readAll(() => payQuery().in('user_id', owners)) : [];
     const report = funnelReport({ events, businesses, formalizations, payments, memberships, followups });
     const prechecks = await readAll(() => inIds(db.from('precheck_runs').select('record_id, state, created_at'), 'business_id', scopedIds));
-    const { v53Kpis } = await import('./v53/kpis');
+    const { v53Kpis, activationKpis, realActions } = await import('./v53/kpis');
+    // Real actions only (cahier du 17 décembre, KPI-02/03): carnet, activity book and finished operations of the journal.
+    const [carnet, book, journalled] = await Promise.all([
+      readAll(() => inIds(db.from('carnet_ops').select('id, business_id, kind, recorded_at, cancels_id'), 'business_id', scopedIds)),
+      readAll(() => inIds(db.from('activity_book_entries').select('business_id, recorded_at, corrects_id'), 'business_id', scopedIds)),
+      readAll(() => inIds(db.from('audit').select('business_id, action, created_at').or('action.like.*_APPROVED,action.in.(FORMALIZATION_IN_REVIEW,DOCUMENT_SIGNED,FNE_INVOICE_SIGNED)'), 'business_id', scopedIds), ['seq']),
+    ]) as [any[], any[], any[]];
+    const activation = activationKpis(businesses, realActions({ carnet, book, audit: journalled }));
     // Capped reads: the report says when figures are incomplete instead of silently undercounting.
-    const truncated = [events, payments, prechecks].some(rows => rows.length >= 50000);
+    const truncated = [events, payments, prechecks, carnet, book, journalled].some(rows => rows.length >= 50000);
     const { recoveryReport } = await import('./recovery');
-    return { ...report, v53: v53Kpis({ events, prechecks, followups }), recovery: recoveryReport(events), truncated };
+    return { ...report, v53: [...v53Kpis({ events, prechecks, followups }), ...activation], recovery: recoveryReport(events), truncated };
   };
   const loadMatrix = async () => {
     const { whatsappConfigured } = await import('./whatsapp.server');

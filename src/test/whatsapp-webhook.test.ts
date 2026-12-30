@@ -163,6 +163,23 @@ describe('POST notifications', () => {
     expect((await post(relink, sign(relink))).status).toBe(200);
     expect(contact['user_id']).toBe('user-2'); expect(contact['answers']['_waDraft']).toBeUndefined();
   });
+  it('T08.02 : après un changement de numéro, aucune réponse en attente ne part vers l’ancien numéro', async () => {
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250100000000', user_id: 'user-2', step: 'menu', country: 'CI', answers: {} });
+    rowsOf('whatsapp_reply_outbox').push(
+      { message_id: 'old-private', wa_id: '2250100000000', body: 'Caisse : 48 000 FCFA', status: 'FAILED', attempts: 1, next_attempt_at: new Date(0).toISOString(), created_at: new Date().toISOString() },
+      { message_id: 'other-client', wa_id: '2250500000000', body: 'Bonjour', status: 'PENDING', attempts: 0, next_attempt_at: new Date(0).toISOString(), created_at: new Date().toISOString() });
+    const { sha256Hex } = await import('@/one/whatsapp.server');
+    rowsOf('whatsapp_link_codes').push({ id: 'new-phone', user_id: 'user-2', code_hash: await sha256Hex('wa-link:ABCDEFGH'), expires_at: new Date(Date.now() + 60000).toISOString(), consumed_at: null });
+    const link = inbound('wamid.newphone', 'LIER ABCDEFGH');
+    expect((await post(link, sign(link))).status).toBe(200);
+    const queued = (id: string) => rowsOf('whatsapp_reply_outbox').find(r => r['message_id'] === id)!;
+    expect(queued('old-private')).toMatchObject({ status: 'EXPIRED', body: '', last_error: 'NUMBER_UNLINKED' });
+    expect(queued('other-client')['last_error'] ?? null).toBeNull(); // another client's reply is not cancelled
+    const { processDueReplies } = await import('@/one/whatsappReplies.server');
+    const sent: string[] = [];
+    await processDueReplies(fakeDb as never, async to => { sent.push(to); return { sent: true }; });
+    expect(sent).not.toContain('2250100000000');
+  });
   it('handles all ten modules with AI and transcription disabled, preserving country and language', async () => {
     rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: 'user-1', step: 'menu', country: 'SN', answers: {} });
     for (const [index, command] of ['LANGUE EN', 'MENU', '1', 'MENU', '2', 'MENU', '3', 'MENU', '4', 'MENU', '5', 'MENU', '6', 'MENU', '7', 'MENU', '8', 'MENU', '9', 'MENU', '10', 'DOSSIERS', 'FACTURE', 'PAIEMENT', 'Comment créer ?'].entries()) {

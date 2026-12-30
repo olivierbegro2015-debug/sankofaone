@@ -2,6 +2,7 @@ import './carnetOfflineTerms';
 import { StockSaleFields } from './StockSaleFields';
 import { HIDDEN_AMOUNT, closeComparison, useHideAmounts } from './amountPrivacy';
 import { AmountToggle } from './AmountToggle';
+import { CreditExercise } from './CreditExercise';
 import { CashOutlook } from './CashOutlook';
 import { carnetDueItems, cashDueItems } from './cashDue';
 import type { RecordItem } from './types';
@@ -315,6 +316,8 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
       {!offlineView && <button type="button" className="c5-btn secondary" onClick={() => open('CLOSE')}><Lock size={18} aria-hidden /> {L('Clôturer ma journée')}</button>}
     </div>}
     {view.canWrite && !cashier && !mode && !dayClosed && more && <div className="c5-chips-row" role="group" aria-label={L('Autre mouvement')}>{OTHER.map(m => <button key={m} type="button" className="c5-opt c5-opt-sm" onClick={() => open(m)}>{m === 'OPENING' || m === 'OWNER_IN' ? <PiggyBank size={15} aria-hidden /> : <ArrowLeftRight size={15} aria-hidden />} {L(TITLE[m])}</button>)}</div>}
+
+    {!mode && <CreditExercise onRealSale={view.canWrite && !dayClosed ? () => open('SALE') : undefined} />}
 
     {mode && <form className="cn-form" onSubmit={submit} noValidate aria-label={L(TITLE[mode])}>
       <h3>{L(TITLE[mode])}</h3>

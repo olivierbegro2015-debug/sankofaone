@@ -28,3 +28,63 @@ export function v53Kpis(input: { events: KpiEvent[]; prechecks: KpiPrecheck[]; f
     kpi('retention_30d', 'Rétention à 30 jours', 'Entreprises ayant utilisé un outil à J30 / entreprises suivies à J30', d30.filter(f => f.active).length, d30.length),
   ];
 }
+
+// Cahier du 17 décembre, KPI-02 et KPI-03 : activation 24 h et retour entre J22 et J28, sur des actions réelles
+// confirmées par le serveur (jamais des pages vues, des brouillons, des annulations ou des comptes d'essai).
+export type ActivationBusiness = { id: string; created_at: string; onboarding_channel: string | null; is_test: boolean | null };
+export type RealAction = { business_id: string; at: string };
+export type ActionSources = {
+  carnet: { id: string; business_id: string; kind: string; recorded_at: string; cancels_id: string | null }[];
+  book: { business_id: string; recorded_at: string; corrects_id: string | null }[];
+  audit: { business_id: string; action: string; created_at: string }[];
+};
+
+/** Audit actions that record a finished operation: a validated record, a submitted dossier, a signed document. */
+export const REAL_AUDIT_ACTION = /(_APPROVED|^FORMALIZATION_IN_REVIEW|^DOCUMENT_SIGNED|^FNE_INVOICE_SIGNED)$/;
+
+export function realActions(s: ActionSources): RealAction[] {
+  const cancelled = new Set(s.carnet.filter(o => o.kind === 'CANCEL' && o.cancels_id).map(o => o.cancels_id));
+  return [
+    // The opening balance is setup, not activity; a cancelled operation and its cancellation do not count.
+    ...s.carnet.filter(o => o.kind !== 'OPENING' && o.kind !== 'CANCEL' && !cancelled.has(o.id)).map(o => ({ business_id: o.business_id, at: o.recorded_at })),
+    ...s.book.filter(e => !e.corrects_id).map(e => ({ business_id: e.business_id, at: e.recorded_at })),
+    ...s.audit.filter(a => REAL_AUDIT_ACTION.test(a.action)).map(a => ({ business_id: a.business_id, at: a.created_at })),
+  ];
+}
+
+const DAY = 86_400_000;
+export const CHANNEL_LABEL: Record<string, string> = { web: 'site', mobile: 'mobile', whatsapp: 'WhatsApp', partner: 'guichet ou partenaire' };
+
+/** A channel split never lets the hidden small group be recomputed from the total. */
+function maskSplit(rows: Kpi[]): Kpi[] {
+  if (rows.filter(r => r.masked).length !== 1) return rows;
+  const next = rows.filter(r => !r.masked).sort((a, b) => (a.denominator ?? 0) - (b.denominator ?? 0))[0];
+  return rows.map(r => r === next ? { ...r, numerator: null, denominator: null, value: null, masked: true } : r);
+}
+
+export function activationKpis(businesses: ActivationBusiness[], actions: RealAction[], now = Date.now()): Kpi[] {
+  const times = new Map<string, number[]>();
+  for (const a of actions) { const t = Date.parse(a.at); if (Number.isFinite(t)) (times.get(a.business_id) ?? times.set(a.business_id, []).get(a.business_id)!).push(t); }
+  // Days after creation: day 0 is the first 24 h.
+  const acted = (b: ActivationBusiness, from: number, to: number) => { const c = Date.parse(b.created_at); return (times.get(b.id) ?? []).some(t => t >= c + from * DAY && t < c + to * DAY); };
+  const real = businesses.filter(b => !b.is_test && Number.isFinite(Date.parse(b.created_at)));
+  const observable = real.filter(b => Date.parse(b.created_at) <= now - DAY);
+  const activated = observable.filter(b => acted(b, 0, 1));
+  // Day 28 must be over before a company can be judged.
+  const cohort = activated.filter(b => Date.parse(b.created_at) <= now - 29 * DAY);
+  const retained = (b: ActivationBusiness) => acted(b, 22, 29);
+  const channel = (b: ActivationBusiness) => b.onboarding_channel ?? 'non renseigné';
+  const split = (id: string, label: string, definition: string, base: ActivationBusiness[], hit: (b: ActivationBusiness) => boolean) =>
+    maskSplit([...new Set(base.map(channel))].sort().map(c => {
+      const group = base.filter(b => channel(b) === c);
+      return kpi(`${id}_${c}`, `${label} · canal ${CHANNEL_LABEL[c] ?? c}`, definition, group.filter(hit).length, group.length);
+    }));
+  const activation = 'Nouvelles entreprises avec une action réelle dans les 24 h / entreprises créées depuis plus de 24 h';
+  const retention = 'Entreprises activées qui ont encore agi entre le 22e et le 28e jour / entreprises activées créées depuis plus de 29 jours';
+  return [
+    kpi('activation_24h', 'Activation en 24 h', activation, activated.length, observable.length),
+    ...split('activation_24h', 'Activation en 24 h', activation, observable, b => acted(b, 0, 1)),
+    kpi('retention_j22_j28', 'Retour entre J22 et J28', retention, cohort.filter(retained).length, cohort.length),
+    ...split('retention_j22_j28', 'Retour entre J22 et J28', retention, cohort, retained),
+  ];
+}

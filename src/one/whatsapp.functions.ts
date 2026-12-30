@@ -102,6 +102,10 @@ export const whatsappUnlink = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ ok: boolean }> => {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const { error } = await supabaseAdmin.from('whatsapp_contacts').update({ user_id: null, linked_at: null }).eq('user_id', context.userId);
+    const { data: unlinked, error } = await supabaseAdmin.from('whatsapp_contacts').update({ user_id: null, linked_at: null }).eq('user_id', context.userId).select('wa_id');
+    if (!error) {
+      const { cancelRepliesFor } = await import('./whatsappReplies.server');
+      await cancelRepliesFor(supabaseAdmin as never, (unlinked ?? []).map(r => String(r.wa_id)));
+    }
     return { ok: !error };
   });

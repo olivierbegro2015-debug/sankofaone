@@ -46,6 +46,17 @@ async function finish(db: Db, messageId: string, patch: Record<string, unknown>)
   if (error) throw new Error(`whatsapp reply update failed: ${error.code}`);
 }
 
+/**
+ * A number taken off an account (changed, lost, unlinked): the replies still waiting for it are dropped, never retried,
+ * so private figures cannot reach the former number.
+ */
+export async function cancelRepliesFor(db: Db, numbers: string[]): Promise<void> {
+  if (!numbers.length) return;
+  const { error } = await db.from('whatsapp_reply_outbox').update({ status: 'EXPIRED', body: '', last_error: 'NUMBER_UNLINKED', updated_at: new Date().toISOString() })
+    .in('wa_id', numbers).in('status', ['PENDING', 'FAILED']);
+  if (error) console.error('whatsapp reply cancel failed', error.code); // the unlink itself is done; the 23 h window still bounds any retry
+}
+
 /** Reprise bornée des réponses en échec dont le délai est passé. */
 export async function processDueReplies(db: Db, send: Sender, limit = 5): Promise<number> {
   const { data, error } = await db.from('whatsapp_reply_outbox').select('message_id').in('status', ['PENDING', 'FAILED']).lte('next_attempt_at', new Date().toISOString()).order('next_attempt_at', { ascending: true }).limit(limit);

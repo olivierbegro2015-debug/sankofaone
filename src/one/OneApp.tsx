@@ -417,7 +417,7 @@ export default function OneApp() {
     {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
     {session.reviewer && space === 'settings' && <ReviewerSpace countries={session.reviewer.countries} rights={session.reviewer.rights} />}
     {space === 'countries' ? <section className="c5-panel"><C5Head eyebrow={L('54 pays africains')} title={L('Dans quel pays veux-tu créer ton entreprise ?')} /><div className="c5-actions"><CountryMenu country={country} /></div></section>
-    : space === 'djeli' ? <DjeliSpace country={aiCountry} businessId={business?.id} name={djeliName} signedIn onIntent={t => go(t)} />
+    : space === 'djeli' ? <DjeliSpace key={business?.id ?? 'none'} country={aiCountry} businessId={business?.id} name={djeliName} signedIn onIntent={t => go(t)} />
     : space === 'partner' && !addingBusiness && !session.isPartner && !session.partnerStatus ? <><C5Head eyebrow={L('Réseau de partenaires')} title={L('Partenaires')} /><div className="c5-actions"><a className="c5-btn" href="/partenaires">{L('Partenaires')} →</a></div></>
     : space === 'partner' && !addingBusiness ? <><C5Head eyebrow={L('Partenaires')} title={L("Espace partenaire")} sub={L(session.isPartner ? "Crée et accompagne les entreprises de tes clients avec SANKOFA ONE." : 'Ton espace s’ouvre entièrement dès que Legalis Africa a vérifié ton agrément.')} /><PartnerView onCreateClient={() => setAddingBusiness(true)} onOpenClient={id => { setActiveId(id); go('home'); }} /></>
     : space === 'admin' && session.isAdmin ? <Suspense fallback={<div className="c5-panel" role="status">{L('Chargement du back-office…')}</div>}><AdminView /></Suspense>

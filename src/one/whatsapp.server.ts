@@ -202,7 +202,7 @@ async function linkAccount(db: Db, contact: Contact, code: string): Promise<stri
   const { data: consumed, error: consumeError } = await db.from('whatsapp_link_codes').update({ consumed_at: new Date().toISOString() }).eq('id', row.id).is('consumed_at', null).select('id');
   if (consumeError) throw new Error(`whatsapp link consume failed: ${consumeError.code}`);
   if (!consumed?.length) return 'Ce code a déjà été utilisé. Demande un nouveau code.';
-  const { error: unlinkError } = await db.from('whatsapp_contacts').update({ user_id: null, linked_at: null }).eq('user_id', row.user_id).neq('wa_id', contact.wa_id);
+  const { data: unlinked, error: unlinkError } = await db.from('whatsapp_contacts').update({ user_id: null, linked_at: null }).eq('user_id', row.user_id).neq('wa_id', contact.wa_id).select('wa_id');
   try {
     if (unlinkError) throw new Error(`whatsapp unlink failed: ${unlinkError.code}`);
     // Never transfer an unfinished private entry when this phone is linked to a different account.
@@ -212,6 +212,8 @@ async function linkAccount(db: Db, contact: Contact, code: string): Promise<stri
     await db.from('whatsapp_link_codes').update({ consumed_at: null }).eq('id', row.id);
     throw e;
   }
+  const { cancelRepliesFor } = await import('./whatsappReplies.server');
+  await cancelRepliesFor(db, (unlinked ?? []).map((r: { wa_id: string }) => r.wa_id));
   return 'Ton numéro WhatsApp est maintenant lié à ton compte SANKOFA ONE. Écris DOSSIERS pour ouvrir ton espace sécurisé.';
 }
 
