@@ -26,10 +26,12 @@ import { useCountryTranslation } from './useCountryTranslation';
 import { UI_LANGS, isUiLang } from './i18n';
 // Back-office chargé à part (réservé à l'équipe) et préchargé dès qu'un compte staff est reconnu.
 const loadAdminView = () => import('./AdminView');
+import { SectionBoundary } from './SectionBoundary';
 // V6 : modules métier chargés seulement quand l'écran les affiche (préchargés en tâche de fond selon le parcours probable).
 import { MODULE_LOADERS, prefetchModules, likelyModules, preloadModule, type ModuleKey } from './moduleLoaders';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- React.lazy accepts any component props.
-const lazyNamed = <M extends Record<K, ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K) => lazy(() => load().then(m => ({ default: m[name] })));
+// PER-05 : un écran qui ne se télécharge pas est redemandé une seule fois, puis SectionBoundary propose de recharger.
+const lazyNamed = <M extends Record<K, ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K) => lazy(() => load().catch(() => new Promise(r => setTimeout(r, 800)).then(load)).then(m => ({ default: m[name] })));
 const Welcome = lazyNamed(MODULE_LOADERS.welcome, 'Welcome');
 const FirstBusiness = lazyNamed(MODULE_LOADERS.firstBusiness, 'FirstBusiness');
 const PartnerView = lazyNamed(MODULE_LOADERS.partner, 'PartnerView');
@@ -41,9 +43,9 @@ const Marketplace = lazyNamed(MODULE_LOADERS.marketplace, 'Marketplace');
 const BusinessShop = lazyNamed(MODULE_LOADERS.marketplace, 'BusinessShop');
 const RecordDialog = lazyNamed(MODULE_LOADERS.recordDialog, 'RecordDialog');
 const RecordsView = lazyNamed(MODULE_LOADERS.records, 'RecordsView');
-const ActivityBookPanel = lazyNamed(() => import('./ActivityBookPanel'), 'ActivityBookPanel');
-const CarnetPanel = lazyNamed(() => import('./CarnetPanel'), 'CarnetPanel');
-const CarnetToday = lazyNamed(() => import('./CarnetPanel'), 'CarnetToday');
+const ActivityBookPanel = lazyNamed(MODULE_LOADERS.activityBook, 'ActivityBookPanel');
+const CarnetPanel = lazyNamed(MODULE_LOADERS.carnet, 'CarnetPanel');
+const CarnetToday = lazyNamed(MODULE_LOADERS.carnet, 'CarnetToday');
 import { bookOffered } from './activityBook';
 const LedgerView = lazyNamed(MODULE_LOADERS.ledger, 'LedgerView');
 const DocumentsView = lazyNamed(MODULE_LOADERS.documents, 'DocumentsView');
@@ -54,7 +56,7 @@ const ContractReviewPanel = lazyNamed(MODULE_LOADERS.contractReview, 'ContractRe
 const ContractLibraryPanel = lazyNamed(MODULE_LOADERS.contractLibrary, 'ContractLibraryPanel');
 const TaxProfileCard = lazyNamed(MODULE_LOADERS.taxProfile, 'TaxProfileCard');
 const BusinessPilot = lazyNamed(MODULE_LOADERS.insights, 'BusinessPilot');
-const BusinessAnalysisCard = lazyNamed(() => import('./BusinessAnalysisCard'), 'BusinessAnalysisCard');
+const BusinessAnalysisCard = lazyNamed(MODULE_LOADERS.analysis, 'BusinessAnalysisCard');
 const CapTable = lazyNamed(MODULE_LOADERS.insights, 'CapTable');
 const RegistryTools = lazyNamed(MODULE_LOADERS.insights, 'RegistryTools');
 const FiscalCalendar = lazyNamed(MODULE_LOADERS.insights, 'FiscalCalendar');
@@ -112,7 +114,7 @@ import { captureOfferChoice, forgetOfferChoice, readOfferChoice, saveOfferChoice
 import { idleLockApplies } from './idleLock';
 import { useVisitorPrefs } from './visitorPrefs';
 import { sendCampaignAttribution } from './campaignAttribution';
-const FinancialStatementsPanel = lazyNamed(() => import('./FinancialStatementsPanel'), 'FinancialStatementsPanel');
+const FinancialStatementsPanel = lazyNamed(MODULE_LOADERS.statements, 'FinancialStatementsPanel');
 
 const spaces = [
   { id: 'create' as const, title: 'Créer', subtitle: 'Donne vie à ton projet', description: 'De ton idée à ton dossier de création, avance étape par étape.', icon: CirclePlus, color: 'orange', tag: 'Formalisation', kind: 'formalizations' as const },
@@ -123,7 +125,7 @@ const spaces = [
 const NAV_LABELS: Partial<Record<Space, string>> = { home: 'Accueil', create: 'Je crée mon entreprise', manage: 'Gérer mon activité' };
 const nav = [{ id: 'home' as const, title: 'Vue d’ensemble', icon: LayoutDashboard }, ...spaces];
 const titles: Record<Space, string> = { home: 'Accueil', create: 'Je crée mon entreprise', manage: 'Gérer mon activité', secure: 'Sécuriser mon entreprise', grow: 'Développer mon entreprise', documents: 'Mes dossiers', activity: 'Journal d’activité', settings: 'Mon compte & paramètres', support: 'Mon assistance', partner: 'Espace partenaire', admin: L("Administration"), djeli: 'Djeli', countries: 'Choisir pays' };
-const SPACE_MODULES: Partial<Record<Space, ModuleKey[]>> = { create: ['express', 'records'], manage: ['records', 'travel', 'insights', 'taxProfile'], secure: ['records', 'contractLibrary', 'contractReview', 'insights'], grow: ['records', 'funding'], documents: ['documents'], activity: ['settings'], settings: ['settings', 'subscriptions', 'referral', 'publicProfile', 'marketplace'], support: ['experts', 'marketplace', 'records'], partner: ['partner'], djeli: ['djeli'] };
+const SPACE_MODULES: Partial<Record<Space, ModuleKey[]>> = { create: ['express', 'records'], manage: ['carnet', 'analysis', 'records', 'travel', 'insights', 'taxProfile', 'statements', 'activityBook'], secure: ['records', 'contractLibrary', 'contractReview', 'insights'], grow: ['records', 'funding'], documents: ['documents'], activity: ['settings'], settings: ['settings', 'subscriptions', 'referral', 'publicProfile', 'marketplace'], support: ['experts', 'marketplace', 'records'], partner: ['partner'], djeli: ['djeli'] };
 const spaceForKind: Record<ResourceKind, Space> = { formalizations: 'create', invoices: 'manage', contracts: 'secure', obligations: 'manage', financing: 'grow', opportunities: 'grow', tickets: 'support', permits: 'secure', registry: 'secure' };
 const date = (value: string) => new Intl.DateTimeFormat('fr-CI', { day: 'numeric', month: 'short' }).format(new Date(value));
 
@@ -410,7 +412,7 @@ export default function OneApp() {
     {idleLock}
     <OfflineBar onSynced={refresh} />
     {session.deskInvite && !session.desk && !inviteLater && <Suspense fallback={null}><DeskInvitation invite={session.deskInvite} onLater={() => setInviteLater(true)} onAccepted={() => void request<Session>('/v2/session', { fresh: true }).then(setSession)} /></Suspense>}
-    <Suspense fallback={sectionFallback}>
+    <SectionBoundary resetKey={`${space}-${activeId}`}><Suspense fallback={sectionFallback}>
     {notificationPanel}
     {error && <div className="one-error" role="alert">{error} <button onClick={() => void refresh()}>{L("Réessayer")}</button></div>}
     {session.reviewer && space === 'settings' && <ReviewerSpace countries={session.reviewer.countries} rights={session.reviewer.rights} />}
@@ -520,7 +522,7 @@ export default function OneApp() {
         <Subscriptions country={business.country} businessId={business.id} onActivated={() => setPlanTry(n => n + 1)} /><ReferralCard />{business.country === 'CI' && <ClientYouthCard />}<PublicProfileCard key={'pp'+business.id} business={business} />{business.role === 'OWNER' && <BusinessShop key={'shop'+business.id} businessId={business.id} />}<SettingsView key={activeId} session={session} business={business} connectors={current.connectors} onBusinessCreated={async id => { await loadSession(); setActiveId(id); }} onLogout={() => void logout()} /></>}
     </>}
     {dialog && business && <RecordDialog key={`${activeId}-${dialog.kind}-${dialog.item?.id || 'new'}-${dialog.preset ? 'q' : ''}`} kind={dialog.kind} business={business} item={dialog.item} preset={dialog.preset} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); void refresh(); }} />}
-    </Suspense>
+    </Suspense></SectionBoundary>
     {loading && current && <span className="one-refresh-indicator" role="status">{L("Actualisation…")}</span>}
   </C5Shell>;
 }

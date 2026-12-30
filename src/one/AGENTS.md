@@ -225,3 +225,4 @@
 
 - Explicit carnet stock selection is applied by the service-only carnet_stock_apply database trigger in the sale/cancellation insert transaction; replay uniqueness rolls back duplicate debits, shortage is clamped and cancellation restores only the actual debit. Why: one atomic rule for web, WhatsApp and manual offline sync.
 - WhatsApp numbered reply buttons carry the key of their message (waScreenKey in whatsappPremium.ts, last one kept in the contact's `_screen`); a tap on an older screen changes nothing. Why: an old button must never count as an amount or a confirmation.
+- Growth and payment safety (CDC performance/cybersecurity, 30 Dec.): business-wide reads (workspace, export) go through readPages with a unique sort tie-breaker, and before a new amount is reserved closeOpenWaveSessions expires earlier unpaid Wave sessions of the same debt. Why: the data API silently stops at 1,000 rows, and one debt must never have two payable sessions.

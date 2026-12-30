@@ -29,6 +29,11 @@ export const MODULE_LOADERS = {
   publicProfile: () => import('./PublicProfileCard'),
   referral: () => import('./ReferralCard'),
   youthCard: () => import('./YouthCard'),
+  // Écran Gérer : ces morceaux sont demandés ensemble au clic, au lieu de l'un après l'autre.
+  carnet: () => import('./CarnetPanel'),
+  analysis: () => import('./BusinessAnalysisCard'),
+  statements: () => import('./FinancialStatementsPanel'),
+  activityBook: () => import('./ActivityBookPanel'),
 } as const;
 export type ModuleKey = keyof typeof MODULE_LOADERS;
 

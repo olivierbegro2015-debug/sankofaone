@@ -80,9 +80,11 @@ export function RecordsView({ kind, business, items, documents, onRefresh, onCre
   const [notice, setNotice] = useState('');
   const [proof, setProof] = useState<Record<string, string>>({});
   const copy = labels[kind];
-  const scoped = items.filter((item) => item.kind === kind);
-  const filtered = useMemo(() => (kind === 'obligations' ? [...scoped].sort(byUrgency(todayIso())) : scoped).filter((item) => (!filter || item.status === filter) && `${item.title} ${Object.values(item.data).join(' ')} ${item.id}`.toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr'))), [scoped, filter, query]);
-  const statuses = [...new Set(scoped.map((item) => item.status))];
+  // PER-04 (10 000 lignes) : le texte de recherche est préparé une seule fois, pas à chaque lettre tapée.
+  const scoped = useMemo(() => items.filter((item) => item.kind === kind), [items, kind]);
+  const index = useMemo(() => (kind === 'obligations' ? [...scoped].sort(byUrgency(todayIso())) : scoped).map((item) => ({ item, text: `${item.title} ${Object.values(item.data).join(' ')} ${item.id}`.toLocaleLowerCase('fr') })), [scoped, kind]);
+  const filtered = useMemo(() => { const needle = query.toLocaleLowerCase('fr'); return index.filter(({ item, text }) => (!filter || item.status === filter) && text.includes(needle)).map(({ item }) => item); }, [index, filter, query]);
+  const statuses = useMemo(() => [...new Set(scoped.map((item) => item.status))], [scoped]);
   const paged = usePaged(filtered, `${kind}|${filter}|${query}`);
   const update = async (item: RecordItem, status: string, extra?: Record<string, string | boolean>) => {
     setPending(item.id); setError(''); setNotice('');

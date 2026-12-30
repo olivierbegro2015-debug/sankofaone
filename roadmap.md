@@ -206,8 +206,17 @@
 - [x] Créateurs : campagnes préparées au back-office (brouillon, approbation, clôture) ; aucune activation possible.
 - [ ] Créateurs, suite : codes au paiement (web, WhatsApp), liens et QR, tableau du créateur, commissions après paiement.
 - [ ] Offres, restes : vraies captures des modules, avis autorisés (rubrique masquée), limites chiffrées des offres à vérifier, abonné renvoyé vers ses outils, pack Entrepreneur 360° (à approuver).
-- [ ] Une seule tentative de paiement active par achat (aujourd'hui : par clic) ; tableau quotidien des paiements avec export.
+- [x] Une seule tentative de paiement active par achat (Wave).
+- [ ] Tableau quotidien des paiements avec export.
 - [x] Relecture : un seul paiement de création par entreprise et reprise d'un paiement resté sans lien (devis, modifications).
 - [ ] Même reprise à ajouter aux états financiers (paiement encore fermé).
 - [ ] Essai réel d'un devis payé par Wave et d'une notification (Olivier).
 - [ ] Autres cahiers (17 et 19 déc., PNRI, WhatsApp complet) : non avancés le 30 décembre.
+
+## 30 décembre — Cahier « Performance et cybersécurité » (demande de 12:15)
+- [x] Totaux et export complets au-delà de 1 000 lignes ; une seule session Wave par dette ; recherche, écran non téléchargé, délai JoonaPay, logo sur téléphone.
+- [x] Mesures P01–P04 sur copie et données fictives ; essai de bout en bout sur téléphone simulé ; comptes rendus dans les Fichiers (cahier-perf-securite). Non publié.
+- [ ] P02 et P03 au-dessus des seuils (environ 1,2 s) ; P05–P08 et vrais appareils non mesurés ; liste par 25 côté serveur et totaux en base : lot séparé.
+- [ ] Restauration non démontrée (export à lancer par Olivier) ; perte maximale (5 min ou 24 h) et coupure IA au plafond à décider.
+- [ ] Devis régionaux : Olivier enverra la liste des correspondants validés plus tard ; il faut aussi les lieux de dépôt confirmés par ville.
+- [ ] Cahiers 17 et 19 déc., PNRI, WhatsApp : pas avancés pendant cette demande (nouvelles tables après l’essai de restauration, décisions, partenaires).

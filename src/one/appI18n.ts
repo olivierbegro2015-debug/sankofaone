@@ -144,6 +144,8 @@ const T: Record<string, Row> = {
   "On avance ensemble ?": r("Shall we move forward together?", "Avançamos juntos?", "¿Avanzamos juntos?", "هل نتقدم معًا؟"),
   "Organiser mes documents": r("Organise my documents", "Organizar os meus documentos", "Organizar mis documentos", "تنظيم مستنداتي"),
   "Ouvrir le menu": r("Open the menu", "Abrir o menu", "Abrir el menú", "فتح القائمة"),
+  "Que souhaites-tu faire ?": r("What would you like to do?", "O que queres fazer?", "¿Qué quieres hacer?", "ماذا تريد أن تفعل؟"),
+  "Visite guidée": r("Guided tour", "Visita guiada", "Visita guiada", "جولة إرشادية"),
   "Rechercher dans mes dossiers": r("Search my files", "Pesquisar nos meus processos", "Buscar en mis expedientes", "ابحث في ملفاتي"),
   "Réessayer": r("Try again", "Tentar novamente", "Reintentar", "أعد المحاولة"),
   "Toute l’activité": r("All activity", "Toda a atividade", "Toda la actividad", "كل النشاط"),

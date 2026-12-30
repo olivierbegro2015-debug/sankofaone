@@ -74,13 +74,14 @@ export async function openCheckout(db: Db, r: Readiness, p: { transactionId: str
     if (!cfg) return { ok: false, message: NO_PROVIDER_MESSAGE };
     const due = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
     const country = process.env['JOONAPAY_COUNTRY_UUID'];
+    // PER-11 : un service qui ne répond pas ne doit pas laisser le client attendre sans message.
     const res = await fetch(`${cfg.base}/payments`, {
-      method: 'POST', headers: cfg.headers,
+      method: 'POST', headers: cfg.headers, signal: AbortSignal.timeout(10000),
       body: JSON.stringify({ amount: p.amount, currency: 'XOF', ...(country ? { country_uuid: country } : {}), due_date: due, description: p.label, merchant_transaction_id: p.transactionId, webhook_url: `${p.base}/api/public/joonapay-webhook`, success_url: `${p.base}/?paiement=${p.transactionId}${p.hash}`, cancel_url: `${p.base}/?paiement=annule${p.hash}`, failure_url: `${p.base}/?paiement=echec${p.hash}` }),
-    });
-    const body = await res.json().catch(() => null) as { data?: { payment_link?: string; payment_request?: { payment_link?: string } } } | null;
+    }).catch(() => null);
+    const body = await res?.json().catch(() => null) as { data?: { payment_link?: string; payment_request?: { payment_link?: string } } } | null;
     const url = body?.data?.payment_link ?? body?.data?.payment_request?.payment_link;
-    if (!res.ok || !url || !url.startsWith('https://')) { console.error('joonapay init', res.status); return { ok: false, message: 'Le service de paiement n’a pas répondu. Réessaie.' }; }
+    if (!res?.ok || !url || !url.startsWith('https://')) { console.error('joonapay init', res?.status); return { ok: false, message: 'Le service de paiement n’a pas répondu. Réessaie.' }; }
     await rememberJoonapayReference(db, p.transactionId, body);
     return { ok: true, url };
   }

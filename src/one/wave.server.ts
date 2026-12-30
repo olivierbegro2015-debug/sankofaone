@@ -103,6 +103,36 @@ export async function applyWavePayment(db: Db, cfg: NonNullable<ReturnType<typeo
   return status;
 }
 
+/** Wave closes a checkout session 30 minutes after creating it; older ones can no longer be paid, but may already have been. */
+const SESSION_LIFE_MS = 35 * 60_000;
+const MAX_UNRESOLVED = 100;
+
+/**
+ * One open Wave session per debt (FIN-01): before a new amount is reserved, every unresolved payment of the same
+ * debt is re-read at Wave, whatever its age (a missed webhook may hide a success); sessions still payable are
+ * expired first. PAID = the earlier one was in fact paid; UNKNOWN = Wave cannot say it is closed, so nothing
+ * new is opened.
+ */
+export async function closeOpenWaveSessions(db: Db, cfg: NonNullable<ReturnType<typeof waveConfig>>, businessId: string, products: string[], fetcher: typeof fetch = fetch, nowMs = Date.now()): Promise<'CLEAR' | 'PAID' | 'UNKNOWN'> {
+  const { data, error } = await db.from('payments').select('created_at, provider_payload').eq('business_id', businessId).eq('status', 'PENDING').eq('provider', 'wave')
+    .in('product', products).order('created_at', { ascending: false }).limit(MAX_UNRESOLVED);
+  if (error) return 'UNKNOWN';
+  const rows = (data ?? []) as { created_at?: string; provider_payload?: { wave_session_id?: string } | null }[];
+  for (const row of rows) {
+    const sid = row.provider_payload?.wave_session_id;
+    if (!sid || !/^[A-Za-z0-9_-]{4,80}$/.test(sid)) continue;
+    // A refusal (already paid or expired) is settled by the re-read below, never by this answer.
+    if (!(Date.parse(row.created_at ?? '') < nowMs - SESSION_LIFE_MS)) {
+      await fetcher(`${cfg.base}/checkout/sessions/${sid}/expire`, { method: 'POST', headers: await waveRequestHeaders(cfg), signal: AbortSignal.timeout(8000) }).catch(() => null);
+    }
+    const r = await applyWavePayment(db, cfg, sid, fetcher);
+    if (r === 'PAID') return 'PAID';
+    if (r !== 'FAILED') return 'UNKNOWN';
+  }
+  // More unresolved rows than read here: the rest is not proven closed.
+  return rows.length < MAX_UNRESOLVED ? 'CLEAR' : 'UNKNOWN';
+}
+
 /** Re-checks one pending Wave payment through its stored session id (owner refresh and reconciliation). */
 export async function applyWaveTransaction(db: Db, cfg: NonNullable<ReturnType<typeof waveConfig>>, row: { transaction_id: string; provider_payload?: { wave_session_id?: string } | null }, fetcher: typeof fetch = fetch) {
   const sid = row.provider_payload?.wave_session_id;

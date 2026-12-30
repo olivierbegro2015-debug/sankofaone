@@ -440,7 +440,8 @@
 .eent-chat > .c5-btn.secondary { justify-self: start; }
 .eent-msg .c5-link-inline { display: inline-flex; align-items: center; gap: 4px; justify-self: start; }
 .eent-site { align-self: center; font-size: 13px; font-weight: 700; color: var(--c5-muted, var(--c5-ink)); }
-@media (max-width: 400px) {
+/* Jusqu'à 520 px : les téléphones Android courants (412 px) sont concernés autant que les plus étroits. */
+@media (max-width: 520px) {
   .c5-top { padding: 0 10px; }
   .c5-top-right { gap: 6px; }
   .c5-top > :first-child { gap: 6px !important; overflow: hidden; }

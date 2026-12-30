@@ -72,3 +72,57 @@ describe('Wave : connexion Wave Business', () => {
     expect(called).toBe(`${WAVE_GATEWAY}/checkout/sessions`);
   });
 });
+
+describe('une seule session Wave ouverte par dette (cahier Performance et cybersécurité, FIN-01)', () => {
+  const run = async (session: { payment_status: string; checkout_status: string }, rows: unknown[] = [{ provider_payload: { wave_session_id: 'cos-old' } }]) => {
+    const { closeOpenWaveSessions, waveConfig } = await import('./wave.server');
+    const cfg = waveConfig({ WAVE_API_KEY: 'k', WAVE_WEBHOOK_SECRET: 'w' })!;
+    const calls: string[] = [], finalized: string[] = [];
+    const chain: Record<string, unknown> = {};
+    for (const m of ['select', 'eq', 'in', 'order', 'limit']) chain[m] = () => chain;
+    chain['then'] = (ok: (v: unknown) => unknown) => ok({ data: rows, error: null });
+    chain['maybeSingle'] = async () => ({ data: { amount: 5000 }, error: null });
+    const db = { from: () => chain, rpc: async (_f: string, a: Record<string, unknown>) => { finalized.push(String(a['p_status'])); return { error: null }; } };
+    const fetcher = (async (u: string, o?: { method?: string }) => {
+      calls.push(`${o?.method ?? 'GET'} ${u.split('/sessions/')[1]}`);
+      return new Response(JSON.stringify({ client_reference: 'SNK123456', amount: '5000', currency: 'XOF', ...session }));
+    }) as unknown as typeof fetch;
+    return { result: await closeOpenWaveSessions(db, cfg, 'b1', ['TPE'], fetcher), calls, finalized };
+  };
+  it('ferme la session précédente avant d’en ouvrir une autre', async () => {
+    const r = await run({ payment_status: 'processing', checkout_status: 'expired' });
+    expect(r).toEqual({ result: 'CLEAR', calls: ['POST cos-old/expire', 'GET cos-old'], finalized: ['FAILED'] });
+  });
+  it('n’ouvre rien si la session précédente a été payée', async () => {
+    const r = await run({ payment_status: 'succeeded', checkout_status: 'complete' });
+    expect(r.result).toBe('PAID');
+    expect(r.finalized).toEqual(['PAID']);
+  });
+  it('n’ouvre rien tant que Wave la dit encore ouverte', async () => {
+    const r = await run({ payment_status: 'processing', checkout_status: 'open' });
+    expect(r.result).toBe('UNKNOWN');
+    expect(r.finalized).toEqual([]);
+  });
+  it('relit aussi un ancien paiement, dont la confirmation a pu se perdre', async () => {
+    const old = [{ created_at: new Date(Date.now() - 3 * 3600_000).toISOString(), provider_payload: { wave_session_id: 'cos-old' } }];
+    const r = await run({ payment_status: 'succeeded', checkout_status: 'complete' }, old);
+    expect(r.result).toBe('PAID');
+    expect(r.calls).toEqual(['GET cos-old']);
+  });
+  it('deux tentatives au même moment : aucune n’ouvre si l’autre est déjà réservée', async () => {
+    const { soleOpening } = await import('./paymentStart.server');
+    const db = (rows: unknown[], error: unknown = null) => {
+      const chain: Record<string, unknown> = {};
+      for (const m of ['select', 'eq', 'in', 'neq', 'gte']) chain[m] = () => chain;
+      chain['limit'] = async () => ({ data: rows, error });
+      return { from: () => chain };
+    };
+    expect(await soleOpening(db([]), 'b1', ['TPE'], 'SNK1')).toBe(true);
+    expect(await soleOpening(db([{ transaction_id: 'SNK2' }]), 'b1', ['TPE'], 'SNK1')).toBe(false);
+    expect(await soleOpening(db([], { message: 'down' }), 'b1', ['TPE'], 'SNK1')).toBe(false);
+  });
+  it('n’appelle pas Wave s’il n’y a rien en attente', async () => {
+    const r = await run({ payment_status: 'processing', checkout_status: 'open' }, []);
+    expect(r).toEqual({ result: 'CLEAR', calls: [], finalized: [] });
+  });
+});

@@ -3,6 +3,19 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { PAYABLE, formalizationFee } from './payments';
 
 export type StartPaymentInput = { product: 'FORMALISATION' | 'TPE' | 'PME' | 'TPE_AN' | 'PME_AN' | 'UPGRADE'; businessId: string; requestId?: string | undefined };
+/** Longest time an attempt takes to open its checkout and store its reference (Wave answers within 10 s). */
+const OPENING_MS = 60_000;
+
+/**
+ * Called once this attempt's row is committed. Two simultaneous attempts cannot both see no other one, so at
+ * most one goes on to open a checkout; the database reservation itself is the claim (no extra table).
+ */
+export async function soleOpening(db: { from: (t: string) => any }, businessId: string, products: string[], transactionId: string, nowMs = Date.now()): Promise<boolean> {
+  const { data, error } = await db.from('payments').select('transaction_id').eq('business_id', businessId).eq('status', 'PENDING')
+    .in('product', products).neq('transaction_id', transactionId).gte('created_at', new Date(nowMs - OPENING_MS).toISOString()).limit(1);
+  return !error && !(data as unknown[] | null)?.length;
+}
+
 /** Shared by the web checkout and WhatsApp: ownership, amount and idempotency are decided here, never by the caller. */
 export async function startSankofaPayment(user: SupabaseClient<any>, userId: string, data: StartPaymentInput) {
     const { checkoutReadiness, anyProvider, openCheckout, NO_PROVIDER_MESSAGE } = await import('./checkout.server');
@@ -70,6 +83,15 @@ export async function startSankofaPayment(user: SupabaseClient<any>, userId: str
       if (r.kind === 'link') return { ok: true as const, url: r.url };
       if (r.kind !== 'new') return { ok: false as const, message: REPLAY_MESSAGE[r.kind] };
     }
+    // Cahier Performance et cybersécurité, FIN-01 : jamais deux sessions Wave ouvertes pour la même dette.
+    const { waveConfig, closeOpenWaveSessions } = await import('./wave.server');
+    const waveCfg = waveConfig();
+    const debt = data.product === 'FORMALISATION' ? ['FORMALISATION'] : ['TPE', 'PME', 'TPE_AN', 'PME_AN', 'UPGRADE'];
+    if (waveCfg) {
+      const prior = await closeOpenWaveSessions(supabaseAdmin as never, waveCfg, data.businessId, debt);
+      if (prior === 'PAID') return { ok: false as const, message: 'Ton paiement précédent vient d’être confirmé. Actualise la page avant de payer autre chose.' };
+      if (prior === 'UNKNOWN') return { ok: false as const, message: 'Ton paiement précédent est encore en cours de vérification chez Wave. Aucun nouveau paiement n’a été ouvert. Réessaie dans quelques minutes.' };
+    }
     // Referral: 10 % off the referred client's first payment only.
     // V5.4 : chaque paiement est rattaché à l'entreprise dont l'utilisateur est dirigeant (vérifié en base).
     const { data: reserved, error } = data.product === 'UPGRADE'
@@ -81,6 +103,12 @@ export async function startSankofaPayment(user: SupabaseClient<any>, userId: str
       return r.kind === 'link' ? { ok: true as const, url: r.url } : { ok: false as const, message: REPLAY_MESSAGE[r.kind === 'new' ? 'pending' : r.kind] };
     }
     if (error) { console.error('payment insert', error.message); return { ok: false as const, message: /business not owned/.test(error.message) ? 'Seul le dirigeant de cette entreprise peut souscrire pour elle.' : 'Paiement impossible pour le moment.' }; }
+    // Another attempt for the same debt is opening right now (second tab, WhatsApp): this one stops before any checkout.
+    if (!await soleOpening(supabaseAdmin as never, data.businessId, debt, transactionId)) {
+      const dropped = await supabaseAdmin.from('payments').update({ status: 'FAILED' }).eq('transaction_id', transactionId).eq('status', 'PENDING');
+      if (dropped.error) console.error('payment duplicate', dropped.error.code);
+      return { ok: false as const, message: 'Un paiement est déjà en cours d’ouverture pour cette entreprise. Attends une minute, puis réessaie.' };
+    }
     const amount = Number((reserved as { amount?: number } | null)?.amount);
     // TVA du pays (réglée au back-office, 0 % par défaut) : le plafond suit le taux appliqué par la base.
     const vatBp = Number((reserved as { vatRateBp?: number } | null)?.vatRateBp ?? 0);

@@ -22,6 +22,7 @@ import { MAX_FILE_SIZE, LEGAL_FORMS, connectors, fail, now, object, text, data, 
 import type { Data, Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
 import { readPages } from './pagedRead';
+const allRows = (page: (from: number, to: number) => PromiseLike<unknown>) => readPages(page as (from: number, to: number) => PromiseLike<unknown[]>, 500_000);
 
 export async function businessRoutes(ctx: EngineContext, method: string, parts: string[], body: unknown, whatsappCreationId?: string): Promise<unknown> {
   const { db, actor, q, audit, businessesFor, businessFor, owner, findRecord, hasDocument, storePrecheck, toTaxProfile, notifyOwners, scanProof } = ctx;
@@ -259,10 +260,11 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     // V6 : colonnes utiles seulement ; le journal d'activité n'est plus envoyé ici (lecture page par page via /activity).
     const { RECORD_COLUMNS, DOCUMENT_COLUMNS, JOURNAL_COLUMNS } = await import('./workspacePaging');
     const canJournal = await (await import('./engineRecords.server')).journalReadable(ctx, bid);
+    // PER-07 : toutes les lignes, lues par pages de 1 000, sinon les totaux et les listes s'arrêtent en silence à 1 000.
     const [records, journal, documents] = await Promise.all([
-      q(db.from('records').select(RECORD_COLUMNS).eq('business_id', bid).order('updated_at', { ascending: false })),
-      !canJournal ? Promise.resolve([]) : q(db.from('journal').select(JOURNAL_COLUMNS).eq('business_id', bid).order('date', { ascending: false }).order('created_at', { ascending: false })),
-      q(db.from('documents').select(DOCUMENT_COLUMNS).eq('business_id', bid).order('created_at', { ascending: false })),
+      allRows((a, b) => q(db.from('records').select(RECORD_COLUMNS).eq('business_id', bid).order('updated_at', { ascending: false }).order('id').range(a, b))),
+      !canJournal ? Promise.resolve([]) : allRows((a, b) => q(db.from('journal').select(JOURNAL_COLUMNS).eq('business_id', bid).order('date', { ascending: false }).order('created_at', { ascending: false }).order('id').range(a, b))),
+      allRows((a, b) => q(db.from('documents').select(DOCUMENT_COLUMNS).eq('business_id', bid).order('created_at', { ascending: false }).order('id').range(a, b))),
     ]);
     const { withCarnetDue } = await import('./salesChain.server');
     return { business, records: await withCarnetDue(ctx, bid, (records as Row[]).map(toRecord)), journal: (journal as Row[]).map(toLedger), documents: (documents as Row[]).map(toDoc), audit: [], connectors };
@@ -453,10 +455,10 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     await audit(bid, 'EVIDENCE_MANIFEST_EXPORTED', bid);
     const canJournal = await (await import('./engineRecords.server')).journalReadable(ctx, bid);
     const [records, journal, documents, events] = await Promise.all([
-      q(db.from('records').select('*').eq('business_id', bid).order('id')),
-      !canJournal ? Promise.resolve([]) : q(db.from('journal').select('*').eq('business_id', bid).order('id')),
-      q(db.from('documents').select('*').eq('business_id', bid).order('id')),
-      q(db.from('audit').select('*').eq('business_id', bid).order('seq')),
+      allRows((a, b) => q(db.from('records').select('*').eq('business_id', bid).order('id').range(a, b))),
+      !canJournal ? Promise.resolve([]) : allRows((a, b) => q(db.from('journal').select('*').eq('business_id', bid).order('id').range(a, b))),
+      allRows((a, b) => q(db.from('documents').select('*').eq('business_id', bid).order('id').range(a, b))),
+      allRows((a, b) => q(db.from('audit').select('*').eq('business_id', bid).order('seq').range(a, b))),
     ]);
     const payload = { business, records: (records as Row[]).map(toRecord), journal: (journal as Row[]).map(toLedger), documents: (documents as Row[]).map(toDoc), audit: (events as Row[]).map(toAudit) };
     return { schemaVersion: 'sankofa-one-export/1', exportedAt, ...payload, integrity: { algorithm: 'SHA-256', payloadChecksum: await sha(JSON.stringify(payload)) }, includesDocumentBytes: false };
