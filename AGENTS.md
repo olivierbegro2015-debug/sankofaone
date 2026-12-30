@@ -52,10 +52,11 @@
 - Cookie consent: answers only through src/lib/consent.ts (skill module, unchanged) with the Consent Mode defaults script first in the root head (src/lib/consentDefaults.ts); the banner (src/one/CookieConsent.tsx) offers only the analytics purpose, reopened from the footer. Why: Lovable's visitor measurement is the only tracker and must follow the visitor's choice.
 - No-account public forms (newsletter, sign-up, reset, e-mail code) use src/one/antiSpam.ts (honeypot + fill time), re-checked server-side; robots get a normal answer, nothing stored. Why: stop spam, hide the trap.
 - HTTPS is enforced by the hosting and again by httpsRedirectTarget (src/lib/httpsRedirect.ts, production hosts, x-forwarded-proto only) plus HSTS and upgrade-insecure-requests. Why: no loop in preview, no plain-http page.
-- Country share image: public/og/<code>.jpg via shareImageUrl (seo.ts). Why: matches page hero.
-- Speed: above-fold AVIF/700w twin; deferAppScripts.ts after paint.
+- Share image: public/og/<code>.jpg (seo.ts).
+- Speed: AVIF/700w hero; deferAppScripts.ts.
 - WA shares engine/forms/links; chat writes need the WhatsApp PIN. Why: gates.
-- Stock/trademark = registry entryTypes; rules businessTools.ts. Why: audit.
-- 2027 offers: catalogue in pricing2027.ts; payable annual products TPE_AN/PME_AN in payments.ts + DB fn. Why: server amounts.
+- Stock/trademark: registry entryTypes (businessTools.ts).
+- Prices: pricing2027.ts catalogue; payable amounts payments.ts + DB fn.
 - Partner features: partnerServices.ts (no fake API).
 - PNRI: CI only; /transition 7-step path, rules informalPath.ts; calculators /outils-informel.
+- Unpriced forms/complex changes: paid only from staff quotes (quotes.ts). Why: floors.

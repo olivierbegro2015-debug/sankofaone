@@ -55,7 +55,7 @@ export const EXTENSIONS_2027 = { EXTRA_USER: 2_000, PAYROLL_10: 5_000, EXTRA_SIT
 /** Honoraires de formalisation et modifications (prix de départ, hors frais officiels, capital et débours). */
 export const SERVICES_2027 = {
   FORM_EI: { amount: 20_000, from: false }, FORM_SARL: { amount: 35_000, from: true }, FORM_SAS: { amount: 50_000, from: true },
-  FORM_GIE: { amount: 40_000, from: true }, FORM_COOP: { amount: 50_000, from: true }, FORM_ASSOC: { amount: 35_000, from: true },
+  FORM_GIE: { amount: 40_000, from: true }, FORM_COOP: { amount: 50_000, from: true }, FORM_ASSOC: { amount: 200_000, from: true },
   FORM_SA: { amount: 150_000, from: true }, FORM_BRANCH: { amount: 100_000, from: true }, FORM_FOREIGN: { amount: 150_000, from: true },
   MOD_SIMPLE: { amount: 20_000, from: false }, MOD_COMPLEX: { amount: 50_000, from: true },
 } as const;

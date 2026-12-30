@@ -42,6 +42,12 @@ const ohadaFiling = (country?: string) => !country || autoActsCountry(country);
 export const RULE_KEY: Partial<Record<ChangeType, string>> = { SIEGE: 'ci.sarl.transfert_siege', GERANT: 'ci.sarl.changement_gerant', CAPITAL: 'ci.sarl.augmentation_capital', CESSION: 'ci.sarl.cession_parts', NOM: 'ci.sarl.changement_denomination', ACTIVITE: 'ci.sarl.changement_objet', REDUCTION: 'ci.sarl.reduction_capital', DISSOLUTION: 'ci.sarl.dissolution_anticipee', CLOTURE: 'ci.sarl.cloture_liquidation' };
 
 export const MODIFICATION_FEE = PAYABLE.MODIFICATION.amount;
+/** Modifications complexes, sur devis (Olivier, 30 déc. 2026 : fermeture, capital en hausse ou en baisse, vente de parts). La base applique la même liste. */
+export const COMPLEX_TYPES: readonly ChangeType[] = ['CAPITAL', 'CESSION', 'REDUCTION', 'DISSOLUTION', 'CLOTURE'];
+export const COMPLEX_FEE_FLOOR = 50_000;
+export const isComplexChange = (type: string) => (COMPLEX_TYPES as readonly string[]).includes(type);
+/** Price written on a new request: the fixed fee, or the minimum until the team sends the quote. */
+export const requestFee = (type: string) => (isComplexChange(type) ? COMPLEX_FEE_FLOOR : MODIFICATION_FEE);
 export const VAT_RATE_FEES = 0;
 
 export const STATUSES = ['SUBMITTED', 'QUOTED', 'ACTS_DRAFTED', 'SIGNED', 'FILED', 'APPLIED', 'CANCELLED', 'REJECTED'] as const;
@@ -102,11 +108,11 @@ export const NATIONAL_SEAT_DOCUMENTS = ['Décision signée des dirigeants (conse
 
 export type QuoteLine = { label: string; amount: number | null; payTo: 'SANKOFA' | 'TRIBUNAL' };
 /** Devis séparé : les honoraires Sankofa et les frais du tribunal ne sont jamais additionnés en un seul paiement. */
-export function quote(c: { sankofaFee: number; registryFee: number | null; country?: string }): { lines: QuoteLine[]; sankofaTotal: number; registryPending: boolean } {
+export function quote(c: { sankofaFee: number; registryFee: number | null; country?: string; estimate?: boolean }): { lines: QuoteLine[]; sankofaTotal: number; registryPending: boolean } {
   const vat = Math.round(c.sankofaFee * VAT_RATE_FEES);
   return {
     lines: [
-      { label: 'Honoraires Sankofa (modification)', amount: c.sankofaFee, payTo: 'SANKOFA' },
+      { label: c.estimate ? 'Honoraires Sankofa (à partir de, montant fixé sur devis)' : 'Honoraires Sankofa (modification)', amount: c.sankofaFee, payTo: 'SANKOFA' },
       { label: 'TVA sur les honoraires (0 %)', amount: vat, payTo: 'SANKOFA' },
       { label: ohadaFiling(c.country) ? 'Frais du tribunal de commerce (ordre de recette)' : 'Frais officiels du registre des sociétés (reçu officiel)', amount: c.registryFee, payTo: 'TRIBUNAL' },
     ],

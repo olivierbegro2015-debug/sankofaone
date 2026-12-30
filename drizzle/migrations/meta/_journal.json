@@ -1121,6 +1121,20 @@
       "when": 1798561462670,
       "tag": "0159_annual_subscription_partner_commissions",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1798628814168,
+      "tag": "0160_offers_wave_quotes_creators",
+      "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1798629994582,
+      "tag": "0161_quotes_one_payment_per_business",
+      "breakpoints": true
     }
   ]
 }

@@ -16,6 +16,7 @@ import { useVatRate } from './useVatRate';
 import { vatPercentLabel } from './vat';
 import './uxLotFTerms';
 import { AnnualDeal } from './AnnualDeal';
+import { QuoteCard } from './QuoteCard';
 import { RETURN_BUSINESS_KEY, paymentReturn } from './paymentReturn';
 import { forgetOfferChoice, offerProduct, readOfferChoice, saveOfferChoice, type OfferPeriod, type OfferTier } from './offerChoice';
 
@@ -149,6 +150,7 @@ function BusinessSubscriptions({ country, businessId, onActivated }: { country: 
       {state.pending && <div><dt>{L('Paiement en cours')}</dt><dd>{L(PRODUCT_LABEL[state.pending.product] ?? state.pending.product)} · {state.pending.amount.toLocaleString(appLocale())} FCFA · {L('En attente de confirmation')} ({day(state.pending.createdAt)}) <button type="button" className="c5-btn secondary small" disabled={checking} onClick={() => void checkPending()}>{checking ? <Loader2 size={14} className="spin" /> : null}{L('Vérifier mon paiement')}</button></dd></div>}
     </dl>}
     {known && <p>{active ? `${L('Si tu renouvelles avant la fin, les')} ${annual ? ANNUAL_DAYS : SUBSCRIPTION_DAYS} ${L('nouveaux jours s’ajoutent après le')} ${until}.` : annual ? L('Choisis ton offre. Tu paies une fois pour 1 an, par Mobile Money ou carte. Rien n’est prélevé tout seul.') : L("Choisis ton offre. Paiement par Mobile Money ou carte, sans engagement, renouvelable chaque mois.")}</p>}
+    {known && state.isOwner !== false && <QuoteCard businessId={businessId} country={country} />}
     {known && state.isOwner !== false && <div className="c5-actions" style={{ flexWrap: 'wrap' }}>
       {state.upgrade && <button type="button" className="one-button primary" disabled={!!busy} onClick={() => void subscribe('UPGRADE')}>{busy === 'UPGRADE' ? <Loader2 size={16} className="spin" /> : null}{L('Passer à PME')} — {local ? localTariff(country, state.upgrade.amount, currentAppLang(), rates) : `${(state.upgrade.amount).toLocaleString(appLocale())} FCFA`} <small>({state.upgrade.daysLeft} {L('jours restants')})</small></button>}
       {state.canPause && <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>

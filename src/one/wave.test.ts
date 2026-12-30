@@ -13,7 +13,9 @@ describe('Wave Business', () => {
     expect(pickProvider({ ...base, waveReady: false, waveSwitch: true })).toBe('joonapay');
   });
   it('payé seulement si succeeded, XOF et montant exact', () => {
-    expect(waveStatus({ payment_status: 'succeeded', currency: 'XOF', amount: '20000' }, 20000)).toBe('PAID');
+    expect(waveStatus({ payment_status: 'succeeded', checkout_status: 'complete', currency: 'XOF', amount: '20000' }, 20000)).toBe('PAID');
+    expect(waveStatus({ payment_status: 'succeeded', currency: 'XOF', amount: '20000' }, 20000)).toBe('PENDING');
+    expect(waveStatus({ payment_status: 'succeeded', checkout_status: 'open', currency: 'XOF', amount: '20000' }, 20000)).toBe('PENDING');
     expect(waveStatus({ payment_status: 'succeeded', currency: 'XOF', amount: '100' }, 20000)).toBe('PENDING');
     expect(waveStatus({ payment_status: 'succeeded', currency: 'EUR', amount: '20000' }, 20000)).toBe('PENDING');
     expect(waveStatus({ payment_status: 'cancelled' }, 20000)).toBe('FAILED');
@@ -43,7 +45,7 @@ describe('Wave : confirmation et rapprochement', () => {
     const rows = [{ transaction_id: 'SNK' + 'A'.repeat(28), provider_payload: { wave_session_id: 'cos-1' } }, { transaction_id: 'SNK1', provider_payload: null }];
     const chain = (result: unknown) => { const c: any = new Proxy({}, { get: (_t, k) => k === 'then' ? (r: (v: unknown) => void) => r(result) : k === 'maybeSingle' ? async () => ({ data: { amount: 5000 }, error: null }) : () => c }); return c; };
     const db = { from: () => chain({ data: rows, error: null }), rpc: async (_f: string, a: unknown) => { rpc.push(a); return { error: null }; } };
-    const fetcher = (async () => new Response(JSON.stringify({ id: 'cos-1', amount: '5000', currency: 'XOF', client_reference: rows[0]!.transaction_id, payment_status: 'succeeded' }))) as unknown as typeof fetch;
+    const fetcher = (async () => new Response(JSON.stringify({ id: 'cos-1', amount: '5000', currency: 'XOF', client_reference: rows[0]!.transaction_id, payment_status: 'succeeded', checkout_status: 'complete' }))) as unknown as typeof fetch;
     const out = await reconcileWavePending(db as never, fetcher);
     expect(out).toMatchObject({ checked: 1, paid: 1, withoutReference: 1 });
     expect(rpc[0]).toMatchObject({ p_status: 'PAID', p_amount: 5000, p_currency: 'XOF' });

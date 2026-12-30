@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('@/one/api', () => ({ request: mocks.request }));
 vi.mock('@tanstack/react-start', () => ({ useServerFn: () => vi.fn() }));
 vi.mock('@/one/payments.functions', () => ({ startPayment: vi.fn(), refreshMyPayments: vi.fn() }));
+vi.mock('@/one/QuoteCard', () => ({ QuoteCard: () => null }));
 vi.mock('@/one/exchange.functions', () => ({ getRates: vi.fn() }));
 vi.mock('@/one/vat.functions', () => ({ getVatRate: vi.fn(async () => ({ rateBp: 0 })) }));
 vi.mock('@/one/funnelTrack', () => ({ trackUx: vi.fn() }));

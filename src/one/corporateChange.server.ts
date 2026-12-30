@@ -8,7 +8,7 @@ import type { Business } from './types';
 import { notifyUsers } from './notify.server';
 import { NATIONAL_LAW } from './nationalLaw';
 import { globalRuleCountries } from './corporateGlobal';
-import { CHANGE_LABEL, MODIFICATION_FEE, PAYABLE_STATUSES, STATUS_LABEL, answersFor, appliedNotice, diagnose, dissolutionFacts, lifeStage, stageAllows, type ChangeRow, documentsFor, eventsFor, nextStep, quote, summaryLines, type ChangeAnswers, type ChangeStatus, type ChangeType, type SeatAnswers } from './corporateChange';
+import { CHANGE_LABEL, COMPLEX_FEE_FLOOR, MODIFICATION_FEE, PAYABLE_STATUSES, isComplexChange, requestFee, STATUS_LABEL, answersFor, appliedNotice, diagnose, dissolutionFacts, lifeStage, stageAllows, type ChangeRow, documentsFor, eventsFor, nextStep, quote, summaryLines, type ChangeAnswers, type ChangeStatus, type ChangeType, type SeatAnswers } from './corporateChange';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuid = (v: unknown, label: string) => { const s = String(v ?? ''); if (!UUID.test(s)) fail(400, 'INVALID_INPUT', `${label} invalide.`); return s; };
@@ -29,7 +29,7 @@ function toChange(r: Row, pay: Map<string, string>, full = false, templateValida
   return {
     id: r.id as string, businessId: r.business_id as string, type: r.change_type as ChangeType, label: CHANGE_LABEL[r.change_type as ChangeType],
     status, statusLabel: STATUS_LABEL[status], revision: Number(r.revision), summary: summaryLines(type, answers, full), documentsNeeded: documentsFor(type, answers, r.legal_form, r.country), createdAt: r.created_at as string, updatedAt: r.updated_at as string,
-    quote: quote({ sankofaFee: r.sankofa_fee, registryFee: r.registry_fee ?? null, country: r.country }), registryFeeReference: r.registry_fee_reference ?? null,
+    quote: quote({ sankofaFee: r.sankofa_fee, registryFee: r.registry_fee ?? null, country: r.country, estimate: isComplexChange(r.change_type) && r.status === 'SUBMITTED' }), complex: isComplexChange(r.change_type), registryFeeReference: r.registry_fee_reference ?? null,
     paymentStatus, paid, payable: !paid && paymentStatus !== 'PENDING' && PAYABLE_STATUSES.includes(status),
     decisionDocumentId: r.decision_document_id ?? null, filingReference: r.filing_reference ?? null, filedAt: r.filed_at ?? null,
     proofDocumentId: r.proof_document_id ?? null, appliedAt: r.applied_at ?? null, closedReason: r.closed_reason ?? null,
@@ -201,7 +201,7 @@ export async function ownerChangeRoutes(ctx: EngineContext, business: Business, 
     if (o.consent !== true) fail(400, 'CONSENT_REQUIRED', mandatary ? 'Coche la case pour confirmer ton mandat et nous confier la préparation.' : 'Coche la case pour confirmer que tu es le gérant et que tu nous confies la préparation.');
     const clientRequestId = uuid(o.clientRequestId, 'Référence de demande');
     const value = (parsed as { value: ChangeAnswers }).value;
-    const ins = await db.from('corporate_change_requests').insert({ business_id: business.id, change_type: type, client_request_id: clientRequestId, country: business.country, legal_form: business.legalForm, answers: value, sankofa_fee: MODIFICATION_FEE, created_by: actor.id, requester_role: mandatary ? 'MANDATARY' : 'OWNER', ...(mandate ?? {}) }).select('*').single();
+    const ins = await db.from('corporate_change_requests').insert({ business_id: business.id, change_type: type, client_request_id: clientRequestId, country: business.country, legal_form: business.legalForm, answers: value, sankofa_fee: requestFee(type), created_by: actor.id, requester_role: mandatary ? 'MANDATARY' : 'OWNER', ...(mandate ?? {}) }).select('*').single();
     if (ins.error) {
       if (ins.error.code !== '23505') { console.error('change insert', ins.error.message); fail(500, 'INTERNAL_ERROR', 'Une erreur interne empêche cette opération.'); }
       // Double envoi : la même référence renvoie la demande déjà reçue ; un autre envoi pendant une demande ouverte est refusé.
@@ -295,9 +295,15 @@ export async function staffChangeRoutes(ctx: EngineContext, scope: Scope, method
     let documentId: string | null = null;
     if (o.documentId) { documentId = uuid(o.documentId, 'Document'); if (!(await ctx.hasDocument(r.business_id, documentId))) fail(400, 'INVALID_PROOF', 'L’ordre de recette doit être dans le coffre de cette entreprise.'); }
     if (o.fromOfficialOrder !== true) fail(400, 'CONFIRM_REQUIRED', 'Confirme que le montant vient de l’ordre de recette du tribunal.');
+    // Modification complexe : le devis fixe aussi les honoraires Sankofa (au moins 50 000 FCFA).
+    let sankofaFee = Number(r.sankofa_fee);
+    if (isComplexChange(r.change_type)) {
+      sankofaFee = Number(o.sankofaFee);
+      if (!Number.isSafeInteger(sankofaFee) || sankofaFee < COMPLEX_FEE_FLOOR || sankofaFee > 100_000_000) fail(400, 'INVALID_INPUT', `Honoraires Sankofa : au moins ${COMPLEX_FEE_FLOOR.toLocaleString('fr-FR')} FCFA pour cette modification.`);
+    }
     const mandateCheck = r.requester_role === 'MANDATARY' ? (o.mandateChecked === true ? { mandate_checked_by: actor.id, mandate_checked_at: new Date().toISOString() } : fail(400, 'CONFIRM_REQUIRED', 'Vérifie d’abord la procuration ou le mandat officiel du demandeur.')) : {};
-    return save({ ...mandateCheck, status: 'QUOTED', registry_fee: fee, registry_fee_reference: reference, registry_fee_document_id: documentId, registry_fee_recorded_by: actor.id, registry_fee_recorded_at: new Date().toISOString() }, 'CORPORATE_CHANGE_QUOTED',
-      ['Ton devis de modification est prêt', `Honoraires Sankofa ${MODIFICATION_FEE.toLocaleString('fr-FR')} FCFA + frais du tribunal ${fee.toLocaleString('fr-FR')} FCFA (à régler au tribunal).`]);
+    return save({ ...mandateCheck, status: 'QUOTED', ...(isComplexChange(r.change_type) ? { sankofa_fee: sankofaFee } : {}), registry_fee: fee, registry_fee_reference: reference, registry_fee_document_id: documentId, registry_fee_recorded_by: actor.id, registry_fee_recorded_at: new Date().toISOString() }, 'CORPORATE_CHANGE_QUOTED',
+      ['Ton devis de modification est prêt', `Honoraires Sankofa ${sankofaFee.toLocaleString('fr-FR')} FCFA + frais du tribunal ${fee.toLocaleString('fr-FR')} FCFA (à régler au tribunal).`]);
   }
   if (method === 'POST' && parts[3] === 'file' && !parts[4]) {
     if (r.status !== 'SIGNED') fail(409, 'INVALID_STATE', 'Le dépôt suit la décision signée.');

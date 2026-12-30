@@ -31,6 +31,8 @@ import { recognizeDocument } from '../documentRecognition.functions';
 import { DOC_KIND_LABEL, pieceAdvice, type DocKind, type PieceAdvice, type Recognition } from '../documentKind';
 import { NationalRequirements } from '../NationalRequirements';
 import { DOMICILIATION_DURATIONS, EDFE_URL, formalizationFee, sankofaVat } from '../simulator';
+import { quoteFloor, quoteRequiredForm } from '../quotes';
+import { QuoteCard } from '../QuoteCard';
 import { useVatRate } from '../useVatRate';
 import { vatPercentLabel } from '../vat';
 import type { UiLang } from '../i18n';
@@ -295,13 +297,14 @@ export function DossierExpress({ business, record, documents, lang, contactDefau
             <div className="c5-row"><span>{L('Déclaration d’activité')}<small>{L('Acte uniforme OHADA, art. 62')}</small></span><span className="c5-badge">{L('Sans frais')}</span></div>
             <div className="c5-row"><span>{L('Préparation par SANKOFA ONE')}<small>{L('Récapitulatif et liste des pièces')}</small></span><span className="c5-badge">{L('Non facturée')}</span></div>
             <div className="c5-row"><span>{L('Prestations facultatives')}<small>{L('Accompagnement, comptabilité, abonnement')}</small></span><span className="c5-badge">{L('Séparées, prix annoncé avant')}</span></div>
-          </> : <div className="c5-row"><span>{L('Prix Sankofa')}<small>{L('Sans les frais officiels')}</small></span><span className="c5-badge">{payableTariff(business.country, formalizationFee(legalForm), lang, rates)}</span></div>}
+          </> : <div className="c5-row"><span>{L('Prix Sankofa')}<small>{L('Sans les frais officiels')}</small></span><span className="c5-badge">{quoteRequiredForm(legalForm) ? (quoteFloor(legalForm) ? `${L('À partir de')} ${payableTariff(business.country, quoteFloor(legalForm), lang, rates)} · ${L('sur devis')}` : L('Sur devis')) : payableTariff(business.country, formalizationFee(legalForm), lang, rates)}</span></div>}
           {extras.map(([label, amount]) => <div key={label} className="c5-row"><span>{L(label)}<small>{L('Option choisie')}</small></span><span className="c5-badge">{payableTariff(business.country, amount, lang, rates)}</span></div>)}
-          {!ent && <div className="c5-row"><span>{L('TVA sur le prix Sankofa')}<small>{L('Taux appliqué')} : {vatPercentLabel(vatBp)}</small></span><span className="c5-badge">{payableTariff(business.country, sankofaVat(formalizationFee(legalForm) + extras.reduce((sum, [, amount]) => sum + amount, 0), vatBp), lang, rates)}</span></div>}
+          {!ent && !quoteRequiredForm(legalForm) && <div className="c5-row"><span>{L('TVA sur le prix Sankofa')}<small>{L('Taux appliqué')} : {vatPercentLabel(vatBp)}</small></span><span className="c5-badge">{payableTariff(business.country, sankofaVat(formalizationFee(legalForm) + extras.reduce((sum, [, amount]) => sum + amount, 0), vatBp), lang, rates)}</span></div>}
           {!ent && <div className="c5-row"><span>{L('Frais officiels')}<small>{ci ? L('Payés à part au CEPICI') : L('Payés à part, au tarif du pays')}</small></span><span className="c5-badge warm">{L('À confirmer')}</span></div>}
           {ci && !ent && <AuthorityRoutes country={business.country} city={seatCity(str('seatCommune'), business.city)} legalForm={legalForm} />}
           {!ent && (() => { const d = submissionDelay(data, business.country); return <div className="c5-row"><span>{L('Délai')}<small>{L(d.indicative ? THIRD_PARTY_NOTE : 'Environ, selon tes papiers')}</small></span><span className="c5-badge">{L(d.label)}{d.indicative ? ` · ${L('indicatif')}` : ''}</span></div>; })()}
         </div>
+        {!ent && quoteRequiredForm(legalForm) && <QuoteCard businessId={business.id} country={business.country} />}
         <PrecheckPanel business={business} record={record} documents={documents} />
         {blockers.length > 0 && <div className="one-r-error" role="alert"><strong>{L('Il manque :')}</strong><ul>{blockers.map(b => <li key={b}>{L(b)}</li>)}</ul></div>}
         <label className="c5-check"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} required disabled={busy} /><span>{L('Mes informations sont justes. J’accepte que SANKOFA ONE prépare mon dossier et que LEGALIS AFRICA le vérifie.')}</span></label>

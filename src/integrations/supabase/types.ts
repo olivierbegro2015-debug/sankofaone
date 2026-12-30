@@ -2070,6 +2070,127 @@ export type Database = {
           },
         ]
       }
+      creator_campaigns: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          code: string
+          commission_budget: number
+          commission_type: string
+          commission_value: number
+          created_at: string
+          created_by: string
+          creator_id: string
+          discount_budget: number
+          discount_type: string
+          discount_value: number
+          ends_on: string
+          id: string
+          max_discount: number
+          max_uses: number
+          name: string
+          product: string
+          starts_on: string
+          status: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          code: string
+          commission_budget: number
+          commission_type: string
+          commission_value?: number
+          created_at?: string
+          created_by: string
+          creator_id: string
+          discount_budget: number
+          discount_type: string
+          discount_value?: number
+          ends_on: string
+          id?: string
+          max_discount?: number
+          max_uses: number
+          name: string
+          product: string
+          starts_on: string
+          status?: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          code?: string
+          commission_budget?: number
+          commission_type?: string
+          commission_value?: number
+          created_at?: string
+          created_by?: string
+          creator_id?: string
+          discount_budget?: number
+          discount_type?: string
+          discount_value?: number
+          ends_on?: string
+          id?: string
+          max_discount?: number
+          max_uses?: number
+          name?: string
+          product?: string
+          starts_on?: string
+          status?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_campaigns_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creators: {
+        Row: {
+          channels: string | null
+          contact: string | null
+          country: string
+          created_at: string
+          created_by: string
+          display_name: string
+          id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          channels?: string | null
+          contact?: string | null
+          country?: string
+          created_at?: string
+          created_by: string
+          display_name: string
+          id?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          channels?: string | null
+          contact?: string | null
+          country?: string
+          created_at?: string
+          created_by?: string
+          display_name?: string
+          id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       data_deletion_events: {
         Row: {
           action: string
@@ -7209,6 +7330,142 @@ export type Database = {
           },
         ]
       }
+      service_quote_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          amount: number | null
+          created_at: string
+          id: number
+          quote_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          amount?: number | null
+          created_at?: string
+          id?: never
+          quote_id: string
+          version?: number
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          amount?: number | null
+          created_at?: string
+          id?: never
+          quote_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_quote_events_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "service_quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_quotes: {
+        Row: {
+          accepted_at: string | null
+          accepted_version: number | null
+          amount: number | null
+          business_id: string | null
+          category: string | null
+          client_request_id: string
+          contact: string | null
+          contact_name: string | null
+          country: string
+          created_at: string
+          details: NonNullable<Json>
+          floor_amount: number
+          id: string
+          kind: string
+          payment_transaction: string | null
+          quoted_at: string | null
+          quoted_by: string | null
+          reference: string
+          scope: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+          valid_until: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          accepted_version?: number | null
+          amount?: number | null
+          business_id?: string | null
+          category?: string | null
+          client_request_id: string
+          contact?: string | null
+          contact_name?: string | null
+          country?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          floor_amount?: number
+          id?: string
+          kind: string
+          payment_transaction?: string | null
+          quoted_at?: string | null
+          quoted_by?: string | null
+          reference: string
+          scope?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          valid_until?: string | null
+          version?: number
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_version?: number | null
+          amount?: number | null
+          business_id?: string | null
+          category?: string | null
+          client_request_id?: string
+          contact?: string | null
+          contact_name?: string | null
+          country?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          floor_amount?: number
+          id?: string
+          kind?: string
+          payment_transaction?: string | null
+          quoted_at?: string | null
+          quoted_by?: string | null
+          reference?: string
+          scope?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          valid_until?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_quotes_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_quotes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       signature_requests: {
         Row: {
           business_id: string
@@ -8939,6 +9196,10 @@ export type Database = {
       }
       prepare_ef_payment: {
         Args: { p_case: string; p_transaction: string; p_user: string }
+        Returns: Json
+      }
+      prepare_quote_payment: {
+        Args: { p_quote: string; p_transaction: string; p_user: string }
         Returns: Json
       }
       prepare_sankofa_payment:

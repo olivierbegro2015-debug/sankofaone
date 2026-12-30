@@ -1,6 +1,6 @@
 // Wave Business server helpers: config from secrets, signature check, session creation, re-fetch then finalization.
 import { finalizeSankofaPayment } from './paymentFinalize.server';
-import { WAVE_API, parseWaveSignature, waveStatus, waveTimestampFresh, type WaveSession } from './wave';
+import { WAVE_API, parseWaveSignature, waveMismatch, waveStatus, waveTimestampFresh, type WaveSession } from './wave';
 import { isSankofaTransaction } from './joonapay.server';
 
 type Db = { from: (t: string) => any; rpc: (fn: string, args: Record<string, unknown>) => any };
@@ -90,7 +90,14 @@ export async function applyWavePayment(db: Db, cfg: NonNullable<ReturnType<typeo
   if (readError) return 'PERSISTENCE_FAILED' as const;
   if (!payment) return 'IGNORED' as const;
   const status = waveStatus(s, payment.amount);
-  if (status === 'PENDING') return 'PENDING' as const;
+  if (status === 'PENDING') {
+    if (waveMismatch(s, payment.amount)) {
+      console.warn('wave amount mismatch', tx);
+      const { alertStaffNow } = await import('./staffAlerts.server');
+      await alertStaffNow(db as never, { key: `wave-mismatch:${tx}`, title: 'Paiement Wave à vérifier : montant différent', body: `${tx} · attendu ${payment.amount} XOF, reçu ${Number(s.amount) || 0} ${s.currency ?? ''}. Rien n’a été activé.`, country: null });
+    }
+    return 'PENDING' as const;
+  }
   const { error } = await finalizeSankofaPayment(db, { p_transaction: tx, p_status: status, p_amount: Number(s.amount) || 0, p_currency: s.currency ?? '', p_payload: s as never });
   if (error) { console.error('payment finalization failed', error.code); return 'PERSISTENCE_FAILED' as const; }
   return status;

@@ -13,10 +13,14 @@ export type WaveSession = { id?: string; amount?: string | number; currency?: st
 export function waveStatus(s: WaveSession | null, expectedAmount: number): 'PAID' | 'FAILED' | 'PENDING' {
   if (!s) return 'PENDING';
   const pay = String(s.payment_status ?? '').toLowerCase();
-  if (pay === 'succeeded' && s.currency === 'XOF' && Number(s.amount) === expectedAmount) return 'PAID';
+  // Cahier du 30 déc. : paiement réussi ET session terminée, en francs CFA, au montant réservé.
+  if (pay === 'succeeded' && String(s.checkout_status ?? '').toLowerCase() === 'complete' && s.currency === 'XOF' && Number(s.amount) === expectedAmount) return 'PAID';
   if (pay === 'cancelled' || String(s.checkout_status ?? '').toLowerCase() === 'expired') return 'FAILED';
   return 'PENDING';
 }
+
+/** A successful payment whose amount or currency differs from the reservation: never delivered, shown to the team. */
+export const waveMismatch = (s: WaveSession | null, expectedAmount: number) => String(s?.payment_status ?? '').toLowerCase() === 'succeeded' && (s?.currency !== 'XOF' || Number(s?.amount) !== expectedAmount);
 
 /** Parses "Wave-Signature: t=<unix>,v1=<hex>[,v1=...]". */
 export function parseWaveSignature(header: string | null): { t: string; v1: string[] } | null {

@@ -51,21 +51,23 @@ export const startChangePayment = createServerFn({ method: 'POST' })
     const { switchOn } = await import('./switches.server');
     if (!(await switchOn(supabaseAdmin as never, 'corporate_changes'))) return { ok: false as const, message: 'Les modifications d’entreprise en ligne ne sont pas encore ouvertes.' };
     const transactionId = `SNK${Date.now()}${Math.floor(Math.random() * 1e6)}`;
+    // Plafond : le prix écrit sur la demande (20 000 ou le devis d'une modification complexe).
+    const change = await supabaseAdmin.from('corporate_change_requests').select('sankofa_fee').eq('id', data.changeId).maybeSingle();
+    if (change.error || !change.data) return { ok: false as const, message: 'Rien à payer pour cette demande pour le moment.' };
+    const fee = Number((change.data as { sankofa_fee: number }).sankofa_fee);
     const { data: reserved, error } = await supabaseAdmin.rpc('prepare_corporate_change_payment', { p_user: context.userId, p_change: data.changeId, p_transaction: transactionId });
     if (error) { console.error('change payment', error.message); return { ok: false as const, message: /not owned/.test(error.message) ? 'Seul le dirigeant, ou le mandataire dont le mandat a été vérifié, peut payer.' : /change not found|change not payable/.test(error.message) ? 'Rien à payer pour cette demande pour le moment.' : 'Paiement impossible pour le moment. Rien n’a été payé. Réessaie.' }; }
     const r = (reserved ?? {}) as { existing?: boolean; transaction?: string; amount?: number; vatRateBp?: number };
-    const { REPLAY_MESSAGE, replayDecision } = await import('./paymentRequest');
     if (r.existing) {
-      const { data: row, error: rowErr } = await supabaseAdmin.from('payments').select('status, provider_payload').eq('transaction_id', String(r.transaction)).eq('user_id', context.userId).maybeSingle();
-      // Panne de lecture : on ne prépare pas un second paiement, le client réessaie.
-      const d = rowErr ? { kind: 'pending' as const } : replayDecision(row as never);
-      return d.kind === 'link' ? { ok: true as const, url: d.url } : { ok: false as const, message: REPLAY_MESSAGE[d.kind === 'new' ? 'pending' : d.kind] };
+      // Paiement déjà réservé (même resté sans lien) : on reprend la même transaction, jamais une seconde.
+      const { reopenCheckout } = await import('./checkout.server');
+      return reopenCheckout(adminDb as never, ready, { transactionId: String(r.transaction), label: PAYABLE.MODIFICATION.label, base, hash: '#documents' });
     }
     const amount = Number(r.amount);
     // The reserved amount includes VAT: the ceiling must include it too.
     const { MAX_VAT_BP, withVat } = await import('./vat');
     const vatBp = Number(r.vatRateBp ?? 0);
-    if (!Number.isInteger(vatBp) || vatBp < 0 || vatBp > MAX_VAT_BP || !Number.isSafeInteger(amount) || amount <= 0 || amount > withVat(PAYABLE.MODIFICATION.amount, vatBp)) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
+    if (!Number.isInteger(vatBp) || vatBp < 0 || vatBp > MAX_VAT_BP || !Number.isSafeInteger(amount) || amount <= 0 || amount > withVat(fee, vatBp)) return { ok: false as const, message: 'Paiement impossible pour le moment.' };
     return openCheckout(adminDb as never, ready, { transactionId, amount, label: PAYABLE.MODIFICATION.label, base, hash: '#documents' });
   });
 

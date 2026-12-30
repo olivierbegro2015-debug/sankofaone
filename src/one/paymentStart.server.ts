@@ -36,6 +36,13 @@ export async function startSankofaPayment(user: SupabaseClient<any>, userId: str
       const { partnerCoversFormalization } = await import('./partnerCoverage.server');
       if (await partnerCoversFormalization(supabaseAdmin as never, userId, data.businessId)) return { ok: false as const, message: 'Tes honoraires de formalisation sont pris en charge par ton partenaire : tu n’as rien à payer.' };
     }
+    // Cahier du 30 déc. : association, OSC, SCI et formes sans prix se paient seulement depuis un devis accepté.
+    if (data.product === 'FORMALISATION') {
+      const { data: q, error: formErr } = await supabaseAdmin.from('businesses').select('legal_form').eq('id', data.businessId).maybeSingle();
+      if (formErr) return { ok: false as const, message: 'Vérification impossible pour le moment. Rien n’a été payé. Réessaie.' };
+      const { quoteRequiredForm } = await import('./quotes');
+      if (quoteRequiredForm((q as { legal_form?: string } | null)?.legal_form)) return { ok: false as const, message: 'Ce type d’organisation se paie sur devis : demande ton devis dans « Mon abonnement ».' };
+    }
     let cap: number = item.amount;
     if (data.product === 'FORMALISATION') {
       const { data: f } = await supabaseAdmin.from('businesses').select('legal_form').eq('id', data.businessId).maybeSingle();

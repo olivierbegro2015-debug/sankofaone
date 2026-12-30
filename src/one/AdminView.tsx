@@ -40,17 +40,19 @@ const AdminCampaigns = lazy(() => import('./AdminCampaigns').then(m => ({ defaul
 const AdminMatrix = lazy(() => import('./AdminMatrix').then(m => ({ default: m.AdminMatrix })));
 const AdminOps = lazy(() => import('./AdminOps').then(m => ({ default: m.AdminOps })));
 const AdminChanges = lazy(() => import('./AdminChanges').then(m => ({ default: m.AdminChanges })));
+const AdminCreators = lazy(() => import('./AdminCreators').then(m => ({ default: m.AdminCreators })));
+const AdminQuotes = lazy(() => import('./AdminQuotes').then(m => ({ default: m.AdminQuotes })));
 const AdminCountryAdmins = lazy(() => import('./AdminCountryAdmins').then(m => ({ default: m.AdminCountryAdmins })));
 const AdminDataDeletion = lazy(() => import('./AdminDataDeletion').then(m => ({ default: m.AdminDataDeletion })));
 const AdminWaCenter = lazy(() => import('./AdminWaCenter').then(m => ({ default: m.AdminWaCenter })));
 const AdminInstitutions = lazy(() => import('./AdminInstitutions').then(m => ({ default: m.AdminInstitutions })));
 const AdminReviewers = lazy(() => import('./AdminReviewers').then(m => ({ default: m.AdminReviewers })));
 
-type TabId = 'queue' | 'ops' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'state' | 'desks' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto' | 'rules' | 'changes' | 'access' | 'circuits' | 'deletion' | 'conversations' | 'institutions';
+type TabId = 'queue' | 'ops' | 'docs' | 'packs' | 'stats' | 'funnel' | 'matrix' | 'partners' | 'state' | 'desks' | 'security' | 'supervision' | 'integrations' | 'whatsapp' | 'voices' | 'watch' | 'auto' | 'rules' | 'changes' | 'quotes' | 'access' | 'circuits' | 'deletion' | 'conversations' | 'institutions';
 type Tab = { id: TabId; label: string; icon: LucideIcon };
 /** Rubriques groupées : le quotidien d'abord, puis le pilotage, puis les réglages techniques. */
 const GROUPS: { id: string; label: string; icon: LucideIcon; tabs: Tab[] }[] = [
-  { id: 'daily', label: 'Au quotidien', icon: ClipboardList, tabs: [{ id: 'queue', label: 'File des dossiers', icon: Inbox }, { id: 'ops', label: 'À faire', icon: ListTodo }, { id: 'auto', label: 'Automatique', icon: Bot }, { id: 'docs', label: 'Documents', icon: FileStack }, { id: 'changes', label: 'Modifications', icon: PenLine }, { id: 'partners', label: 'Partenaires', icon: Handshake }, { id: 'institutions', label: 'Administrations', icon: Landmark }, { id: 'state', label: 'Guichets État', icon: Landmark }, { id: 'desks', label: 'Guichets agences', icon: Building2 }, { id: 'watch', label: 'Veille IA', icon: Radar }, { id: 'deletion', label: 'Suppressions de données', icon: ShieldCheck }] },
+  { id: 'daily', label: 'Au quotidien', icon: ClipboardList, tabs: [{ id: 'queue', label: 'File des dossiers', icon: Inbox }, { id: 'ops', label: 'À faire', icon: ListTodo }, { id: 'auto', label: 'Automatique', icon: Bot }, { id: 'docs', label: 'Documents', icon: FileStack }, { id: 'changes', label: 'Modifications', icon: PenLine }, { id: 'quotes', label: 'Devis', icon: FileText }, { id: 'partners', label: 'Partenaires', icon: Handshake }, { id: 'institutions', label: 'Administrations', icon: Landmark }, { id: 'state', label: 'Guichets État', icon: Landmark }, { id: 'desks', label: 'Guichets agences', icon: Building2 }, { id: 'watch', label: 'Veille IA', icon: Radar }, { id: 'deletion', label: 'Suppressions de données', icon: ShieldCheck }] },
   { id: 'comms', label: 'Communications', icon: MessageCircle, tabs: [{ id: 'conversations', label: 'Conversations WhatsApp', icon: MessageCircle }] },
   { id: 'pilot', label: 'Pilotage', icon: BarChart3, tabs: [{ id: 'stats', label: 'Statistiques', icon: BarChart3 }, { id: 'funnel', label: 'Entonnoir', icon: Filter }, { id: 'matrix', label: 'Pays × services', icon: Grid3x3 }, { id: 'packs', label: 'Packs pays', icon: Globe2 }, { id: 'circuits', label: 'Lieux de dépôt', icon: MapPinned }] },
   { id: 'setup', label: 'Réglages', icon: Settings2, tabs: [{ id: 'supervision', label: 'Supervision', icon: Activity }, { id: 'integrations', label: 'Connexions & API', icon: Plug }, { id: 'whatsapp', label: 'WhatsApp Business', icon: MessageCircle }, { id: 'security', label: 'Sécurité WhatsApp', icon: ShieldCheck }, { id: 'voices', label: 'Voix natives', icon: Mic }, { id: 'rules', label: 'Règles et relecteur', icon: Scale }, { id: 'access', label: 'Admins pays', icon: Users }] },
@@ -78,6 +80,7 @@ const TITLES: Record<TabId, [string, string]> = {
   security: ['Sécurité WhatsApp', 'Code de connexion et protections du compte.'],
   voices: ['Djeli IA · Voix natives', 'Bibliothèques de voix des langues traditionnelles.'],
   changes: ['Modifications d’entreprise', 'Devis avec les frais du tribunal, dépôt et preuve officielle vérifiée.'],
+  quotes: ['Devis', 'Associations, formes sans prix, Groupe et Institution.'],
   access: ['Admins pays', 'Super admins et admins de chaque pays.'],
   circuits: ['Lieux de dépôt', 'Pour chaque ville : guichet ou greffe, tribunal compétent, source, date de revue et correspondants. Visa de l’administration globale.'],
   rules: ['Règles et second relecteur', 'Règles versionnées à deux personnes et accès du second relecteur.'],
@@ -245,7 +248,7 @@ export function AdminView() {
     {tab === 'docs' && <AdminFormalizationDocs />}
     <Suspense fallback={<p className="c5-note">{L('Chargement…')}</p>}>
     {tab === 'ops' && <AdminOps onOpen={i => { if (i.kind === 'dossier') openDossier(i.key.slice('dossier:'.length)); else setTab(i.tab as TabId); }} />}
-    {tab === 'funnel' && <><AdminCampaigns /><AdminFunnel /></>}
+    {tab === 'funnel' && <><AdminCampaigns /><Suspense fallback={null}><AdminCreators /></Suspense><AdminFunnel /></>}
     {tab === 'matrix' && <AdminMatrix />}
     {tab === 'circuits' && <><AdminAuthorityCircuits /><AdminCorrespondents /></>}
     {tab === 'partners' && <AdminPartners />}
@@ -262,6 +265,7 @@ export function AdminView() {
     {tab === 'rules' && <AdminReviewers />}
     {tab === 'access' && <AdminCountryAdmins />}
     {tab === 'changes' && <AdminChanges />}
+    {tab === 'quotes' && <Suspense fallback={null}><AdminQuotes /></Suspense>}
     {tab === 'watch' && <AdminLegalWatch />}
     </Suspense>
     {tab === 'auto' && <AdminAutomation onOpenDossier={openDossier} />}

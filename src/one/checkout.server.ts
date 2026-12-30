@@ -30,6 +30,23 @@ export const anyProvider = (r: Readiness) => pickProvider(r) !== null;
 /** Hash appended to the return page so the client lands back on the right screen. */
 export type ReturnHash = '' | '#support' | '#documents' | '#settings';
 
+/**
+ * An already reserved payment: its link if one was opened; otherwise the checkout is opened again for the SAME
+ * transaction (same Wave Idempotency-Key, same merchant reference), never a second reservation.
+ */
+export async function reopenCheckout(db: Db, r: Readiness, p: { transactionId: string; label: string; base: string; hash: ReturnHash }): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  const { REPLAY_MESSAGE, replayDecision } = await import('./paymentRequest');
+  const { data: row, error } = await db.from('payments').select('status, amount, provider_payload').eq('transaction_id', p.transactionId).maybeSingle();
+  // A failed read never prepares anything: the client retries.
+  if (error || !row) return { ok: false, message: REPLAY_MESSAGE.pending };
+  const d = replayDecision(row as never);
+  if (d.kind === 'link') return { ok: true, url: d.url };
+  if (d.kind !== 'pending') return { ok: false, message: REPLAY_MESSAGE[d.kind === 'new' ? 'pending' : d.kind] };
+  const amount = Number((row as { amount?: number }).amount);
+  if (!Number.isSafeInteger(amount) || amount <= 0) return { ok: false, message: 'Paiement impossible pour le moment.' };
+  return openCheckout(db, r, { ...p, amount });
+}
+
 export async function openCheckout(db: Db, r: Readiness, p: { transactionId: string; amount: number; label: string; base: string; hash: ReturnHash }): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
   const provider = pickProvider({ ...r, amount: p.amount });
   if (provider === 'wave') {

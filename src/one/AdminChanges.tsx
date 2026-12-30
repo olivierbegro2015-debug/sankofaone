@@ -8,7 +8,7 @@ import { ActTemplatesReview } from './ActTemplatesReview';
 import type { QuoteLine } from './corporateChange';
 import './corporate.css';
 
-type Item = { id: string; businessId: string; businessName: string; country: string; label: string; status: string; statusLabel: string; revision: number; summary: [string, string][]; documentsNeeded: string[]; createdAt: string; quote: { lines: QuoteLine[] }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; decisionDocumentId: string | null; filingReference: string | null; closedReason: string | null; actsDocumentIds: string[]; actsBasis: string | null; requesterRole: 'OWNER' | 'MANDATARY'; mandateDocumentId: string | null; mandatorName: string | null; mandateChecked: boolean; templateValidated?: boolean };
+type Item = { id: string; businessId: string; businessName: string; country: string; label: string; status: string; statusLabel: string; revision: number; summary: [string, string][]; documentsNeeded: string[]; createdAt: string; quote: { lines: QuoteLine[] }; registryFeeReference: string | null; paymentStatus: string | null; paid: boolean; decisionDocumentId: string | null; filingReference: string | null; closedReason: string | null; actsDocumentIds: string[]; actsBasis: string | null; requesterRole: 'OWNER' | 'MANDATARY'; mandateDocumentId: string | null; mandatorName: string | null; mandateChecked: boolean; templateValidated?: boolean; complex?: boolean };
 type Template = { country: string; type: string; label: string; validated: boolean; last: { decision: string; reviewerName: string; comment: string; createdAt: string } | null };
 type Doc = { id: string; name: string; createdAt: string };
 const day = (d: string) => new Date(d).toLocaleDateString(appLocale());
@@ -42,12 +42,13 @@ function Row({ item, onDone }: { item: Item; onDone: () => Promise<void> }) {
     {item.closedReason && <p className="c5-note">{item.closedReason}</p>}
     {error && <p className="one-r-error" role="alert">{error}</p>}
     {item.status === 'SUBMITTED' && <div className="cc-step">
+      {item.complex && <label className="cc-field">{L('Honoraires Sankofa (FCFA, au moins 50 000)')}<input inputMode="numeric" value={f['sankofa'] ?? ''} onChange={e => set('sankofa', e.target.value.replace(/\D/g, ''))} /></label>}
       <label className="cc-field">{L('Frais du tribunal (FCFA, montant de l’ordre de recette)')}<input inputMode="numeric" value={f['fee'] ?? ''} onChange={e => set('fee', e.target.value.replace(/\D/g, ''))} /></label>
       <label className="cc-field">{L('Référence de l’ordre de recette')}<input value={f['ref'] ?? ''} onChange={e => set('ref', e.target.value)} /></label>
       {docSelect('doc', 'Ordre de recette dans le coffre (facultatif)')}
       <label className="cc-consent"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} /> {L('Le montant vient de l’ordre de recette officiel du tribunal.')}</label>
       {item.requesterRole === 'MANDATARY' && <label className="cc-consent"><input type="checkbox" checked={f['mandate'] === 'yes'} onChange={e => set('mandate', e.target.checked ? 'yes' : '')} /> {L('J’ai vérifié la procuration ou le mandat officiel (pouvoirs, signature, date).')}</label>}
-      <div className="c5-actions"><button className="c5-btn small" disabled={busy || !ok || !f['fee'] || !f['ref'] || (item.requesterRole === 'MANDATARY' && f['mandate'] !== 'yes')} onClick={() => void post('quote', { registryFee: Number(f['fee']), reference: f['ref'], ...(f['doc'] ? { documentId: f['doc'] } : {}), fromOfficialOrder: ok, mandateChecked: f['mandate'] === 'yes' })}>{L('Envoyer le devis')}</button></div>
+      <div className="c5-actions"><button className="c5-btn small" disabled={busy || !ok || !f['fee'] || !f['ref'] || (item.complex && Number(f['sankofa'] ?? 0) < 50000) || (item.requesterRole === 'MANDATARY' && f['mandate'] !== 'yes')} onClick={() => void post('quote', { registryFee: Number(f['fee']), ...(item.complex ? { sankofaFee: Number(f['sankofa']) } : {}), reference: f['ref'], ...(f['doc'] ? { documentId: f['doc'] } : {}), fromOfficialOrder: ok, mandateChecked: f['mandate'] === 'yes' })}>{L('Envoyer le devis')}</button></div>
     </div>}
     {item.status === 'SIGNED' && <div className="cc-step">
       {!item.paid && <p className="c5-note">{L('Honoraires Sankofa pas encore payés : aucun dépôt avant la confirmation du paiement.')}</p>}

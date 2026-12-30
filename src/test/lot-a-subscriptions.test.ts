@@ -113,7 +113,10 @@ describe('Un seul endroit pour les prix', () => {
     for (const [product, item] of Object.entries(PAYABLE)) if (product !== 'FORMALISATION') expect(sql).toContain(`WHEN '${product}' THEN ${item.amount}`);
     // Création : un montant par forme juridique, identique à formalizationFee().
     for (const [form, amount] of Object.entries(FORMALIZATION_FEES)) expect(sql).toContain(`WHEN '${form}' THEN ${amount}`);
-    expect(sql).toContain(`ELSE ${PAYABLE.FORMALISATION.amount} END FROM public.businesses`);
+    expect(sql).toContain(`WHEN 'EI' THEN ${PAYABLE.FORMALISATION.amount}`);
+    // Cahier du 30 déc. : plus aucun prix par défaut ; une forme sans prix passe par un devis.
+    expect(sql).toContain('ELSE -1 END FROM public.businesses');
+    expect(sql).toContain("RAISE EXCEPTION 'quote required'");
   });
 });
 

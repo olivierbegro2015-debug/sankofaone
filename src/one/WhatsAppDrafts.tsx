@@ -8,6 +8,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { startPayment } from './payments.functions';
 import { SignatureDialog } from './SignatureDialog';
 import { PAYABLE, formalizationFee } from './payments';
+import { quoteRequiredForm } from './quotes';
 import { chargeNoticeLocalOnly, localTariff, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
 import type { WaReadResult } from './whatsappParity';
@@ -47,7 +48,7 @@ export function WhatsAppDrafts() {
       if ('rows' in result) return;
       if (result.ready === false) { setError((result.missing ?? [L('Complète les informations et les pièces de ton dossier.')]).join(' · ')); return; }
       if (result.kind === 'payment' && result.product && result.businessId && result.requestId) {
-        const charged = result.product === 'FORMALISATION' ? formalizationFee(result.legalForm) : (PAYABLE as Record<string, { amount: number } | undefined>)[result.product]?.amount;
+        const charged = result.product === 'FORMALISATION' ? (quoteRequiredForm(result.legalForm) ? undefined : formalizationFee(result.legalForm)) : (PAYABLE as Record<string, { amount: number } | undefined>)[result.product]?.amount;
         const notice = charged && d.country ? chargeNoticeLocalOnly(d.country, charged, currentAppLang(), rates) : null;
         if (notice && !window.confirm(notice)) return;
         const checkout = await pay({ data: { product: result.product, businessId: result.businessId, requestId: result.requestId } });

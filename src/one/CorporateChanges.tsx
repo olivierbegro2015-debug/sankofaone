@@ -8,10 +8,10 @@ import { countryPack } from './countries';
 import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, payableTariff, chargeNotice, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
 import { startChangePayment } from './payments.functions';
-import { PAYABLE } from './payments';
-import { CLOSING_OUTCOMES, DEBTS_REASON, OPPOSITIONS, closingLastStep, stageAllows, type ClosingOutcome, type DissolutionFacts, type LifeStage, type Oppositions, DISSOLUTION_REASONS, SOLE_OWNER_KIND, dissolutionLastStep, type DissolutionReason, type SoleOwnerKind, OHADA_SARL_MIN_CAPITAL, REDUCTION_CAUSES, REDUCTION_METHODS, type ReductionCause, type ReductionMethod, ACTIVITY_MODES, BUYER_KIND, CAPITAL_MODES, NAME_CHECK, REGULATED_HINT, REGULATED_LABEL, type ActivityMode, type NameCheck, type Regulated, CLAUSE_LABEL, PAYMENT_TERMS, cessionNeedsApproval, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, openTypesFor, changeCountryName, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource, type BuyerKind, type ClauseAnswer, type PaymentTerms } from './corporateChange';
+import { isComplexChange, requestFee, CLOSING_OUTCOMES, DEBTS_REASON, OPPOSITIONS, closingLastStep, stageAllows, type ClosingOutcome, type DissolutionFacts, type LifeStage, type Oppositions, DISSOLUTION_REASONS, SOLE_OWNER_KIND, dissolutionLastStep, type DissolutionReason, type SoleOwnerKind, OHADA_SARL_MIN_CAPITAL, REDUCTION_CAUSES, REDUCTION_METHODS, type ReductionCause, type ReductionMethod, ACTIVITY_MODES, BUYER_KIND, CAPITAL_MODES, NAME_CHECK, REGULATED_HINT, REGULATED_LABEL, type ActivityMode, type NameCheck, type Regulated, CLAUSE_LABEL, PAYMENT_TERMS, cessionNeedsApproval, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, openTypesFor, changeCountryName, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource, type BuyerKind, type ClauseAnswer, type PaymentTerms } from './corporateChange';
 import { CountrySearchSelect } from './CountrySearchSelect';
 import './corporate.css';
+import './quoteTerms';
 import { registrationLabel } from './corporateGlobal';
 import { autoActsCountry } from './nationalLaw';
 
@@ -88,7 +88,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const payNow = async (c: Change) => {
-    const notice = chargeNotice(business.country, PAYABLE.MODIFICATION.amount, appLang(), null);
+    const notice = chargeNotice(business.country, c.quote.sankofaTotal, appLang(), null);
     if (notice && !window.confirm(notice)) return;
     setBusy(true); setError('');
     try { const r = await pay({ data: { changeId: c.id } }); if (r.ok) location.assign(r.url); else setError(L(r.message)); }
@@ -114,7 +114,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       {(owner || (mandatary && c.requesterRole === 'MANDATARY' && c.mandateChecked)) && <div className="c5-actions">
         {c.requesterRole === 'MANDATARY' && <span className="c5-note">{L('Demande sur mandat de')} {c.mandatorName} · {L(c.mandateChecked ? 'mandat vérifié' : 'mandat en cours de vérification')}</span>}
         {c.payable && <button className="c5-btn small" disabled={busy} onClick={() => void payNow(c)}>{L('Payer')} {priceFmt(c.quote.sankofaTotal)}</button>}
-        {c.paymentStatus === 'PENDING' && <span className="c5-note">{L('Paiement en attente de confirmation.')}</span>}
+        {c.paymentStatus === 'PENDING' && <><span className="c5-note">{L('Paiement en attente de confirmation.')}</span><button className="c5-btn secondary small" disabled={busy} onClick={() => void payNow(c)}>{L('Reprendre mon paiement')}</button></>}
         {c.status === 'QUOTED' && c.paid && !c.actsDocumentIds.length && <button className="c5-btn small" disabled={busy} onClick={() => void act(c, 'acts')}>{L('Préparer mes actes')}</button>}
         {['QUOTED', 'ACTS_DRAFTED'].includes(c.status) && <>
           <select aria-label={L('Décision signée')} value={pick[c.id] ?? ''} onChange={e => setPick(p => ({ ...p, [c.id]: e.target.value }))}><option value="">{L('Choisis la décision signée dans tes documents')}</option>{data.documents.filter(d => !c.actsDocumentIds.includes(d.id)).map(d => <option key={d.id} value={d.id}>{d.name} · {day(d.createdAt)}</option>)}</select>
@@ -131,7 +131,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
 
     {canRequest && step === 0 && <div className="cc-step">
       <p className="cc-step-n">{L('Étape')} 1 / {total}</p>
-      <div className="cc-choices">{CHANGE_TYPES.map(t => { const ready = openTypesFor(business.country).includes(t); const allowed = stageAllows(stage, t).ok; return <button key={t} type="button" className={`cc-choice${type === t ? ' on' : ''}`} disabled={!ready || !allowed} aria-pressed={type === t} onClick={() => { if (t !== type) { setType(t); setA(t === 'NOM' ? { currentName: business.name } : t === 'ACTIVITE' ? { currentActivity: business.activity ?? '' } : t === 'CLOTURE' && facts ? { dissolution: facts, rccm: facts.rccm } : {}); } }}>{L(CHANGE_LABEL[t])}{!ready ? <small>{L('Bientôt')}</small> : !allowed && t === 'CLOTURE' ? <small>{L('Après la fermeture')}</small> : null}</button>; })}</div>
+      <div className="cc-choices">{CHANGE_TYPES.map(t => { const ready = openTypesFor(business.country).includes(t); const allowed = stageAllows(stage, t).ok; return <button key={t} type="button" className={`cc-choice${type === t ? ' on' : ''}`} disabled={!ready || !allowed} aria-pressed={type === t} onClick={() => { if (t !== type) { setType(t); setA(t === 'NOM' ? { currentName: business.name } : t === 'ACTIVITE' ? { currentActivity: business.activity ?? '' } : t === 'CLOTURE' && facts ? { dissolution: facts, rccm: facts.rccm } : {}); } }}>{L(CHANGE_LABEL[t])}{!ready ? <small>{L('Bientôt')}</small> : !allowed && t === 'CLOTURE' ? <small>{L('Après la fermeture')}</small> : isComplexChange(t) ? <small>{L('Sur devis')}</small> : null}</button>; })}</div>
       {type === 'SIEGE' && <>
         <p>{L('Le nouveau siège reste-t-il dans le pays ?')} ({changeCountryName(business.country)})</p>
         <div className="cc-choices">{choice('sameCountry', true, 'Oui')}{choice('sameCountry', false, 'Non')}</div>
@@ -420,7 +420,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
       <p className="cc-step-n">{L('Étape')} {total} / {total}</p>
       <div className="c5-row"><span>{L('Entreprise')}<small>{business.name}</small></span></div>
       {summaryLines(type, check.value, true).map(([k, v]) => <div key={k} className="c5-row"><span>{L(k)}<small>{shown(v)}</small></span></div>)}
-      <QuoteLines lines={quote({ sankofaFee: data.fee, registryFee: null, country: business.country }).lines} fmt={priceFmt} />
+      <QuoteLines lines={quote({ sankofaFee: requestFee(type), registryFee: null, country: business.country, estimate: isComplexChange(type) }).lines} fmt={priceFmt} />
       <p className="c5-note">{L('Pièces pour le dépôt')} : {documentsFor(type, check.value, business.legalForm, business.country).map(d => L(d)).join(' · ')}</p>
       <label className="cc-consent"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> {L(mandatary ? 'J’agis sur mandat du dirigeant et je confie à Sankofa la préparation et le suivi de cette modification.' : 'Je suis le gérant et je confie à Sankofa la préparation et le suivi de cette modification.')}</label>
       <div className="c5-actions"><button className="c5-btn secondary" onClick={() => setStep(total - 2)}>{L('Retour')}</button><button className="c5-btn" disabled={busy || !consent} onClick={() => void send()}>{L('Envoyer ma demande')}</button></div>

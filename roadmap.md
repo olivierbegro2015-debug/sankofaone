@@ -179,3 +179,18 @@
 - [ ] 29 déc. 17:21 : alerte de paiement aussi sur WhatsApp au +225 07 77 34 61 36 (choix « les 2 ») : codée, message soumis à Meta (en attente d’approbation), essais sans envoi réel. Reste : approbation Meta, publication, premier envoi réel à vérifier.
 - [x] 29 déc. 17:16 : question WhatsApp du pays avec « Côte d’Ivoire » / « CI » en exemple, dans les cinq langues. Non publié.
 - [ ] 29 déc. 17:16 : GitHub et VPS automatiques : GitHub et l’image Docker se mettent à jour ; reste à installer la reprise automatique sur le VPS (docs/vps-mise-a-jour.md), à faire par Olivier.
+
+## 30 décembre — Cahier « Offres, créateurs et Wave » (V2.0)
+- [x] Associations / OSC / SCI / formes sans prix : plus jamais 20 000 FCFA ; devis obligatoire ; minimums des 12 catégories validés par Olivier.
+- [x] Modifications complexes (fermeture, capital hausse/baisse, vente de parts) : prix fixé avec le devis, au moins 50 000 FCFA.
+- [x] Devis en base (minimum protégé, 15 jours, acceptation, historique), onglet « Devis » au back-office, demandes Groupe / Institution.
+- [x] « Nos offres » : treize sections, guide 4 questions, services à la carte avec recherche, comparateur, cinq langues, essais 1280/390/360.
+- [x] Wave : exige paiement réussi ET session terminée ; montant différent signalé à l'équipe sans activation.
+- [x] Créateurs : campagnes préparées au back-office (brouillon, approbation, clôture) ; aucune activation possible.
+- [ ] Créateurs, suite : codes au paiement (web, WhatsApp), liens et QR, tableau du créateur, commissions après paiement.
+- [ ] Offres, restes : vraies captures des modules, avis autorisés (rubrique masquée), limites chiffrées des offres à vérifier, abonné renvoyé vers ses outils, pack Entrepreneur 360° (à approuver).
+- [ ] Une seule tentative de paiement active par achat (aujourd'hui : par clic) ; tableau quotidien des paiements avec export.
+- [x] Relecture : un seul paiement de création par entreprise et reprise d'un paiement resté sans lien (devis, modifications).
+- [ ] Même reprise à ajouter aux états financiers (paiement encore fermé).
+- [ ] Essai réel d'un devis payé par Wave et d'une notification (Olivier).
+- [ ] Autres cahiers (17 et 19 déc., PNRI, WhatsApp complet) : non avancés le 30 décembre.
