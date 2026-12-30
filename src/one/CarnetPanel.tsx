@@ -15,6 +15,7 @@ import { CARNET_DRAFT_LABELS, canRedate, keepable, pendingTotals, redateCarnetIn
 import { carnetDraftCount, deleteCarnetDraft, listCarnetDrafts, readCarnetView, saveCarnetDraft, saveCarnetView, sendCarnetDrafts, vaultStatus, type VaultStatus } from './offlineVault';
 import { DeskVaultGate, type VaultGateCopy } from './desk/DeskVaultGate';
 import { reportLoadError } from './loadError';
+import { wholeAmount } from './wholeAmount';
 import { L, appLocale, wholeNumber } from './appI18n';
 import { ACCOUNTS, ACCOUNT_LABEL, KIND_LABEL, inputError, receivedTotal, reminderMessage, type Account, type CarnetOp, type OpInput, type OpKind } from './carnet';
 import { PhotoField, PhotoViewer, sendPhoto, type PickedPhoto } from './CarnetPhotoField';
@@ -30,12 +31,12 @@ const VAULT_COPY: VaultGateCopy = {
   locked: 'Tape ta phrase secrète pour ouvrir ce que ton carnet garde sur ce téléphone.',
   unsupported: 'Ce téléphone ne permet pas de garder ton carnet sans réseau (navigation privée ou stockage désactivé).',
 };
-const deviceToday = () => new Date().toISOString().slice(0, 10);
+// Hors connexion, le jour du téléphone (heure locale) ; le serveur revérifie avec celui de l’entreprise.
+const deviceToday = () => new Date().toLocaleDateString('en-CA');
 /** Lecture impossible faute de réseau (et non refus du serveur). */
 const networkDown = (e: unknown) => e instanceof ApiRequestError ? e.code === 'OFFLINE' : e instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine);
 type Mode = Exclude<OpKind, 'CANCEL'>;
 type Form = { stockId: string; stockQuantity: string; amount: string; cash: string; mobile: string; bank: string; account: Account; toAccount: Account; customer: string; label: string; reason: string; opDate: string; dueDate: string };
-const digits = (v: string) => v.replace(/\D/g, '').slice(0, 13);
 const newRef = () => crypto.randomUUID();
 const formOf = (i: OpInput): Form => ({ stockId: i.stockId ?? '', stockQuantity: i.stockQuantity == null ? '' : String(i.stockQuantity), amount: String(i.amount), cash: i.received?.CASH ? String(i.received.CASH) : '', mobile: i.received?.MOBILE ? String(i.received.MOBILE) : '', bank: i.received?.BANK ? String(i.received.BANK) : '', account: i.account ?? 'CASH', toAccount: i.toAccount ?? 'MOBILE', customer: i.customer ?? '', label: i.label ?? '', reason: '', opDate: i.opDate, dueDate: i.dueDate ?? '' });
 const blank = (today: string): Form => ({ stockId: '', stockQuantity: '', amount: '', cash: '', mobile: '', bank: '', account: 'CASH', toAccount: 'MOBILE', customer: '', label: '', reason: '', opDate: today, dueDate: '' });
@@ -44,8 +45,8 @@ const TITLE: Record<Mode, string> = { SALE: 'Enregistrer une vente', EXPENSE: 'E
 
 /** COP-02 : le solde affiché vaut à l'heure de la dernière opération enregistrée, jamais « à l'instant ». */
 export const lastKnownAt = (ops: readonly { recordedAt: string }[]) => ops.reduce<string | null>((d, o) => (d === null || o.recordedAt > d ? o.recordedAt : d), null);
-function LastKnown({ ops }: { ops: readonly CarnetOp[] }) {
-  const at = lastKnownAt(ops);
+function LastKnown({ ops, at: known }: { ops: readonly CarnetOp[]; at?: string | null }) {
+  const at = known ?? lastKnownAt(ops);
   return <p className="cn-hint cn-asof" data-testid="carnet-asof">{at ? `${L('Dernier solde connu')} : ${new Date(at).toLocaleString(appLocale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} (${L('dernière opération enregistrée')}).` : L('Aucune opération enregistrée : le solde n’est pas encore connu.')}</p>;
 }
 
@@ -270,7 +271,13 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
     void send(input, mode === 'CLOSE' ? L('Journée clôturée.') : L('C’est enregistré.'));
   }
   const describe = (field: string) => error?.field === field ? { 'aria-invalid': true, 'aria-describedby': `${uid}-err` } : {};
-  const amountField = (label: string, hint?: ReactNode) => <label>{L(label)} ({unit})<input inputMode="numeric" autoComplete="off" value={form.amount} onChange={e => set({ amount: digits(e.target.value) })} {...describe('amount')} />{hint}</label>;
+  // Virgule, point ou signe : la saisie est refusée avec une explication, jamais transformée en silence.
+  const typed = (key: 'amount' | 'cash' | 'mobile' | 'bank', raw: string) => {
+    const v = wholeAmount(raw);
+    if (v === null) setError({ field: key === 'amount' ? 'amount' : 'received', message: L('Écris le montant en chiffres, sans virgule.') });
+    else { set({ [key]: v }); if (error?.field === (key === 'amount' ? 'amount' : 'received')) setError(null); }
+  };
+  const amountField = (label: string, hint?: ReactNode) => <label>{L(label)} ({unit})<input inputMode="numeric" autoComplete="off" value={form.amount} onChange={e => typed('amount', e.target.value)} {...describe('amount')} />{hint}</label>;
   const accountChoice = (label: string, value: Account, onPick: (a: Account) => void, field: string) => <div className="cn-choice" role="group" aria-label={L(label)} {...describe(field)}><span>{L(label)}</span><div className="c5-chips-row">{accounts.map(a => <button key={a} type="button" className="c5-opt c5-opt-sm" aria-pressed={value === a} onClick={() => onPick(a)}>{L(ACCOUNT_LABEL[a])}</button>)}</div></div>;
   const dateText = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(appLocale(), { day: 'numeric', month: 'long' });
   const cancelled = new Set(view.ops.filter(o => o.kind === 'CANCEL').map(o => o.cancelsId));
@@ -283,7 +290,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
   return <section className="c5-panel cn" aria-label={L('Mon carnet du jour')}>
     <h2 className="c5-panel-title"><BookOpenCheck size={18} aria-hidden /> {L('Mon carnet du jour')} <small className="cn-date">{dateText(view.today)}</small></h2>
     <AmountToggle />
-    {offlineView && <p className="c5-note" role="status" data-testid="carnet-stale"><WifiOff size={15} aria-hidden /> {L('Hors connexion : chiffres connus le')} {new Date(stale ?? lastKnownAt(view.ops) ?? Date.now()).toLocaleString(appLocale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</p>}
+    {offlineView && <p className="c5-note" role="status" data-testid="carnet-stale"><WifiOff size={15} aria-hidden /> {L('Hors connexion : chiffres connus le')} {new Date(stale ?? view.lastKnownAt ?? lastKnownAt(view.ops) ?? Date.now()).toLocaleString(appLocale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</p>}
     <dl className="cn-figures">
       <div><dt><ShoppingBag size={18} aria-hidden /> {L('Vendu aujourd’hui')}</dt><dd>{money(view.day.sold)}</dd><small>{L('Ce que mes clients ont acheté.')}</small></div>
       <div><dt><Wallet size={18} aria-hidden /> {L('Reçu aujourd’hui')}</dt><dd>{money(view.day.received)}</dd><small>{L('L’argent vraiment entré.')}</small></div>
@@ -293,7 +300,7 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
       {accounts.map(a => <div key={a} className={s.balances[a] < 0 ? 'cn-neg' : ''}><dt>{L(ACCOUNT_LABEL[a])}</dt><dd>{money(s.balances[a])}</dd></div>)}
       <div><dt>{L('Dépensé aujourd’hui')}</dt><dd>{money(view.day.spent)}</dd></div>
     </dl>
-    <LastKnown ops={view.ops} />
+    <LastKnown ops={view.ops} at={view.lastKnownAt} />
     {cashier && <p className="c5-note" role="status" data-testid="carnet-cashier">{L('Accès caissier : tu notes les ventes, les dépenses, les règlements des clients et la clôture de la caisse du jour. Les annulations, la banque et les autres mouvements restent au dirigeant.')}</p>}
     {accounts.some(a => s.balances[a] < 0) && <p className="c5-note" role="status">{L('Un solde est en dessous de zéro : il manque sans doute une entrée d’argent ou ton argent de départ.')}</p>}
     {view.total === 0 && !cashier && <p className="c5-note">{L('Commence par écrire l’argent que tu as déjà en caisse (« Autre mouvement » puis « Argent de départ »), puis note chaque vente.')}</p>}
@@ -316,9 +323,9 @@ export function CarnetPanel({ businessId, businessName, records = [] }: { busine
         {amountField('Montant de la vente')}
         <label>{L('Qu’as-tu vendu ? (facultatif)')}<input value={form.label} maxLength={200} onChange={e => set({ label: e.target.value })} /></label>
         <fieldset className="cn-split" {...describe('received')}><legend>{L('Combien as-tu reçu maintenant ?')}</legend>
-          <label>{L('En espèces')}<input inputMode="numeric" value={form.cash} onChange={e => set({ cash: digits(e.target.value) })} /></label>
-          <label>{L('Par Mobile Money')}<input inputMode="numeric" value={form.mobile} onChange={e => set({ mobile: digits(e.target.value) })} /></label>
-          {!cashier && <label>{L('À la banque')}<input inputMode="numeric" value={form.bank} onChange={e => set({ bank: digits(e.target.value) })} /></label>}
+          <label>{L('En espèces')}<input inputMode="numeric" value={form.cash} onChange={e => typed('cash', e.target.value)} /></label>
+          <label>{L('Par Mobile Money')}<input inputMode="numeric" value={form.mobile} onChange={e => typed('mobile', e.target.value)} /></label>
+          {!cashier && <label>{L('À la banque')}<input inputMode="numeric" value={form.bank} onChange={e => typed('bank', e.target.value)} /></label>}
           <button type="button" className="c5-btn secondary small" onClick={() => set({ cash: form.amount, mobile: '', bank: '' })}>{L('Tout reçu en espèces')}</button>
         </fieldset>
         <p className={`cn-rest ${due > 0 ? 'cn-due' : ''}`} aria-live="polite">{L('Reste à recevoir')} : <b>{live(Math.max(0, due))}</b></p>
@@ -446,7 +453,7 @@ export function CarnetToday({ businessId, onOpen }: { businessId: string; onOpen
       <div><dt><Wallet size={18} aria-hidden /> {L('Ce que je peux utiliser aujourd’hui')}</dt><dd>{(hide ? HIDDEN_AMOUNT : wholeNumber(available))} <small>{unit}</small></dd><small>{L('Caisse')} {(hide ? HIDDEN_AMOUNT : wholeNumber(s.balances.CASH))} · {L('Mobile Money')} {(hide ? HIDDEN_AMOUNT : wholeNumber(s.balances.MOBILE))} · {L('Banque')} {(hide ? HIDDEN_AMOUNT : wholeNumber(s.balances.BANK))}</small></div>
       <div className={s.totalDue > 0 ? 'cn-due' : ''}><dt><HandCoins size={18} aria-hidden /> {L('Qui doit me payer ?')}</dt><dd>{hide ? HIDDEN_AMOUNT : wholeNumber(s.totalDue)} <small>{unit}</small></dd><small>{owing.length === 0 ? L('Personne ne te doit d’argent dans ce carnet.') : `${owing.length} ${L('client(s)')} · ${owing.slice(0, 2).map(r => r.customer).join(', ')}${owing.length > 2 ? '…' : ''}`}</small></div>
     </dl>
-    <LastKnown ops={view.ops} />
+    <LastKnown ops={view.ops} at={view.lastKnownAt} />
     <div className="cn-actions">{view.canWrite && <button type="button" className="c5-btn" onClick={onOpen}><ShoppingBag size={18} aria-hidden /> {L('Enregistrer une vente')}</button>}<button type="button" className="c5-btn secondary" onClick={onOpen}>{L('Voir ma journée')}</button></div>
   </section>;
 }

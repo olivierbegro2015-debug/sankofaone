@@ -129,6 +129,7 @@ export async function businessRoutes(ctx: EngineContext, method: string, parts: 
     if (c === 'precheck') return result;
     if (!FEATURES.v52_portable_dossier) fail(404, 'NOT_FOUND', 'Point d’accès inconnu.');
     owner(business);
+    await burstGuard();
     const { buildPortableDossier } = await import('./v52/portableDossier.server');
     const raw = await q(db.from('businesses').select('*').eq('id', bid).single()) as Row;
     let out;

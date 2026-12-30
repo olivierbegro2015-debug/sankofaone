@@ -1,7 +1,7 @@
 // Deterministic intent recognition, never an authorization or a business write.
 export type WaIntent = { feature: string; values: Record<string, string | number | boolean> };
 export function normalizeWaCommand(input: string): string {
-  return input.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').replace(/\s+/g, ' ').toUpperCase();
+  return input.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[’']/g, ' ').replace(/\s+/g, ' ').toUpperCase();
 }
 const commands: Record<string, string> = {
   CARNET: 'carnet', 'MON CARNET': 'carnet', FACTURE: 'invoices', FACTURES: 'invoices', DEVIS: 'invoices', INVOICE: 'invoices', QUOTE: 'invoices', 'MES DEVIS': 'invoices', DOSSIERS: 'dossiers', ENTREPRISE: 'dossiers', PAIEMENT: 'payments', PAYMENT: 'payments', FNE: 'fne',

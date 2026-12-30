@@ -1,5 +1,6 @@
 // Devis et factures par WhatsApp, côté serveur. Tout passe par le moteur du site (rôle, abonnement, numérotation,
 // journal) ; les écritures et les listes demandent le code secret WhatsApp, ou la confirmation dans le compte.
+import { businessDay } from './businessDay';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { COUNTRIES } from './countries';
 import type { BotState, BotTurn } from './whatsappBot';
@@ -17,7 +18,6 @@ import type { RecordItem } from './types';
 
 type Db = SupabaseClient<any>;
 type CarnetLink = { stock?: StockArticle[]; stockWarning?: boolean; stockAfter?: number | null; linked: boolean; amount: number; canLink: boolean };
-const today = () => new Date().toISOString().slice(0, 10);
 const fcfaZone = (country: string) => { const currency = COUNTRIES.find(c => c.code === country)?.currency; return currency === 'XOF' || currency === 'XAF'; };
 
 export async function waSalesBusinesses(db: Db, userId: string, country: string | null): Promise<{ list: WaSalesBusiness[]; cashierOnly: boolean }> {
@@ -80,7 +80,7 @@ export async function beginWaSales(db: Db, userId: string | null, state: BotStat
   if (cashierOnly) return turnOf(state, null, t(lang, ['En tant que caissier, tu as accès au carnet seulement. Envoie CARNET.', 'As a cashier you only have the cash book. Send CARNET.', 'Como caixa só tens o livro de caixa. Envia CARNET.', 'Como cajero solo tienes el libro de caja. Envía CARNET.', 'بصفتك أمين صندوق لديك الدفتر فقط. أرسل CARNET.']));
   if (!list.length) return turnOf(state, null, waNativeMessage('none', lang));
   const { pinConfigured } = await import('./whatsappPin.server');
-  const data = startSalesData(userId, crypto.randomUUID(), today(), now, await pinConfigured(db, userId), list);
+  const data = startSalesData(userId, crypto.randomUUID(), businessDay(state.country), now, await pinConfigured(db, userId), list);
   if (data.businessId) { const why = await openBusiness(db, userId, data, lang); if (why !== null) return turnOf(state, null, `🧾 ${data.name}\n${why}\nMENU`); }
   return turnOf(state, data, salesPrompt(data, lang, list));
 }
@@ -93,7 +93,7 @@ export async function continueWaSales(db: Db, userId: string, state: BotState, c
     const { error } = await db.from('whatsapp_messages').update({ body: '[code secret masqué]' }).eq('meta_message_id', messageId).eq('direction', 'in');
     if (error) throw new Error(`whatsapp pin mask failed: ${error.code}`);
   }
-  const data = current.step === 'code' ? current : { ...current, today: today() };
+  const data = current.step === 'code' ? current : { ...current, today: businessDay(current.country || state.country) };
   if (current.step === 'stock' && input.trim() === '9' && (current.stockMore || (current.stockPage ?? 0)>0)) {
     const engine=await engineFor(db,userId); if (engine) { const next=await nextWaStockPage(engine,current.businessId!,current,true); return turnOf(state,next,salesPrompt(next,lang)); }
   }

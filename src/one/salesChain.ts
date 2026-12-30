@@ -4,13 +4,13 @@
 // (reference inv-<invoice id>), so the same money is never written twice.
 import { FNE_FIELDS } from './eInvoice';
 import { activeOps, carnetState, type CarnetOp } from './carnet';
+import { isCalendarDate as isDate } from './businessDay';
 
 export const QUOTE = 'QUOTE';
 /** Fields the client may send for an invoice or a quote; everything else is set by the server. */
 export const INVOICE_CLIENT_FIELDS: readonly string[] = ['client', 'description', 'quantity', 'unitPrice', 'currency', 'creditFor', 'docType', 'validUntil', ...FNE_FIELDS];
 
 type Data = Record<string, unknown>;
-const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
 export const isQuote = (data: Data | null | undefined) => data?.['docType'] === QUOTE;
 export const quoteConverted = (data: Data | null | undefined) => typeof data?.['convertedTo'] === 'string' && data['convertedTo'] !== '';
 /** After its last day of validity the quote is shown as expired; the owner still decides whether to honour it. */
@@ -65,9 +65,19 @@ export function linkedInvoiceIds(ops: readonly OpRef[]): string[] {
   return [...new Set(ops.filter(o => o.kind === 'SALE' && !cancelled.has(o.id)).map(o => invoiceIdOf(o.clientRef)).filter((x): x is string => x !== null))];
 }
 
+/** Avoirs émis après l’écriture : `net` = montant actuel de chaque facture avoirs déduits ; la vente du carnet
+ *  garde son montant d’origine, la différence n’est simplement plus due. */
+export function creditReductions(ops: readonly CarnetOp[], net: ReadonlyMap<string, number>): Map<string, number> {
+  return new Map(activeOps(ops).flatMap(o => {
+    const id = o.kind === 'SALE' ? invoiceIdOf(o.clientRef) : null;
+    const now = id ? net.get(id) : undefined;
+    return now !== undefined && o.amount > now ? [[o.id, o.amount - Math.max(0, now)] as const] : [];
+  }));
+}
+
 /** For each invoice written in the carnet, what the carnet says is still owed on it (0 once fully paid). */
-export function invoiceCarnetDue(ops: readonly CarnetOp[]): Map<string, number> {
-  const due = new Map(carnetState(ops).receivables.flatMap(r => r.sales.map(s => [s.saleId, s.due] as const)));
+export function invoiceCarnetDue(ops: readonly CarnetOp[], reductions?: ReadonlyMap<string, number>): Map<string, number> {
+  const due = new Map(carnetState(ops, reductions).receivables.flatMap(r => r.sales.map(s => [s.saleId, s.due] as const)));
   return new Map(activeOps(ops).flatMap(o => {
     const id = o.kind === 'SALE' ? invoiceIdOf(o.clientRef) : null;
     return id ? [[id, Math.max(0, due.get(o.id) ?? 0)] as const] : [];

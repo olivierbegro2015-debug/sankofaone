@@ -2,7 +2,7 @@ import { callbackAssignment, callbackVisible, CALLBACK_DELAY_MS } from './census
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { sessionOf } from './sessionClaims';
-import { censusDemographics, normalizeSelfCensus, selfCensusError, censusSeesIndividuals, maskSmallGroups, maskDemographics, callbackTask, CALLBACK_PHONE_ERROR } from './selfCensus';
+import { censusDemographics, normalizeSelfCensus, selfCensusError, censusSeesIndividuals, maskSmallGroups, maskChannels, maskDemographics, type DeskDemographics, callbackTask, CALLBACK_PHONE_ERROR } from './selfCensus';
 
 export type SelfCensusView = { answers: Record<string, string | number | boolean>; commune: string; orientation: { labels?: string[]; note?: string }; status: string; consentReminders: boolean; consentShare: boolean; updatedAt: string } | null;
 
@@ -29,7 +29,14 @@ export const submitSelfCensus = createServerFn({ method: 'POST' })
     catch { return { ok: false, message: 'Enregistrement impossible. Réessaie.' }; }
   });
 
-export type SelfCensusDesk = { canAssign: boolean; advisers: { userId: string; name: string }[]; demographics: ReturnType<typeof censusDemographics>; total: number; byCommune: [string, number][]; byPath: [string, number][]; byIncome: [string, number][]; web: number; whatsapp: number; shared: { firstName: string; activity: string; commune: string; path: string; channel: string; at: string }[]; callbacks: { id: string; firstName: string; activity: string; commune: string; unknown: string[]; contact: string | null; channel: string; at: string; assignee: string | null; assigneeName: string; dueAt: string }[] };
+export type SelfCensusDesk = { canAssign: boolean; advisers: { userId: string; name: string }[]; demographics: DeskDemographics; total: number; byCommune: [string, number][]; byPath: [string, number][]; byIncome: [string, number][]; web: number | null; whatsapp: number | null; shared: { firstName: string; activity: string; commune: string; path: string; channel: string; at: string }[]; callbacks: { id: string; firstName: string; activity: string; commune: string; unknown: string[]; contact: string | null; channel: string; at: string; assignee: string | null; assigneeName: string; dueAt: string }[] };
+
+/** Same two checks as sankofaApi: the desk reads and acts only after the second code. */
+async function requireSecondCode(db: any, context: { userId: string; claims: Parameters<typeof sessionOf>[0] }): Promise<void> {
+  const { secondStepMissing, staffSecondCodeMissing } = await import('./authOtp.server');
+  if (await secondStepMissing(db, context.userId, sessionOf(context.claims))) throw new Error('Confirme d’abord ton code de connexion.');
+  if (await staffSecondCodeMissing(db, context.userId)) throw new Error('Active d’abord ton second code de connexion dans « Aide / paramètres », puis reviens ici.');
+}
 
 /** Desk role of the caller, or ADMIN for a global or Ivorian administrator, else null. */
 async function viewerRole(db: any, context: { userId: string; supabase: any }): Promise<string | null> {
@@ -47,6 +54,7 @@ export const listSelfCensusForDesk = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<SelfCensusDesk> => {
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    await requireSecondCode(db, context);
     const role = await viewerRole(db, context);
     if (!role) throw new Error('Réservé au guichet GUDE-PME et à l’administration.');
     const canAssign = censusSeesIndividuals(role);
@@ -67,7 +75,7 @@ export const listSelfCensusForDesk = createServerFn({ method: 'GET' })
     return {
       canAssign, advisers,
       demographics: maskDemographics(totals.data as ReturnType<typeof censusDemographics>),
-      total: rows.length, web: rows.filter(r => r.channel === 'WEB').length, whatsapp: rows.filter(r => r.channel === 'WHATSAPP').length,
+      total: rows.length, ...maskChannels(rows.filter(r => r.channel === 'WEB').length, rows.filter(r => r.channel === 'WHATSAPP').length),
       byCommune: maskSmallGroups(count(rows.map(r => r.commune || '—'))).slice(0, 21), byPath: maskSmallGroups(count(rows.map(label))), byIncome: maskSmallGroups(count(rows.map(r => String((r.answers as Record<string, unknown>)['income'] ?? '')))),
       shared: !censusSeesIndividuals(role) ? [] : rows.filter(r => r.consent_share).slice(0, 200).map(r => { const a = r.answers as Record<string, string>; return { firstName: a['firstName'] ?? '', activity: a['activity'] ?? '', commune: r.commune, path: label(r), channel: r.channel, at: r.created_at }; }),
       // Tâches de rappel : fiches partagées avec une réponse « Je ne sais pas », pas encore rappelées.
@@ -88,6 +96,7 @@ export const markSelfCensusCallback = createServerFn({ method: 'POST' })
   .validator((d: unknown) => { const id = (d as { id?: unknown } | null)?.id; if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Fiche inconnue.'); return { id }; })
   .handler(async ({ data, context }): Promise<{ ok: boolean; message?: string }> => {
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    await requireSecondCode(db, context);
     const role = await viewerRole(db, context);
     if (!role) throw new Error('Réservé au responsable du guichet GUDE-PME et à l’administration.');
     const { markCensusCallback } = await import('./selfCensus.server');
@@ -104,6 +113,7 @@ export const assignSelfCensusCallback = createServerFn({ method: 'POST' })
   })
   .handler(async ({ data, context }): Promise<{ ok: boolean; message?: string }> => {
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    await requireSecondCode(db, context);
     if (!censusSeesIndividuals(await viewerRole(db, context))) throw new Error('Réservé à la direction du guichet.');
     const { callbackAdvisers, assignCensusCallback } = await import('./selfCensus.server');
     const adviser = (await callbackAdvisers(db)).find(a => a.userId === data.userId);

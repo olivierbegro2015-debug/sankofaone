@@ -2,6 +2,7 @@ import { addTranslations } from './appI18n';
 
 // Recensement en 4 étapes et nouveaux libellés du back-office. [en, pt, es, ar]
 addTranslations({
+  'moins de 10': ['under 10', 'menos de 10', 'menos de 10', 'أقل من 10'],
   'Télécharger mon reçu de recensement': ['Download my census receipt', 'Descarregar o meu recibo de recenseamento', 'Descargar mi recibo del censo', 'تنزيل إيصال الإحصاء'],
   'Reçu de recensement': ['Census receipt', 'Recibo de recenseamento', 'Recibo del censo', 'إيصال الإحصاء'],
   'Date': ['Date', 'Data', 'Fecha', 'التاريخ'],

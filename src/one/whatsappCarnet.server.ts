@@ -16,9 +16,9 @@ import type { InboundMediaRef } from './whatsappMedia';
 import type { WaLang } from './whatsappTransactionCatalog';
 import type { CarnetView } from './carnetOffline';
 import type { CarnetOp } from './carnet';
+import { businessDay } from './businessDay';
 
 type Db = SupabaseClient<any>;
-const today = () => new Date().toISOString().slice(0, 10);
 
 export async function waCarnetBusinesses(db: Db, userId: string, country: string | null): Promise<WaCarnetBusiness[]> {
   const { data: members, error } = await db.from('memberships').select('business_id,role').eq('user_id', userId).in('role', ['OWNER', 'CASHIER']).limit(50);
@@ -29,7 +29,7 @@ export async function waCarnetBusinesses(db: Db, userId: string, country: string
   if (readError) throw new Error(`whatsapp carnet businesses ${readError.code}`);
   const all = (rows ?? []) as { id: string; name: string; country: string }[];
   const here = all.filter(b => b.country === country);
-  return (here.length ? here : all).slice(0, 9).map(b => ({ id: String(b.id), name: String(b.name), currency: COUNTRIES.find(c => c.code === b.country)?.currency ?? 'XOF', cashier: roles.get(String(b.id)) === 'CASHIER' }));
+  return (here.length ? here : all).slice(0, 9).map(b => ({ id: String(b.id), name: String(b.name), currency: COUNTRIES.find(c => c.code === b.country)?.currency ?? 'XOF', cashier: roles.get(String(b.id)) === 'CASHIER', country: String(b.country) }));
 }
 
 async function engineFor(db: Db, userId: string) {
@@ -74,7 +74,9 @@ export async function beginWaCarnet(db: Db, userId: string | null, state: BotSta
   if (!businesses.length) return turnOf(state, null, waNativeMessage('none', lang));
   const { pinConfigured } = await import('./whatsappPin.server');
   if (!(await pinConfigured(db, userId))) return turnOf(state, null, SETUP[lang]);
-  const data = applyStart(startCarnetData(userId, crypto.randomUUID(), today(), now, businesses), start);
+  const started = applyStart(startCarnetData(userId, crypto.randomUUID(), businessDay(state.country), now, businesses), start);
+  // La date est celle du pays du carnet choisi.
+  const data = started.country ? { ...started, today: businessDay(started.country) } : started;
   if (data.businessId) { const why = await openBusiness(db, userId, data); if (why !== null) return turnOf(state, null, `📒 ${data.name}\n${why}\nMENU`); }
   return turnOf(state, data, prompt(data, lang, businesses));
 }
@@ -89,7 +91,7 @@ export async function continueWaCarnet(db: Db, userId: string, state: BotState, 
     if (error) throw new Error(`whatsapp pin mask failed: ${error.code}`);
   }
   // The day changes while a conversation stays open: what is not yet at the code step takes today's date.
-  const data = current.step === 'code' ? current : { ...current, today: today() };
+  const data = current.step === 'code' ? current : { ...current, today: businessDay(current.country ?? state.country) };
   if (data.step === 'stock' && input.trim() === '9' && (data.stockMore || (data.stockPage ?? 0)>0)) {
     const engine=await engineFor(db,userId); if (engine) { const next=await nextWaStockPage(engine,data.businessId!,data,true); return turnOf(state,next,prompt(next,lang)); }
   }
@@ -111,7 +113,7 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaCarn
   const engine = await engineFor(db, userId);
   if (!engine) return turnOf(state, null, 'Ton compte n’a pas pu être vérifié. Rien n’a été fait.');
   const path = `/v2/businesses/${data.businessId}/carnet`;
-  const home = carnetHome(data, crypto.randomUUID(), today(), now);
+  const home = carnetHome(data, crypto.randomUUID(), businessDay(data.country ?? state.country), now);
   const cur = data.currency;
   const forget = t(lang, CARNET_SAID.forget);
   const balances = (v: CarnetView) => accountsFor(data).map(a => `${t(lang, ACCOUNT_WORDS[a])} : ${money(v.state.balances[a], cur)}`);

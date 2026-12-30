@@ -1,11 +1,12 @@
 // Engine routes of the quote → invoice → carnet chain (rules in salesChain.ts); reached only through recordRoutes.
-import { carnetRoutes, loadCarnetOps, loadCarnetStock } from './carnet.server';
+import { carnetRoutes, loadCarnetOps, loadCarnetStock, loadCreditReductions } from './carnet.server';
+import { businessDay } from './businessDay';
 import { fail, now, object, toRecord, validateData } from './engineBase.server';
 import type { Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';
 import { invoiceAmount } from './insights';
 import { invoiceReference } from './invoiceNumber';
-import { convertError, invoiceCarnetDue, invoiceCarnetError, invoiceCarnetLink, quoteConverted } from './salesChain';
+import { INVOICE_CLIENT_FIELDS, convertError, invoiceCarnetDue, invoiceCarnetError, invoiceCarnetLink, quoteConverted } from './salesChain';
 import type { Business, RecordItem } from './types';
 
 /** An invoice paid through the carnet must not be shown as unpaid: what is still owed there travels with the record. */
@@ -13,7 +14,8 @@ export async function withCarnetDue(ctx: Pick<EngineContext, 'db' | 'q'>, busine
   if (!records.some(r => r.kind === 'invoices' && (r.status === 'APPROVED' || r.status === 'PAID'))) return records;
   const linked = await ctx.q(ctx.db.from('carnet_ops').select('id').eq('business_id', businessId).like('client_ref', 'inv-%').limit(1)) as Row[] | null;
   if (!linked?.length) return records;
-  const due = invoiceCarnetDue(await loadCarnetOps(ctx, businessId));
+  const ops = await loadCarnetOps(ctx, businessId);
+  const due = invoiceCarnetDue(ops, await loadCreditReductions(ctx, businessId, ops));
   return records.map(r => r.kind === 'invoices' && due.has(r.id) ? { ...r, carnetDue: due.get(r.id) as number } : r);
 }
 
@@ -36,7 +38,9 @@ export async function salesChainRoutes(ctx: EngineContext, business: Business, m
       const marked = await q(db.from('records').update({ data: { ...record.data, convertedTo: invoiceId, acceptedAt: now() }, updated_at: now() }).eq('id', record.id).eq('business_id', bid).eq('status', 'DRAFT').eq('revision', record.revision).select('id').maybeSingle());
       if (!marked) fail(409, 'CONCURRENT_UPDATE', 'Ce devis a changé. Actualise avant de réessayer.');
     }
-    const fields = validateData('invoices', { client: record.data['client'], ...(record.data['description'] ? { description: record.data['description'] } : {}), quantity: record.data['quantity'], unitPrice: record.data['unitPrice'] }, undefined, business.country);
+    // Tout ce que le client a écrit sur le devis suit la facture (contacts, FNE) ; les champs propres au devis restent.
+    const carried = Object.fromEntries(INVOICE_CLIENT_FIELDS.filter(k => !['docType', 'validUntil', 'creditFor'].includes(k) && record.data[k] !== undefined && record.data[k] !== '').map(k => [k, record.data[k]]));
+    const fields = validateData('invoices', carried, undefined, business.country);
     const year = new Date().getUTCFullYear();
     const { data: n, error } = await db.rpc('next_invoice_number', { _business: bid, _year: year });
     if (error || typeof n !== 'number') fail(500, 'INVOICE_NUMBER', 'Numéro de facture indisponible, réessaie.');
@@ -68,7 +72,7 @@ export async function salesChainRoutes(ctx: EngineContext, business: Business, m
     // The amount, the customer and the reference come from the invoice; the owner only says what was received, and how.
     const input = {
       ...(typeof o.stockId === 'string' && o.stockId ? { stockId: o.stockId, stockQuantity: o.stockQuantity } : {}),
-      clientRef: link.nextRef, kind: 'SALE', opDate: new Date().toISOString().slice(0, 10), amount: net,
+      clientRef: link.nextRef, kind: 'SALE', opDate: businessDay(business.country), amount: net,
       received: { CASH: rec['CASH'] ?? 0, MOBILE: rec['MOBILE'] ?? 0, BANK: rec['BANK'] ?? 0 },
       customer: String(record.data['client'] ?? '').slice(0, 120), label: `Facture ${String(record.data['reference'] ?? '')}`.trim().slice(0, 200),
       ...(typeof o.dueDate === 'string' && o.dueDate ? { dueDate: o.dueDate } : {}),

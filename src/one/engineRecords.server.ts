@@ -1,4 +1,5 @@
 import { creditNoteError, invoiceReference } from './invoiceNumber';
+import { invoiceAmount } from './insights';
 import { isQuote, quoteConverted, quoteReference } from './salesChain';
 // Engine routes of a business that need a subscription (records, journal, contract tools, travel, offline sync, seat plan); reached only through businessRoutes.
 import { generateKoraContract } from './documents.server';
@@ -47,6 +48,16 @@ export async function recordRoutes(ctx: EngineContext, method: string, parts: st
     const { status: sub } = await (await import('./subscription.server')).loadSubscription(db, bid);
     if (sub.state === 'PAUSED') fail(402, 'SUBSCRIPTION_PAUSED', 'Ton abonnement est en pause. Reprends-le dans « Mon abonnement » pour utiliser ce module.');
     if (!moduleAllowed(sub.plan, module)) fail(402, 'SUBSCRIPTION_REQUIRED', module === 'manage' ? 'Abonne-toi (TPE 5 000 FCFA ou PME 15 000 FCFA) pour utiliser Gérer.' : 'Ce module est inclus dans l’abonnement PME à 15 000 FCFA.');
+  };
+  /** Plafond des avoirs, cumulé sur la facture d’origine. Renvoie la référence de cette facture. */
+  const checkCredit = async (fields: Record<string, unknown>, selfId = '', statuses = ['APPROVED', 'PAID']) => {
+    const origId = text(fields['creditFor'], 'Facture d’origine', 60);
+    const orig = await findRecord(business.id, 'invoices', origId) as unknown as { status: string; data: Record<string, unknown> };
+    const others = (await q(db.from('records').select('id,data').eq('business_id', business.id).eq('kind', 'invoices').eq('data->>creditFor', origId).in('status', statuses)) as Row[] | null) ?? [];
+    const already = others.filter(r => r.id !== selfId).reduce((sum, r) => sum + invoiceAmount(r as unknown as RecordItem), 0);
+    const err = creditNoteError({ status: orig.status, amount: invoiceAmount(orig as unknown as RecordItem), isCredit: typeof orig.data['creditFor'] === 'string' }, Number(fields['amount']), already);
+    if (err) fail(409, 'INVALID_CREDIT_NOTE', err);
+    return String(orig.data['reference'] ?? '');
   };
   if (a === 'fne') {
     // FNE (CI) : chaque entreprise utilise sa propre clé DGI ; seul le dirigeant l'enregistre ou envoie une facture.
@@ -376,13 +387,7 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     if (kind === 'formalizations' && redirectOnlyEntreprenant(business.country) && fields['legalForm'] === ENTREPRENANT_FORM) fail(409, 'ENTREPRENANT_REDIRECT_ONLY', 'En Côte d’Ivoire, inscris-toi sur e-Entreprenant : aucun dossier n’est préparé par SANKOFA ONE.');
     await assertLinks(bid, fields);
     if (fields['consent'] === true) owner(business);
-    if (kind === 'invoices' && fields['creditFor'] !== undefined) {
-      const origId = text(fields['creditFor'], 'Facture d’origine', 60);
-      const orig = await findRecord(bid, 'invoices', origId) as unknown as { status: string; data: Record<string, unknown> };
-      const err = creditNoteError({ status: orig.status, amount: Number(orig.data['amount']), isCredit: typeof orig.data['creditFor'] === 'string' }, Number(fields['amount']));
-      if (err) fail(409, 'INVALID_CREDIT_NOTE', err);
-      fields['creditForReference'] = String(orig.data['reference'] ?? '');
-    }
+    if (kind === 'invoices' && fields['creditFor'] !== undefined) fields['creditForReference'] = await checkCredit(fields);
     const id = whatsappCreationId ?? crypto.randomUUID(); const at = now(); const status = ['obligations', 'tickets', 'registry'].includes(kind) ? 'OPEN' : 'DRAFT';
     if (kind === 'invoices' && isQuote(fields)) fields['reference'] = quoteReference(id, at); // un devis ne prend jamais de numéro de facture
     else if (kind === 'invoices') { const year = new Date().getUTCFullYear(); const { data: n, error } = await db.rpc('next_invoice_number', { _business: bid, _year: year }); if (error || typeof n !== 'number') fail(500, 'INVOICE_NUMBER', 'Numéro de facture indisponible, réessaie.'); fields['reference'] = invoiceReference(year, n as number, typeof fields['creditFor'] === 'string'); }
@@ -421,6 +426,8 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
     if (current.status === 'IN_REVIEW' && o.data !== undefined) fail(409, 'IMMUTABLE', 'Repasse en brouillon avant de modifier cet élément.');
     const title = o.title === undefined ? current.title : text(o.title, 'Titre', 160);
     const fields = o.data === undefined ? current.data : validateData(kind, o.data, current.data, business.country);
+    if (kind === 'invoices' && (fields['creditFor'] ?? '') !== (current.data['creditFor'] ?? '')) fail(409, 'INVALID_CREDIT_NOTE', 'La facture d’origine d’un avoir ne se change pas : crée un nouvel avoir.');
+    if (kind === 'invoices' && fields['creditFor'] && o.data !== undefined) await checkCredit(fields, current.id);
     // PF05.03 : après un papier ajouté ou remplacé, l’ancienne confirmation ne vaut plus ; l’envoi doit la redonner.
     if (kind === 'formalizations' && o.data !== undefined && pieceChanged(current.data, data(o.data)) && data(o.data)['mandate'] !== true) fields['mandate'] = false;
     await assertLinks(bid, fields);
@@ -498,7 +505,20 @@ Réponds UNIQUEMENT par un JSON : {"contractType":"","summary":"résumé neutre 
       finalStatus = 'APPROVED';
       Object.assign(fields, { autoValidated: true, reviewedBy: 'Validation automatique SANKOFA ONE', reviewedAt: now(), spotCheck: crypto.getRandomValues(new Uint8Array(1))[0]! < 26 });
     }
-    const row = await q(db.from('records').update({ title, status: finalStatus, data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', current.status).eq('revision', current.revision).select('*').maybeSingle());
+    // Deux avoirs validés en même temps : chacun se marque d’abord « en validation », puis compte les autres (eux compris).
+    // Au pire les deux sont refusés et à renvoyer ; le total ne peut jamais dépasser la facture.
+    let held = { status: current.status, revision: current.revision };
+    if (kind === 'invoices' && fields['creditFor'] && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') {
+      const claimed = await q(db.from('records').update({ status: 'IN_REVIEW', updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', current.status).eq('revision', current.revision).select('status,revision').maybeSingle()) as { status: string; revision: number } | null;
+      if (!claimed) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
+      held = claimed;
+      try { await checkCredit(fields, current.id, ['IN_REVIEW', 'APPROVED', 'PAID']); }
+      catch (e) {
+        await q(db.from('records').update({ status: current.status, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('revision', held.revision));
+        throw e;
+      }
+    }
+    const row = await q(db.from('records').update({ title, status: finalStatus, data: fields, updated_at: now() }).eq('id', current.id).eq('business_id', bid).eq('status', held.status).eq('revision', held.revision).select('*').maybeSingle());
     if (!row) fail(409, 'CONCURRENT_UPDATE', 'Ce dossier a changé. Actualise avant de réessayer.');
     // Links first: a notification failure after this point must not leave the sent dossier without its documents.
     if (kind === 'formalizations' && status === 'IN_REVIEW' && current.status !== 'IN_REVIEW') await (await import('./dossierDocuments.server')).linkGeneratedDocuments(db, bid, current.id, generated);

@@ -6,10 +6,13 @@ import { HIDDEN_AMOUNT } from './amountPrivacy';
 import { OUTLOOK_DAYS, cashOutlook } from './carnet';
 import { dueWithin, type CashDue } from './cashDue';
 import './lotBTerms';
+import './carnetTerms';
+import { wholeAmount } from './wholeAmount';
 
 export function CashOutlook({ available, undatedIn, due, today, unit, hide }: { available: number; undatedIn: number; due: readonly CashDue[]; today: string; unit: string; hide: boolean }) {
   const [days, setDays] = useState<number>(OUTLOOK_DAYS[0]);
   const [extra, setExtra] = useState('');
+  const [refused, setRefused] = useState(false);
   const id = useId();
   const w = dueWithin(due, today, days);
   const o = cashOutlook(available, w.out + (Number(extra) || 0), w.in);
@@ -23,7 +26,8 @@ export function CashOutlook({ available, undatedIn, due, today, unit, hide }: { 
     {w.list.length === 0 ? <p className="cn-hint">{L('Aucune échéance datée sur cette période.')}</p> : <ul className="cn-list cn-due-list" aria-label={L('Mes échéances de caisse')}>{w.list.map(i => <li key={i.dir + i.id}>
       <span><b>{i.label}</b> · {i.dir === 'OUT' ? L('à payer') : L('à recevoir')} {show(i.amount)}<small>{day(i.date)}{i.late ? ` · ${L('en retard')}` : ''}</small></span>
     </li>)}</ul>}
-    <div className="cn-reminder"><label>{L('Autre chose à payer d’ici là')} ({unit})<input inputMode="numeric" autoComplete="off" value={extra} onChange={e => setExtra(e.target.value.replace(/\D/g, '').slice(0, 13))} /></label></div>
+    <div className="cn-reminder"><label>{L('Autre chose à payer d’ici là')} ({unit})<input inputMode="numeric" autoComplete="off" value={extra} onChange={e => { const v = wholeAmount(e.target.value); setRefused(v === null); if (v !== null) setExtra(v); }} /></label>
+      {refused && <p className="one-r-error" role="alert">{L('Écris le montant en chiffres, sans virgule.')}</p>}</div>
     <p className="cn-hint" role="status" aria-labelledby={id}>
       <b>{L('Dans')} {days} {L('jours')}, {L('après ce que je dois payer')} : {left(o.prudent)}.</b><br />
       {w.in > 0 && <>{L('Avec ce qu’on doit me payer d’ici là')} ({show(w.in)}) : {left(o.withExpected)}.<br /></>}

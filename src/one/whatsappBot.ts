@@ -8,7 +8,7 @@ import type { WaLang } from './whatsappTransactionCatalog';
 
 export type BotStep = 'menu' | 'q_intent' | 'q_country' | 'q_activity' | 'q_team' | 'q_budget' | 'q_goal';
 export type BotState = { step: BotStep; country: string | null; answers: Record<string, string> };
-export type BotAction = 'none' | 'link' | 'track' | 'handoff' | 'optout' | 'optin' | 'ai' | 'pay' | 'pin' | 'census' | 'carnet' | 'sales' | 'offers' | 'promo' | 'paystatus';
+export type BotAction = 'none' | 'link' | 'track' | 'handoff' | 'optout' | 'optin' | 'ai' | 'pay' | 'pin' | 'census' | 'carnet' | 'sales' | 'offers' | 'promo' | 'paystatus' | 'resume-work' | 'drop-work';
 /** Ce que le carnet doit ouvrir directement (VENTE 85 000, DÉPENSE, BILAN). Rien n'est écrit sans le code secret. */
 export type CarnetStart = { op: 'SALE' | 'EXPENSE' | 'BILAN' | 'VIEW'; amount?: number; label?: string };
 /** `privateLog` : la réponse contient des chiffres privés ; elle part sur le téléphone mais n'est pas recopiée dans le journal. */
@@ -30,7 +30,7 @@ const QUESTION_STEPS: { step: BotStep; id: (typeof QUESTIONS)[number]['id'] }[] 
   { step: 'q_goal', id: 'goal' },
 ];
 
-const strip = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`-]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+const strip = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[’'`-]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 
 export function menuText(): string {
   return [

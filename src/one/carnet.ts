@@ -4,6 +4,7 @@
 // Cash flow only: no margin or profit is derived here (the cost of goods is unknown to the carnet).
 
 import { stockSelectionError, type StockSelection } from './carnetStock';
+import { isCalendarDate as isDate } from './businessDay';
 export const CARNET_VERSION = 'CARNET-2026-12-29';
 export const ACCOUNTS = ['CASH', 'MOBILE', 'BANK'] as const;
 export type Account = typeof ACCOUNTS[number];
@@ -38,7 +39,6 @@ export type OpInput = StockSelection & {
 /** Field to correct + plain message (API convention of the cahier: 422 with the field). */
 export type FieldError = { field: string; message: string };
 
-const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
 const whole = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n);
 const err = (field: string, message: string): FieldError => ({ field, message });
 /** Same customer whatever the capitals, accents or spaces typed. */
@@ -106,7 +106,8 @@ export function activeOps(ops: readonly CarnetOp[]): CarnetOp[] {
   return ops.filter(o => o.kind !== 'CANCEL' && !cancelled.has(o.id));
 }
 
-export function carnetState(ops: readonly CarnetOp[]): CarnetState {
+/** `reductions` : avoirs émis après l’écriture d’une facture (voir salesChain.creditReductions), par vente. */
+export function carnetState(ops: readonly CarnetOp[], reductions: ReadonlyMap<string, number> = new Map()): CarnetState {
   const act = activeOps(ops);
   const balances: Record<Account, number> = { CASH: 0, MOBILE: 0, BANK: 0 };
   const sales = new Map<string, OpenSale>();
@@ -114,7 +115,7 @@ export function carnetState(ops: readonly CarnetOp[]): CarnetState {
   for (const o of act) {
     if (o.kind === 'SALE') {
       for (const a of ACCOUNTS) balances[a] += o.received[a] ?? 0;
-      sales.set(o.id, { saleId: o.id, opDate: o.opDate, customer: o.customer, label: o.label, amount: o.amount, due: o.amount - receivedTotal(o.received), dueDate: o.dueDate ?? null });
+      sales.set(o.id, { saleId: o.id, opDate: o.opDate, customer: o.customer, label: o.label, amount: o.amount, due: o.amount - receivedTotal(o.received) - (reductions.get(o.id) ?? 0), dueDate: o.dueDate ?? null });
     } else if (o.kind === 'OPENING' || o.kind === 'OWNER_IN' || o.kind === 'SETTLEMENT') { if (o.account) balances[o.account] += o.amount; }
     else if (o.kind === 'EXPENSE' || o.kind === 'OWNER_OUT') { if (o.account) balances[o.account] -= o.amount; }
     else if (o.kind === 'TRANSFER') { if (o.account) balances[o.account] -= o.amount; if (o.toAccount) balances[o.toAccount] += o.amount; }
@@ -124,6 +125,8 @@ export function carnetState(ops: readonly CarnetOp[]): CarnetState {
     for (const a of o.allocations) { const s = sales.get(a.saleId); if (s) { s.due -= a.amount; left -= a.amount; } }
     if (left > 0) { const k = customerKey(o.customer); const c = credit.get(k) ?? { customer: o.customer, amount: 0 }; c.amount += left; credit.set(k, c); }
   }
+  // Un avoir qui dépasse ce qui restait dû (client déjà payé) devient un trop-perçu à son nom ; aucun remboursement inventé.
+  for (const s of sales.values()) if (s.due < 0 && reductions.has(s.saleId)) { const k = customerKey(s.customer); const c = credit.get(k) ?? { customer: s.customer, amount: 0 }; c.amount -= s.due; credit.set(k, c); s.due = 0; }
   const byCustomer = new Map<string, Receivable>();
   for (const s of sales.values()) if (s.due > 0) {
     const k = customerKey(s.customer); const r = byCustomer.get(k) ?? { key: k, customer: s.customer, due: 0, sales: [], credit: 0 };
@@ -164,9 +167,9 @@ export function autoAllocate(state: CarnetState, customer: string, amount: numbe
 export type PreparedOp = Omit<CarnetOp, 'id' | 'seq' | 'recordedAt' | 'author'>;
 
 /** Full check against the history, then the operation exactly as it will be stored. */
-export function prepareOp(ops: readonly CarnetOp[], i: OpInput, today: string, currency: string): { error: FieldError } | { op: PreparedOp } {
+export function prepareOp(ops: readonly CarnetOp[], i: OpInput, today: string, currency: string, reductions?: ReadonlyMap<string, number>): { error: FieldError } | { op: PreparedOp } {
   const e = inputError(i, today); if (e) return { error: e };
-  const state = carnetState(ops);
+  const state = carnetState(ops, reductions);
   const base: PreparedOp = { clientRef: i.clientRef, kind: i.kind, opDate: i.opDate, currency, amount: i.amount, received: {}, account: null, toAccount: null, customer: '', allocations: [], label: (i.label ?? '').trim(), reason: (i.reason ?? '').trim(), cancelsId: null, expected: null, dueDate: null };
   if (i.kind === 'CANCEL') {
     const target = ops.find(o => o.id === i.cancelsId);

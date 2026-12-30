@@ -43,9 +43,9 @@ function choicesOf(body: string): Choice[] {
 export const waSentText = (text: string) => simpleWaText(text).slice(0, 4000);
 /** Only an unambiguous, unique numbered list becomes a picker. Typed answers keep working too.
  *  `keyed`: each numbered button carries the message's key, so a tap on an older screen is recognised. */
-export function waReplyPayload(to: string, text: string, keyed = false) {
+export function waReplyPayload(to: string, text: string, keyed = false, screen = '') {
   const body = waSentText(text);
-  const key = keyed ? waScreenKey(body) : '';
+  const key = keyed ? waScreenKey(screen ? `${screen}\n${body}` : body) : '';
   const id = (c: string) => (keyed ? keyedChoiceId(key, c) : c);
   const choices = choicesOf(body);
   // Duplicate numbers mean multiple menus in one answer: keep text rather than send a misleading button.

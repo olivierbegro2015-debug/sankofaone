@@ -4,7 +4,7 @@ import { nextReplyStatus, replyExpired, replyOutcome, replyRetryDelayMs } from '
 
 type Db = SupabaseClient<any>;
 type Row = { message_id: string; wa_id: string; body: string; status: string; attempts: number; created_at: string };
-type Sender = (to: string, body: string) => Promise<{ sent: true; id?: string | undefined } | { sent: false; code: string }>;
+type Sender = (to: string, body: string, screen?: string) => Promise<{ sent: true; id?: string | undefined } | { sent: false; code: string }>;
 
 /** Enregistre la réponse à envoyer pour ce message reçu (une seule par message). */
 export async function queueReply(db: Db, messageId: string, wa: string, body: string, inboundAt: string, logBody?: string): Promise<void> {
@@ -24,7 +24,8 @@ export async function sendQueuedReply(db: Db, messageId: string, send: Sender): 
   if (!row) return 'not_due';
   if (replyExpired(row.created_at)) { await finish(db, row.message_id, { status: 'EXPIRED', body: '', last_error: 'WINDOW_CLOSED' }); return 'EXPIRED'; }
   const attempts = row.attempts + 1;
-  const r = await send(row.wa_id, row.body);
+  // Les boutons portent ce message précis : un écran identique d'une autre opération a une autre empreinte.
+  const r = await send(row.wa_id, row.body, row.message_id);
   const status = replyOutcome(r, attempts);
   await finish(db, row.message_id, {
     status, attempts,

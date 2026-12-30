@@ -107,7 +107,7 @@ export function tracking(d: PnriData): string {
 
 export function pnriTurn(d: PnriData, input: string): PnriTurn {
   const text = input.trim();
-  const word = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const word = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toUpperCase();
   if (/^(ETAPES|SUIVI|MON SUIVI)$/.test(word)) return { data: d, replies: [tracking(d)] };
   if (d.census) {
     const r = waCensusAnswer(d.census, text);

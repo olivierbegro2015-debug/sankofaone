@@ -214,21 +214,35 @@ export const censusSeesIndividuals = (role: string | null) => role !== null && (
 /** Groups below this size are merged into « Autres » so nobody can be recognised from a total. */
 // Cahier cybersécurité du 19 décembre 2026 (C10.04) : moins de dix personnes = jamais montré seul.
 export const CENSUS_MIN_GROUP = 10;
+export const OTHER_GROUPS = 'Autres (petits groupes)';
+/** Every group under the threshold is merged ; the merged line absorbs the smallest visible groups until it reaches the
+ *  threshold too, so « total − lignes montrées » never gives a small group back. Too few people in all: nothing is shown. */
 export function maskSmallGroups(rows: [string, number][], min = CENSUS_MIN_GROUP): [string, number][] {
-  const kept = rows.filter(([, n]) => n >= min), small = rows.filter(([, n]) => n < min).reduce((t, [, n]) => t + n, 0);
-  return small ? [...kept, ['Autres (petits groupes)', small]] : kept;
+  const kept = rows.filter(([, n]) => n >= min);
+  let merged = rows.filter(([, n]) => n < min).reduce((t, [, n]) => t + n, 0);
+  if (!merged) return kept;
+  while (merged < min && kept.length) {
+    const least = kept.reduce((m, r) => (r[1] < m[1] ? r : m));
+    kept.splice(kept.indexOf(least), 1);
+    merged += least[1];
+  }
+  return merged < min ? [] : [...kept, [OTHER_GROUPS, merged]];
 }
 
-/** Sex and age totals for desks: groups under CENSUS_MIN_GROUP are merged, and a merged remainder that is still too small is dropped, so no single person can be recognised. */
-export function maskDemographics<T extends { bySex: [string, number][]; byAge: [string, number][] }>(d: T): T {
-  // Le total des accords est affiché à côté : quand un reste trop petit est retiré, la plus petite ligne gardée
-  // l'est aussi, sinon « total − lignes montrées » redonnerait le petit groupe.
-  const strict = (rows: [string, number][]) => {
-    const merged = maskSmallGroups(rows);
-    const kept = merged.filter(([k, n]) => k !== 'Autres (petits groupes)' || n >= CENSUS_MIN_GROUP);
-    if (kept.length === merged.length || !kept.length) return kept;
-    const least = kept.reduce((m, r) => (r[1] < m[1] ? r : m));
-    return kept.filter(r => r !== least);
+/** Two channels side by side with the total: if one is small, neither is given. */
+export function maskChannels(web: number, whatsapp: number, min = CENSUS_MIN_GROUP): { web: number | null; whatsapp: number | null } {
+  const small = (n: number) => n > 0 && n < min;
+  return small(web) || small(whatsapp) ? { web: null, whatsapp: null } : { web, whatsapp };
+}
+
+export type DeskDemographics = { consented: number | null; bySex: [string, number][]; byAge: [string, number][]; sexUnanswered: number | null; ageUnanswered: number | null };
+/** Sex and age totals for desks. « Non renseigné » is a group like the others: it is masked with them. */
+export function maskDemographics(d: { consented: number; bySex: [string, number][]; byAge: [string, number][]; sexUnanswered: number; ageUnanswered: number }): DeskDemographics {
+  const part = (rows: [string, number][], unanswered: number) => {
+    const UNANSWERED = '\u0000';
+    const shown = maskSmallGroups([...rows, [UNANSWERED, unanswered]]);
+    return { rows: shown.filter(([k]) => k !== UNANSWERED), unanswered: shown.find(([k]) => k === UNANSWERED)?.[1] ?? null };
   };
-  return { ...d, bySex: strict(d.bySex), byAge: strict(d.byAge) };
+  const sex = part(d.bySex, d.sexUnanswered), age = part(d.byAge, d.ageUnanswered);
+  return { consented: d.consented > 0 && d.consented < CENSUS_MIN_GROUP ? null : d.consented, bySex: sex.rows, byAge: age.rows, sexUnanswered: sex.unanswered, ageUnanswered: age.unanswered };
 }

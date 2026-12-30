@@ -4,7 +4,10 @@
 import type { StockArticle, StockPage } from './carnetStock';
 import { CARNET_VERSION, carnetState, daySummary, payloadKey, prepareOp, type Account, type CarnetOp, type OpInput } from './carnet';
 import { cashierOpError, cashierView } from './cashier';
-import { linkedInvoiceIds } from './salesChain';
+import { creditReductions, linkedInvoiceIds } from './salesChain';
+import { businessDay } from './businessDay';
+import { invoiceAmount } from './insights';
+import type { RecordItem } from './types';
 import { COUNTRIES } from './countries';
 import { b64decode, b64encode, fail, object } from './engineBase.server';
 import { MAX_PHOTOS_PER_OP, MAX_PHOTO_BYTES, PHOTO_TYPES, imageMatches, type PhotoRef, type PhotoType } from './carnetPhoto';
@@ -40,8 +43,18 @@ export async function assertCarnetAccess(ctx: EngineContext, business: Business)
   if (!moduleAllowed(status.plan, KIND_MODULE['carnet'] ?? 'manage')) fail(402, 'SUBSCRIPTION_REQUIRED', 'Le carnet est réservé aux abonnés TPE ou PME.');
 }
 
-/** Latest date accepted: tomorrow in UTC, so an evening entry east of Greenwich is not refused as « future ». */
-const latestDate = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+/** Avoirs des factures écrites dans le carnet : ils réduisent ce qui reste dû sur la vente. */
+export async function loadCreditReductions(ctx: Pick<EngineContext, 'db' | 'q'>, businessId: string, ops: CarnetOp[]): Promise<Map<string, number>> {
+  if (!linkedInvoiceIds(ops).length) return new Map();
+  const credits = await readPages((a, b) => ctx.q(ctx.db.from('records').select('id,data,status').eq('business_id', businessId).eq('kind', 'invoices').in('status', ['APPROVED', 'PAID']).not('data->>creditFor', 'is', null).order('id').range(a, b)) as Promise<Row[]>, 100_000);
+  if (!credits.length) return new Map();
+  const credited = new Map<string, number>();
+  for (const c of credits) { const id = String(c.data?.creditFor ?? '').toLowerCase(); credited.set(id, (credited.get(id) ?? 0) + invoiceAmount(c as unknown as RecordItem)); }
+  const linked = linkedInvoiceIds(ops).filter(id => credited.has(id));
+  if (!linked.length) return new Map();
+  const originals = await ctx.q(ctx.db.from('records').select('id,data').eq('business_id', businessId).eq('kind', 'invoices').in('id', linked)) as Row[];
+  return creditReductions(ops, new Map(originals.map(r => [String(r.id).toLowerCase(), invoiceAmount(r as unknown as RecordItem) - (credited.get(String(r.id).toLowerCase()) ?? 0)])));
+}
 const RECENT_DAYS = 45;
 
 function parseInput(body: unknown): OpInput {
@@ -141,7 +154,7 @@ export async function carnetRoutes(ctx: EngineContext, business: Business, metho
   const canWrite = business.role === 'OWNER' || cashier;
   const view = async (ops: CarnetOp[]) => { const v = await fullView(ops); return cashier ? cashierView(v) : v; };
   const fullView = async (ops: CarnetOp[]) => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = businessDay(business.country);
     const from = new Date(Date.now() - RECENT_DAYS * 86_400_000).toISOString().slice(0, 10);
     // A photo is always recorded after its operation, and an operation at most one day before its date: this window covers every recent operation.
     const since = new Date(Date.now() - (RECENT_DAYS + 2) * 86_400_000).toISOString();
@@ -149,7 +162,7 @@ export async function carnetRoutes(ctx: EngineContext, business: Business, metho
     const byOp = new Map<string, PhotoRef[]>();
     for (const p of photos) { const list = byOp.get(p.op_id) ?? []; list.push(toPhoto(p)); byOp.set(p.op_id, list); }
     // Recent operations only on screen; the figures above are computed on the whole carnet.
-    return { stock: await loadCarnetStock(ctx, business.id), currency, today, state: carnetState(ops), day: daySummary(ops, today), ops: ops.filter(o => o.opDate >= from).reverse().map(o => ({ ...o, photos: byOp.get(o.id) ?? [] })), total: ops.length, canWrite, version: CARNET_VERSION, maxPhotos: MAX_PHOTOS_PER_OP, invoiceLinks: linkedInvoiceIds(ops) };
+    return { stock: await loadCarnetStock(ctx, business.id), currency, today, state: carnetState(ops, await loadCreditReductions(ctx, business.id, ops)), lastKnownAt: ops.reduce<string | null>((d, o) => (d === null || o.recordedAt > d ? o.recordedAt : d), null), day: daySummary(ops, today), ops: ops.filter(o => o.opDate >= from).reverse().map(o => ({ ...o, photos: byOp.get(o.id) ?? [] })), total: ops.length, canWrite, version: CARNET_VERSION, maxPhotos: MAX_PHOTOS_PER_OP, invoiceLinks: linkedInvoiceIds(ops) };
   };
   if (method === 'GET' && parts[3] === 'stock' && /^[0-9]{1,8}$/.test(parts[4] ?? '') && !parts[5]) return loadCarnetStockPage(ctx, business.id, Number(parts[4]));
   if (parts[3] === 'photos') { if (cashier) fail(403, 'FORBIDDEN', 'Les photos du carnet sont réservées au dirigeant.'); return photoRoutes(ctx, business, method, parts, body); }
@@ -158,8 +171,11 @@ export async function carnetRoutes(ctx: EngineContext, business: Business, metho
   if (!canWrite) fail(403, 'FORBIDDEN', 'Seuls le dirigeant et le caissier écrivent dans le carnet.');
   const input = parseInput(body);
   const hash = await sha256Hex(payloadKey(input));
+  // Le jour de l’entreprise. Le caissier garde aussi la date de Greenwich si elle est en retard (saisie juste après minuit).
+  const latest = businessDay(business.country);
+  const utcDay = new Date().toISOString().slice(0, 10);
   if (cashier) {
-    const refused = cashierOpError(input, new Date().toISOString().slice(0, 10), latestDate());
+    const refused = cashierOpError(input, utcDay < latest ? utcDay : latest, latest);
     // Sent again a day later: what this cashier already wrote is confirmed (nothing new is written), anything else stays refused.
     if (refused?.field === 'opDate') {
       const { data: mine, error: mineErr } = await db.from('carnet_ops').select('id').eq('business_id', business.id).eq('client_ref', input.clientRef).eq('payload_hash', hash).eq('author_id', actor.id).maybeSingle();
@@ -177,14 +193,14 @@ export async function carnetRoutes(ctx: EngineContext, business: Business, metho
       if (same.payload_hash !== hash) fail(409, 'REPLAY_CONFLICT', 'Cette saisie a déjà été envoyée avec d’autres valeurs. Recharge le carnet avant de recommencer.');
       return { ...(await view(ops)), op: ops.find(o => o.id === same.id), replayed: true };
     }
-    const r = prepareOp(ops, input, latestDate(), currency);
+    const r = prepareOp(ops, input, latest, currency, await loadCreditReductions(ctx, business.id, ops));
     if ('error' in r) fail(422, 'INVALID_INPUT', r.error.message, { field: r.error.field });
     const p = r.op;
-    // Next rank from the database itself, never from the rows read above.
-    const { data: top, error: topErr } = await db.from('carnet_ops').select('seq').eq('business_id', business.id).order('seq', { ascending: false }).limit(1).maybeSingle();
-    if (topErr) throw new Error(`carnet rank read ${topErr.code}`);
+    // Le rang suit exactement l’historique qui vient d’être vérifié : une écriture arrivée entre-temps (clôture,
+    // règlement) prend ce rang, l’insertion échoue (23505) et tout est relu puis revérifié.
+    const nextSeq = ops.reduce((m, o) => Math.max(m, o.seq), 0) + 1;
     const { data: row, error } = await db.from('carnet_ops').insert({
-      business_id: business.id, seq: Number(top?.seq ?? 0) + 1, client_ref: p.clientRef, payload_hash: hash, kind: p.kind, op_date: p.opDate, currency: p.currency,
+      business_id: business.id, seq: nextSeq, client_ref: p.clientRef, payload_hash: hash, kind: p.kind, op_date: p.opDate, currency: p.currency,
       amount: p.amount, received: p.received, account: p.account, to_account: p.toAccount, customer: p.customer.slice(0, 120), allocations: p.allocations, label: p.label, reason: p.reason,
       stock_id: p.stockId ?? null, stock_quantity: p.stockQuantity ?? null,
       cancels_id: p.cancelsId, expected: p.expected, due_date: p.dueDate ?? null, rules_version: CARNET_VERSION, author_id: actor.id, author_name: actor.name.slice(0, 200) || (cashier ? 'Caissier' : 'Dirigeant'),

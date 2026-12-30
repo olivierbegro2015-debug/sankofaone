@@ -1,6 +1,7 @@
 // Devis et factures par WhatsApp : règles pures de la conversation (aucun réseau, aucune base).
 // Rien n’est écrit et aucune liste n’est montrée sans le code secret WhatsApp ; sans code (ou avec « COMPTE »), un nouveau
 // devis ou une nouvelle facture attend la confirmation dans le compte. Le serveur applique les mêmes règles que sur le site.
+import { GREETING, LIGHT_OFF, LIGHT_ON, PRIVACY } from './whatsappPremium';
 import { stockAnswer, stockPrompt, stockSummary, type WaStock } from './whatsappStock';
 import { isQuote, quoteConverted, quoteExpired } from './salesChain';
 import { invoiceAmount } from './insights';
@@ -19,7 +20,7 @@ export type WaSalesBusiness = { id: string; name: string; country: string; fcfa:
 export type WaSales = WaStock & {
   v: 1; userId: string; id: string; step: SalesStep; action: SalesAction | null; businessId: string | null; name: string; country: string; pin: boolean; today: string;
   client: string; description: string; quantity: number; price: number; validUntil: string;
-  picks: { id: string; text: string }[]; record: SalesRecord | null; cash: number; mobile: number; bank: number; dueDate: string; expiresAt: number;
+  picks: { id: string; text: string }[]; record: SalesRecord | null; cash: number; mobile: number; bank: number; dueDate: string; expiresAt: number; /** Mis en pause : CONTINUER la reprend. */ paused?: boolean;
 };
 export type SalesResult = { data: WaSales | null; reply: string; pin?: string; account?: boolean; open?: string };
 type T5 = readonly [string, string, string, string, string];
@@ -71,6 +72,7 @@ export function leavesSales(input: string, d: Pick<WaSales, 'step'>): boolean {
   // Linking the number to another account always leaves the conversation.
   if (/^(MENU|STOP|ARRET|DESABONNER|START|BONJOUR|SALUT|HELLO)$/.test(word) || /^(LIER|LINK) [A-Z0-9-]{6,}$/.test(word) || (word.startsWith('WA:') && !/^WA:(ANSWER:\d+|BACK)$/.test(word))) return true;
   if (WA_GLOBAL_COMMAND.test(word)) return true;
+  if (GREETING.test(word) || LIGHT_ON.test(word) || LIGHT_OFF.test(word) || PRIVACY.test(word)) return true;
   if (d.step === 'client' || d.step === 'description') return false;
   return /^(AIDE|LANGUE|LANGUAGE|IDIOMA|PAYS|COUNTRY|PAIS|DJELI|ASSISTANCE|CONSEILLER|SUPPORT|FONCTIONS|SIMULATEUR|CREER|SECURISER|GERER|DEVELOPPER)\b|^RECHERCHE /.test(word) || Boolean(resolveWaIntent(input));
 }

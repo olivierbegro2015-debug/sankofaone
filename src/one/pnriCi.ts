@@ -36,18 +36,21 @@ export function dailySurplus(cashIn: number, cashOut: number): number {
   return v(cashIn) - v(cashOut);
 }
 
+/** 1 − (1 + r)^−n, sans arrondi à zéro pour un taux minuscule. */
+const discount = (r: number, n: number) => -Math.expm1(-n * Math.log1p(r));
+
 /** PNRI-078/079 — mensualité constante (taux annuel saisi par l'utilisateur, en %). */
 export function monthlyPayment(principal: number, annualRatePct: number, months: number): number {
   const P = Math.max(0, Number(principal) || 0), n = Math.max(1, Math.round(Number(months) || 1));
   const r = Math.max(0, Number(annualRatePct) || 0) / 1200;
-  return Math.round(r === 0 ? P / n : (P * r) / (1 - Math.pow(1 + r, -n)));
+  return Math.round(r === 0 ? P / n : (P * r) / discount(r, n));
 }
 
 /** Montant maximal empruntable si la mensualité ne dépasse pas `share` (défaut 1/3) de l'excédent mensuel. */
 export function maxLoan(monthlySurplus: number, annualRatePct: number, months: number, share = 1 / 3): number {
   const m = Math.max(0, Number(monthlySurplus) || 0) * share, n = Math.max(1, Math.round(Number(months) || 1));
   const r = Math.max(0, Number(annualRatePct) || 0) / 1200;
-  return Math.floor(r === 0 ? m * n : (m * (1 - Math.pow(1 + r, -n))) / r);
+  return Math.floor(r === 0 ? m * n : (m * discount(r, n)) / r);
 }
 
 /**

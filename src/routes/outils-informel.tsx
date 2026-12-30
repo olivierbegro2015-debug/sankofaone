@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { DecimalInput } from '@/one/DecimalInput';
 import { useEffect, useState, type ReactNode, useRef } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, MessageCircle } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
@@ -181,7 +182,7 @@ function Transition() {
     <h2>{L('Puis-je rembourser un crédit ?')}</h2>
     <label style={{ display: 'block' }}>{L('Ce qu’il me reste chaque mois (FCFA)')}<input inputMode="numeric" value={loan.surplus || ''} onChange={e => setLoan({ ...loan, surplus: num(e.target.value) })} /></label>
     <label style={{ display: 'block' }}>{L('Montant voulu (FCFA)')}<input inputMode="numeric" value={loan.amount || ''} onChange={e => setLoan({ ...loan, amount: num(e.target.value) })} /></label>
-    <label style={{ display: 'block' }}>{L('Taux annoncé par la banque (% par an)')}<input inputMode="decimal" value={loan.rate || ''} onChange={e => setLoan({ ...loan, rate: num(e.target.value.replace(',', '.')) })} /></label>
+    <label style={{ display: 'block' }}>{L('Taux annoncé par la banque (% par an)')}<DecimalInput value={loan.rate} onValue={rate => setLoan(l => ({ ...l, rate }))} /></label>
     <label style={{ display: 'block' }}>{L('Durée (mois)')}<input inputMode="numeric" value={loan.months} onChange={e => setLoan({ ...loan, months: Math.min(120, num(e.target.value)) })} /></label>
     <p aria-live="polite">{L('Mensualité')} : <strong data-testid="loan-payment">{fcfa(monthlyPayment(loan.amount, loan.rate, loan.months))}</strong><br />
       {L('Montant conseillé au maximum')} : <strong>{fcfa(maxLoan(loan.surplus, loan.rate, loan.months))}</strong></p>

@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { DecimalInput } from '@/one/DecimalInput';
 import { useState } from 'react';
 import { PublicShell, usePublicCountry } from '@/one/v5/PublicShell';
 import { L } from '@/one/appI18n';
@@ -50,7 +51,7 @@ function Tools() {
     {offers.map((o, i) => <fieldset key={i} className="c5-card" style={{ padding: 10, margin: '8px 0' }}>
       <legend>{o.name}</legend>
       {([['amount', 'Montant'], ['ratePct', 'Taux (% par an)'], ['months', 'Durée (mois)'], ['fees', 'Frais de dossier']] as const).map(([k, lab]) =>
-        <label key={k} style={{ display: 'block' }}>{L(lab)} ({o.name})<input inputMode="decimal" value={o[k] || ''} onChange={e => setOffers(offers.map((x, j) => j === i ? { ...x, [k]: n0(e.target.value) } : x))} /></label>)}
+        <label key={k} style={{ display: 'block' }}>{L(lab)} ({o.name})<DecimalInput value={o[k]} onValue={v => setOffers(list => list.map((x, j) => j === i ? { ...x, [k]: v } : x))} /></label>)}
     </fieldset>)}
     {offers.length < 5 && <button type="button" className="c5-btn secondary" onClick={() => setOffers([...offers, { name: `Offre ${offers.length + 1}`, amount: 0, ratePct: 0, months: 12, fees: 0 }])}>{L('Ajouter une offre')}</button>}
     {ranked.length > 0 && <ol data-testid="offers-ranked">{ranked.map(o => <li key={o.name}><strong>{o.name}</strong> : {L('mensualité')} {fmt(o.monthly)} · {L('coût total')} {fmt(o.totalCost)}</li>)}</ol>}

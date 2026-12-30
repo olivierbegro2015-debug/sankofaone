@@ -4,6 +4,7 @@
 import { stockAnswer, stockPrompt, stockSummary, type WaStock } from './whatsappStock';
 import { ACCOUNTS, inputError, type Account, type OpInput, type OpKind } from './carnet';
 import { CASHIER_ACCOUNTS } from './cashier';
+import { GREETING, LIGHT_OFF, LIGHT_ON, PRIVACY } from './whatsappPremium';
 import { normalizeWaCommand, resolveWaIntent, WA_GLOBAL_COMMAND } from './whatsappIntent';
 import type { CarnetStart } from './whatsappBot';
 import type { WaLang } from './whatsappTransactionCatalog';
@@ -14,13 +15,15 @@ export type CarnetWaAction = OpKind | 'VIEW' | 'LIST';
 export type CarnetWaStep = 'stock' | 'stockQuantity' | 'business' | 'menu' | 'other' | 'amount' | 'paid' | 'cash' | 'mobile' | 'customer' | 'due' | 'account' | 'to' | 'pick' | 'reason' | 'code';
 export type WaCarnet = WaStock & {
   v: 1; userId: string; id: string; step: CarnetWaStep; action: CarnetWaAction | null;
-  businessId: string | null; name: string; currency: string; cashier: boolean; today: string;
+  businessId: string | null; name: string; currency: string; cashier: boolean; today: string; country?: string;
   amount: number; cash: number; mobile: number; bank: number; account: Account | null; to: Account | null;
   customer: string; dueDate: string; reason: string; cancelsId: string; picks: { id: string; text: string }[]; expiresAt: number;
   /** Entrée demandée par un raccourci, gardée le temps de choisir le carnet ; libellé dicté ; photo de reçu jointe ; bilan demandé. */
   start?: CarnetStart; label?: string; receipt?: string; bilan?: boolean;
+  /** Mis en pause par MENU, une salutation ou une préférence : CONTINUER la reprend. */
+  paused?: boolean;
 };
-export type WaCarnetBusiness = { id: string; name: string; currency: string; cashier: boolean };
+export type WaCarnetBusiness = { id: string; name: string; currency: string; cashier: boolean; country?: string };
 export type CarnetWaResult = { data: WaCarnet | null; reply: string; pin?: string };
 
 type T5 = readonly [string, string, string, string, string];
@@ -89,9 +92,9 @@ const fresh = (userId: string, id: string, today: string, now: number): WaCarnet
 
 /** Retour au menu du carnet : la saisie précédente est effacée, la prochaine a sa propre référence. */
 export function carnetHome(d: WaCarnet, id: string, today: string, now: number): WaCarnet {
-  return { ...fresh(d.userId, id, today, now), step: 'menu', businessId: d.businessId, name: d.name, currency: d.currency, cashier: d.cashier };
+  return { ...fresh(d.userId, id, today, now), step: 'menu', businessId: d.businessId, name: d.name, currency: d.currency, cashier: d.cashier, ...(d.country ? { country: d.country } : {}) };
 }
-export const pickBusiness = (d: WaCarnet, b: WaCarnetBusiness): WaCarnet => ({ ...d, step: 'menu', businessId: b.id, name: b.name, currency: b.currency, cashier: b.cashier });
+export const pickBusiness = (d: WaCarnet, b: WaCarnetBusiness): WaCarnet => ({ ...d, step: 'menu', businessId: b.id, name: b.name, currency: b.currency, cashier: b.cashier, ...(b.country ? { country: b.country } : {}) });
 
 /** VENTE 85 000, DÉPENSE, CAISSE ou BILAN : ouvre directement la bonne question ; le code secret reste demandé avant d'écrire. */
 export function applyStart(d: WaCarnet, start: CarnetStart | undefined): WaCarnet {
@@ -134,6 +137,8 @@ export function leavesCarnet(input: string, d: Pick<WaCarnet, 'step'>): boolean 
   // Linking the number to another account always leaves the conversation.
   if (/^(MENU|STOP|ARRET|DESABONNER|START|BONJOUR|SALUT|HELLO)$/.test(word) || /^(LIER|LINK) [A-Z0-9-]{6,}$/.test(word) || (word.startsWith('WA:') && !/^WA:(ANSWER:\d+|BACK)$/.test(word))) return true;
   if (WA_GLOBAL_COMMAND.test(word)) return true;
+  // Salutations et préférences des cinq langues : jamais enregistrées comme nom ou motif.
+  if (GREETING.test(word) || LIGHT_ON.test(word) || LIGHT_OFF.test(word) || PRIVACY.test(word)) return true;
   if (d.step === 'customer' || d.step === 'reason') return false;
   if (d.step === 'menu' && /^(VENTE|DEPENSE|SOLDE)$/.test(word)) return false;
   return /^(AIDE|LANGUE|LANGUAGE|IDIOMA|PAYS|COUNTRY|PAIS|DJELI|ASSISTANCE|CONSEILLER|SUPPORT|FONCTIONS|SIMULATEUR|CREER|SECURISER|GERER|DEVELOPPER)\b|^RECHERCHE /.test(word) || Boolean(resolveWaIntent(input));

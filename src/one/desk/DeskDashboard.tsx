@@ -7,6 +7,8 @@ import { SeriesCard } from '../DataAnalysisCharts';
 import '../dataAnalysis.css';
 import { useServerFn } from '@tanstack/react-start';
 import { INCOME_BANDS } from '../selfCensus';
+import '../censusTerms';
+import { OTHER_GROUPS } from '../selfCensus';
 import { listSelfCensusForDesk, markSelfCensusCallback, assignSelfCensusCallback, type SelfCensusDesk } from '../selfCensus.functions';
 import { callbackOverdue } from '../censusCallback';
 import '../lotBTerms';
@@ -119,7 +121,7 @@ export function SelfCensusPanel() {
   useEffect(() => { let live = true; setError(''); void list().then(value => { if (live) setD(value); }).catch(e => { if (live) setError(errorText(e, L('Chargement impossible.'))); }); return () => { live = false; }; }, [retry]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!d) return <section className="c5-panel"><h2 className="c5-panel-title">{L('Auto-recensements du secteur informel (PNRI)')}</h2>{error ? <><p role="alert" className="gd-error">{error}</p><button type="button" className="c5-btn secondary small" onClick={() => setRetry(n => n + 1)}>{L('Réessayer')}</button></> : <p role="status">{L('Chargement…')}</p>}</section>;
   return <section className="c5-panel" data-testid="self-census-panel"><h2 className="c5-panel-title">{L('Auto-recensements du secteur informel (PNRI)')}</h2>
-    <div className="gd-kpis"><Kpi label="Auto-déclarés" value={d.total} /><Kpi label="Par le site" value={d.web} /><Kpi label="Par WhatsApp" value={d.whatsapp} /><Kpi label="Fiches partagées" value={d.shared.length} /><Kpi label="À rappeler" value={d.callbacks.length} warn={d.callbacks.length > 0} /></div>
+    <div className="gd-kpis"><Kpi label="Auto-déclarés" value={d.total} /><Kpi label="Par le site" value={d.web ?? L('moins de 10')} /><Kpi label="Par WhatsApp" value={d.whatsapp ?? L('moins de 10')} /><Kpi label="Fiches partagées" value={d.shared.length} /><Kpi label="À rappeler" value={d.callbacks.length} warn={d.callbacks.length > 0} /></div>
     {d.callbacks.length > 0 && <section data-testid="census-callbacks"><h3>{L('À rappeler')} · {d.callbacks.length}</h3>
       <ul className="gd-docs">{d.callbacks.map(c => <li key={c.id}><span>{c.firstName} · {c.activity} · {c.commune}<br /><small>{L('À préciser')} : {c.unknown.map(u => L(u)).join(', ')} · {c.channel === 'WEB' ? L('site') : 'WhatsApp'} · {new Date(c.at).toLocaleDateString('fr-FR')}</small><br /><small>{c.contact ? <>{L('Accepte d’être rappelé')} : <a href={`tel:${c.contact}`}>{c.contact}</a></> : L('N’a pas accepté d’être appelé : aucun numéro montré.')}</small><br /><small>{L('Conseiller')} : {c.assigneeName || L('Non attribué')} · {L('À traiter avant')} : {new Date(c.dueAt).toLocaleString()} · {L('24 heures après la création du rappel')}{callbackOverdue(c.dueAt) && <> · <strong>{L('En retard')}</strong></>}</small></span>
         {d.canAssign && <div><label className="c5-field">{L('Conseiller')}<select className="c5-input" aria-label={`${L('Conseiller')} · ${c.firstName}`} value={choices[c.id] ?? c.assignee ?? ''} onChange={e => setChoices(x => ({ ...x, [c.id]: e.target.value }))}><option value="">{L('Choisis un conseiller.')}</option>{d.advisers.map(a => <option key={a.userId} value={a.userId}>{a.name}</option>)}</select></label><button type="button" className="c5-btn secondary small" disabled={busy === c.id || !choices[c.id]} onClick={() => assignTo(c.id)}>{L('Attribuer le rappel')}</button></div>}
@@ -127,11 +129,11 @@ export function SelfCensusPanel() {
       {note && <p role="alert" className="gd-error">{note}</p>}
       <p className="gd-note">{L('Ces personnes ont répondu « Je ne sais pas » et ont accepté que le guichet voie leur fiche. Si elles répondent encore « Je ne sais pas » plus tard, le rappel revient.')}</p></section>}
     <ul className="gd-docs">{d.byPath.map(([k, n]) => <li key={k}><span>{L(k)}</span><b>{n}</b></li>)}</ul>
-    <ul className="gd-docs">{d.byIncome.map(([k, n]) => <li key={k}><span>{L(INCOME_LABEL[k] ?? '—')}</span><b>{n}</b></li>)}</ul>
-    <ul className="gd-docs">{d.byCommune.map(([k, n]) => <li key={k}><span>{k}</span><b>{n}</b></li>)}</ul>
+    <ul className="gd-docs">{d.byIncome.map(([k, n]) => <li key={k}><span>{L(INCOME_LABEL[k] ?? (k === OTHER_GROUPS ? k : '—'))}</span><b>{n}</b></li>)}</ul>
+    <ul className="gd-docs">{d.byCommune.map(([k, n]) => <li key={k}><span>{k === OTHER_GROUPS ? L(k) : k}</span><b>{n}</b></li>)}</ul>
     <div className="gd-grid">
-      <section><h3>{L('Par sexe')} · {d.demographics.consented} {L('accord(s)')}</h3><ul className="gd-docs">{d.demographics.bySex.map(([k, n]) => <li key={k}><span>{L(k)}</span><b>{n}</b></li>)}<li><span>{L('Non renseigné')}</span><b>{d.demographics.sexUnanswered}</b></li></ul></section>
-      <section><h3>{L('Par tranche d’âge')}</h3><ul className="gd-docs">{d.demographics.byAge.map(([k, n]) => <li key={k}><span>{L(k)}</span><b>{n}</b></li>)}<li><span>{L('Non renseigné')}</span><b>{d.demographics.ageUnanswered}</b></li></ul></section>
+      <section><h3>{L('Par sexe')} · {d.demographics.consented ?? L('moins de 10')} {L('accord(s)')}</h3><ul className="gd-docs">{d.demographics.bySex.map(([k, n]) => <li key={k}><span>{L(k)}</span><b>{n}</b></li>)}{d.demographics.sexUnanswered !== null && <li><span>{L('Non renseigné')}</span><b>{d.demographics.sexUnanswered}</b></li>}</ul></section>
+      <section><h3>{L('Par tranche d’âge')}</h3><ul className="gd-docs">{d.demographics.byAge.map(([k, n]) => <li key={k}><span>{L(k)}</span><b>{n}</b></li>)}{d.demographics.ageUnanswered !== null && <li><span>{L('Non renseigné')}</span><b>{d.demographics.ageUnanswered}</b></li>}</ul></section>
     </div>
     {d.shared.length > 0 && <ul className="gd-docs">{d.shared.map((r, i) => <li key={i}><span>{r.firstName} · {r.activity} · {r.commune}</span><small>{L(r.path)} · {r.channel === 'WEB' ? L('site') : 'WhatsApp'} · {new Date(r.at).toLocaleDateString('fr-FR')}</small></li>)}</ul>}
     <p className="gd-note">{L('Fiches déclarées par les entrepreneurs eux-mêmes : à confirmer au guichet. Seules les personnes qui ont dit oui apparaissent nominativement.')}</p>

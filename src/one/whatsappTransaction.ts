@@ -144,8 +144,10 @@ function draftLabel(featureId: string, lang: WaLang): string {
   return f ? waLabel(f.labels, lang) : featureId;
 }
 
+export const RESUME_WORDS = /^(CONTINUER|REPRENDRE|RESUME|CONTINUE|CONTINUAR|WA:CONTINUE)$/;
+
 /** Buttons/lists use their exact technical ID; never their translated title. */
-export function transactionTurn(prev: BotState, input: string, base: string | null, opts: { now?: number; workflowId?: string; native?: WaNativeContext; firstName?: string | null } = {}): BotTurn {
+export function transactionTurn(prev: BotState, input: string, base: string | null, opts: { now?: number; workflowId?: string; native?: WaNativeContext; firstName?: string | null; pendingWork?: 'carnet' | 'invoices'; expiredWork?: 'carnet' | 'invoices' } = {}): BotTurn {
   const now = opts.now ?? Date.now();
   const tx = readTransaction(prev, now, opts.workflowId);
   const state: BotState = { ...prev, answers: { ...prev.answers } };
@@ -157,7 +159,8 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
       if (typeof old.feature === 'string' && typeof old.expiresAt === 'number' && old.expiresAt <= now) expired = old.feature; } catch { expired = null; }
   }
   if (state.answers[WA_DRAFT_KEY] && (!draft || !opts.native || draft.userId !== opts.native.userId)) delete state.answers[WA_DRAFT_KEY];
-  const word = input.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().slice(0, 500);
+  expired ??= opts.expiredWork ?? null;
+  const word = input.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toUpperCase().slice(0, 500);
   const found = resolveWaIntent(input);
   // While a form awaits an answer, a lone « Vente », « Dépense » or « Caisse » is that answer (a label), not a new request.
   const bareWord = found?.feature === 'carnet' && found.values['op'] !== undefined && found.values['amount'] === undefined;
@@ -213,6 +216,9 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     tx.screen = 'offers';
     const turn = emit([], 'offers'); turn.offer = Number(word) as 1 | 2 | 3; return turn;
   }
+  // Une saisie du carnet ou des devis mise en pause (MENU, salutation…) se reprend avec CONTINUER, ou s'annule.
+  if (opts.pendingWork && RESUME_WORDS.test(word)) { state.step = 'menu'; tx.section = null; return emit([], 'resume-work'); }
+  if (opts.pendingWork && /^(ANNULER|CANCEL|CANCELAR|الغاء)$/.test(word) && !(draft && !draft.paused)) return emit([waLabel(['👍 C’est annulé, rien n’a été écrit.', '👍 Cancelled, nothing was saved.', '👍 Anulado, nada foi guardado.', '👍 Anulado, no se guardó nada.', '👍 أُلغي، لم يُحفظ شيء.'], tx.lang), menu()], 'drop-work');
   if (/^(STOP IA|STOP AI|wa:ai:off)$/i.test(word)) { tx.mode = 'transaction'; tx.expiresAt = 0; return emit([WORDS[tx.lang].off, menu()]); }
   const portalReply = () => {
     tx.mode = 'transaction'; tx.expiresAt = 0;
@@ -243,14 +249,15 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     if (country) { state.country = country; state.step = 'menu'; tx.section = null; tx.page = 0; tx.resume = null; tx.mode = 'transaction'; tx.trad = null; state.answers = {}; }
     return emit([country ? menu() : WORDS[tx.lang].country]);
   }
-  if (LIGHT_ON.test(word) || LIGHT_OFF.test(word)) { tx.light = LIGHT_ON.test(word); tx.mode = 'transaction'; return emit([lightText(tx.lang, tx.light), ...(state.step === 'menu' && !(draft && !draft.paused) ? [menu()] : [])]); }
-  if (PRIVACY.test(word)) { tx.open = !tx.open; tx.mode = 'transaction'; return emit([privacyText(tx.lang, tx.open)]); }
+  if (LIGHT_ON.test(word) || LIGHT_OFF.test(word)) { tx.light = LIGHT_ON.test(word); tx.mode = 'transaction'; return emit([lightText(tx.lang, tx.light), ...(opts.pendingWork ? [pendingLine(tx.lang)] : state.step === 'menu' && !(draft && !draft.paused) ? [menu()] : [])]); }
+  if (PRIVACY.test(word)) { tx.open = !tx.open; tx.mode = 'transaction'; return emit([privacyText(tx.lang, tx.open), ...(opts.pendingWork ? [pendingLine(tx.lang)] : [])]); }
   if (/^(PROMO|PROMOS|PROMOTION|PROMOTIONS)$/.test(word)) { tx.mode = 'transaction'; return emit([], 'promo'); }
   if (/^(WAVE|SUIVI PAIEMENT|VERIFIER PAIEMENT|VERIFIER)$/.test(word)) { tx.mode = 'transaction'; return emit([], 'paystatus'); }
   const greeting = GREETING.test(word);
   if ((greeting || /^(MENU|ACCUEIL|AIDE|HELP|AJUDA|AYUDA|0|WA:MENU)$/.test(word)) && !(word === '0' && draft && !draft.paused)) {
     // What waits is named before the menu resets the step: a paused entry, the PNRI journey or the simulator.
-    const pendingFeature = draft && opts.native && draft.userId === opts.native.userId ? draft.feature
+    const pendingFeature = opts.pendingWork ? opts.pendingWork
+      : draft && opts.native && draft.userId === opts.native.userId ? draft.feature
       : readPnri(state.answers[PNRI_KEY]) && state.country === 'CI' ? 'transition'
       : state.step !== 'menu' || (tx.resume && tx.resume !== 'menu') ? 'diagnostic' : null;
     if (draft && opts.native && draft.userId === opts.native.userId) state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: true });
@@ -265,7 +272,7 @@ export function transactionTurn(prev: BotState, input: string, base: string | nu
     const before = expired ? [expiredDraft(tx.lang, draftLabel(expired, tx.lang))] : /^(AIDE|HELP|AJUDA|AYUDA)$/.test(word) ? [helpLine(tx.lang)] : [];
     return emit([...before, menu(), ...(pendingFeature ? [pendingLine(tx.lang)] : [])]);
   }
-  if (expired && /^(CONTINUER|REPRENDRE|RESUME|CONTINUE|CONTINUAR|WA:CONTINUE)$/.test(word)) { state.step = 'menu'; tx.section = null; return emit([expiredDraft(tx.lang, draftLabel(expired, tx.lang)), menu()]); }
+  if (expired && RESUME_WORDS.test(word)) { state.step = 'menu'; tx.section = null; return emit([expiredDraft(tx.lang, draftLabel(expired, tx.lang)), menu()]); }
   const search = /^(?:RECHERCHE|SEARCH|PESQUISA|BUSCAR|بحث)(?:\s+(.+))?$/.exec(word);
   if (/^(FONCTIONS|FEATURES|FUNCOES|FUNCIONES|وظائف)$/.test(word) || search) {
     if (draft && opts.native && draft.userId === opts.native.userId) state.answers[WA_DRAFT_KEY] = JSON.stringify({ ...draft, paused: true });
