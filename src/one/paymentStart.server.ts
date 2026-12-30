@@ -1,3 +1,4 @@
+import { isOscForm } from './oscPricing';
 import { paymentBaseUrl } from './publicUrl';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PAYABLE, formalizationFee } from './payments';
@@ -18,6 +19,12 @@ export async function startSankofaPayment(user: SupabaseClient<any>, userId: str
     const { data: owned, error: ownErr } = await supabaseAdmin.from('memberships').select('business_id').eq('user_id', userId).eq('business_id', data.businessId).eq('role', 'OWNER').maybeSingle();
     if (ownErr) return { ok: false as const, message: 'Vérification impossible pour le moment. Rien n’a été payé. Réessaie.' };
     if (!owned) return { ok: false as const, message: 'Seul le dirigeant de cette entreprise peut souscrire pour elle.' };
+    // No generic payment or replay of an old 20 000 FCFA session for OSC cases.
+    if (data.product === 'FORMALISATION') {
+      const check = await supabaseAdmin.from('businesses').select('legal_form').eq('id', data.businessId).maybeSingle();
+      if (check.error || !check.data?.legal_form) return { ok: false as const, message: 'Forme à confirmer avant paiement.' };
+      if (isOscForm(check.data.legal_form)) return { ok: false as const, message: 'Un devis OSC personnalisé est nécessaire avant paiement. Contacte l’équipe.' };
+    }
     // Fin de la fermeture : une entreprise radiée ne paie plus rien ; en fermeture, plus de frais de création.
     const stage = (await (await import('./lifeStage.server')).lifeStages(supabaseAdmin as never, [data.businessId]).catch(() => null))?.get(data.businessId);
     if (!stage) return { ok: false as const, message: 'L’état de ton entreprise n’a pas pu être vérifié. Rien n’a été payé. Réessaie.' };
