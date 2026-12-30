@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { Check, MessageCircle } from 'lucide-react';
 import { countryPack } from '@/one/countries';
+import { waveLine } from '@/one/waveCountries';
 import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, type Rates } from '@/one/countryPresentation';
 import { getRates } from '@/one/exchange.functions';
 import { PublicShell, usePublicCountry, useSignedIn } from '@/one/v5/PublicShell';
@@ -266,6 +267,7 @@ function Offers() {
     <section className="offers-section" aria-labelledby="paiement-title" id="paiement">
       <h2 id="paiement-title" tabIndex={-1}>{L('Paiement et assistance')}</h2>
       <p>{L('Tu paies par Wave ou Mobile Money, selon la disponibilité. Le montant exact s’affiche avant que tu confirmes, et son état apparaît dans « Mon abonnement ».')}</p>
+      {waveLine(country, appLang()) && <p className="offers-wave"><strong>{waveLine(country, appLang())}</strong></p>}
       <p>{L('LEGALIS AFRICA, cabinet d’accompagnement juridique, fiscal et comptable, suit ton dossier.')}</p>
       <a className="c5-btn small secondary" href={COMPANY.whatsapp} target="_blank" rel="noopener"><MessageCircle size={16} /> {L('Aide sur WhatsApp')}</a>
     </section>

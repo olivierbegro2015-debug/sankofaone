@@ -2,6 +2,10 @@ import { addTranslations } from './appI18n';
 
 // Recensement en 4 étapes et nouveaux libellés du back-office. [en, pt, es, ar]
 addTranslations({
+  'Télécharger mon reçu de recensement': ['Download my census receipt', 'Descarregar o meu recibo de recenseamento', 'Descargar mi recibo del censo', 'تنزيل إيصال الإحصاء'],
+  'Reçu de recensement': ['Census receipt', 'Recibo de recenseamento', 'Recibo del censo', 'إيصال الإحصاء'],
+  'Date': ['Date', 'Data', 'Fecha', 'التاريخ'],
+  'Ce reçu confirme ton auto-déclaration. Ce n’est ni une immatriculation, ni une carte professionnelle, ni un document officiel.': ['This receipt confirms your self-declaration. It is not a registration, a professional card or an official document.', 'Este recibo confirma a tua autodeclaração. Não é um registo, um cartão profissional nem um documento oficial.', 'Este recibo confirma tu autodeclaración. No es un registro, un carné profesional ni un documento oficial.', 'يؤكد هذا الإيصال تصريحك الشخصي. ليس تسجيلاً ولا بطاقة مهنية ولا وثيقة رسمية.'],
   'Je recense mon activité informelle': ['I register my informal activity', 'Registo a minha atividade informal', 'Registro mi actividad informal', 'أسجّل نشاطي غير الرسمي'],
   'Mon prénom': ['My first name', 'O meu nome próprio', 'Mi nombre', 'اسمي الأول'],
   'Ma commune': ['My town', 'A minha localidade', 'Mi localidad', 'بلدتي'],

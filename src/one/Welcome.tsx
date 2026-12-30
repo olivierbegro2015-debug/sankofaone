@@ -39,6 +39,7 @@ import { countryHeadline } from './countrySeo';
 import { COUNTRY_LANGUAGES, languageName, officialLang } from './simulator';
 import { currencyName, FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, localTariff, payableTariff, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
+import { waveLine } from './waveCountries';
 import { NationalRequirements } from './NationalRequirements';
 import { LayoutGrid } from 'lucide-react';
 import { C5Head, C5Shell, CountryFlag, isPrivateNav, publicNav, rememberSection, SECTION_KEY, signedInNav, type C5Nav } from './v5/Shell';
@@ -465,6 +466,7 @@ export function Welcome({ country }: { country?: string } = {}) {
       <CountryServices country={selectedCountry}>
         <SpaceTiles onCreate={() => { window.location.href = `${simHref}&intention=creer`; }} onManage={() => nav('manage')} onSecure={() => nav('secure')} onGrow={() => nav('grow')} />
         <details className="home-more" id="offres"><summary>{L('Combien ça coûte ?')} <span className="annual-deal-badge">{L('À l’année : 2 mois offerts')}</span></summary>
+        {waveLine(selectedCountry, lang) && <p className="c5-note">{waveLine(selectedCountry, lang)}</p>}
         <div className="c5-cards">
           {plans.map(p => <article key={p.amount} className="c5-card c5-plan"><h3>{payableTariff(selectedCountry, p.amount, lang, rates)}{p.month ? ` ${w.month}` : ''}</h3><p className="c5-plan-title">{p.title}</p>{p.offre && <AnnualDeal price={payableTariff(selectedCountry, annualPrice(p.amount), lang, rates)} usual={payableTariff(selectedCountry, p.amount * 12, lang, rates)} />}<ul>{p.items.map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot">{p.offre ? <button className="c5-btn small" onClick={() => { if (p.offre) openSignupWithOffer(p.offre); }}>{p.cta}</button> : <a className="c5-btn small" href={p.href}>{p.cta}</a>}</div></article>)}
           {(['BUSINESS_PRO', 'ENTERPRISE', 'INSTITUTION'] as const).map(k => { const o = OFFERS_2027[k]; return <article key={k} className="c5-card c5-plan"><h3>{o.monthly === null ? t.quote : `${o.from ? `${L('Dès')} ` : ''}${payableTariff(selectedCountry, o.monthly, lang, rates)} ${w.month}`}</h3><p className="c5-plan-title">{L(o.name)}</p><ul>{(k === 'INSTITUTION' ? geItems : [L(o.target)]).map(f => <li key={f}><Check size={14} />{f}</li>)}</ul><div className="c5-card-foot"><a className="c5-btn small secondary" href={`${COMPANY.whatsapp}?text=${encodeURIComponent(`Bonjour, je souhaite l’offre ${L(o.name)} de SANKOFA ONE.`)}`} target="_blank" rel="noopener">{L('Je le demande')}</a></div></article>; })}

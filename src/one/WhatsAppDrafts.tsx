@@ -12,6 +12,7 @@ import { quoteRequiredForm } from './quotes';
 import { chargeNoticeLocalOnly, localTariff, type Rates } from './countryPresentation';
 import { getRates } from './exchange.functions';
 import type { WaReadResult } from './whatsappParity';
+import { QuoteCard } from './QuoteCard';
 
 type DraftView = WaDraft & { role?: string; documents?: { id: string; name: string; mime_type: string; category: string }[]; invoices?: { id: string; title: string; revision?: number }[]; records?: { id: string; title: string; revision?: number; status: string }[] };
 type SecureResult = { kind?: string; legalForm?: string | null; product?: 'FORMALISATION' | 'TPE' | 'PME' | 'UPGRADE'; businessId?: string; requestId?: string; document?: { id: string; name: string }; defaultName?: string; ready?: boolean; missing?: string[]; status?: string; reference?: string | null; warning?: string | null; errorMessage?: string | null };
@@ -31,6 +32,8 @@ export function WhatsAppDrafts() {
   const [mandateId, setMandateId] = useState('');
   const [acceptUnscanned, setAcceptUnscanned] = useState(false);
   const [signature, setSignature] = useState<SecureResult | null>(null);
+  // Devis (30 déc.) : une association arrivée de WhatsApp demande, lit, accepte et paie son devis sur cette même page.
+  const [quoteFor, setQuoteFor] = useState<{ businessId: string; country: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -48,7 +51,8 @@ export function WhatsAppDrafts() {
       if ('rows' in result) return;
       if (result.ready === false) { setError((result.missing ?? [L('Complète les informations et les pièces de ton dossier.')]).join(' · ')); return; }
       if (result.kind === 'payment' && result.product && result.businessId && result.requestId) {
-        const charged = result.product === 'FORMALISATION' ? (quoteRequiredForm(result.legalForm) ? undefined : formalizationFee(result.legalForm)) : (PAYABLE as Record<string, { amount: number } | undefined>)[result.product]?.amount;
+        if (result.product === 'FORMALISATION' && quoteRequiredForm(result.legalForm)) { setQuoteFor({ businessId: result.businessId, country: d.country ?? 'CI' }); return; }
+        const charged = result.product === 'FORMALISATION' ? formalizationFee(result.legalForm) : (PAYABLE as Record<string, { amount: number } | undefined>)[result.product]?.amount;
         const notice = charged && d.country ? chargeNoticeLocalOnly(d.country, charged, currentAppLang(), rates) : null;
         if (notice && !window.confirm(notice)) return;
         const checkout = await pay({ data: { product: result.product, businessId: result.businessId, requestId: result.requestId } });
@@ -82,6 +86,7 @@ export function WhatsAppDrafts() {
       <label className="flex items-start gap-2 my-4"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} /><span>{L(d.feature === 'overview' ? 'Je demande cette consultation dans mon espace sécurisé.' : 'Je confirme l’exactitude de ces réponses et demande leur enregistrement.')}</span></label>
       <div className="flex flex-wrap gap-2"><Button type="button" disabled={busy || !confirmed || (needsSensitiveConsent(d) && !sensitiveConfirmed) || (needsRecord(d) && !recordId) || ((['ledger', 'tax-profile', 'registration'].includes(d.feature) || (d.feature === 'documents' && d.values['documentAction'] === 'SIGN')) && !documentId) || (d.feature === 'registration' && d.values['relation'] !== 'DIRIGEANT' && !mandateId) || (d.feature === 'fne' && d.values['fneAction'] !== 'CREATE' && !invoiceId) || (d.feature === 'changes' && d.role !== 'OWNER' && (!mandateId || !mandatorName.trim()))} onClick={() => void save(d)}><Check size={16} />{busy ? L('Enregistrement…') : L(d.feature === 'overview' ? 'Consulter dans mon espace sécurisé' : d.feature === 'payments' ? 'Ouvrir le paiement sécurisé' : d.feature === 'fne' && d.values['fneAction'] === 'SEND' ? 'Envoyer à la DGI' : d.feature === 'fne' && d.values['fneAction'] === 'STATUS' ? 'Voir le résultat FNE' : d.feature === 'documents' && d.values['documentAction'] === 'SIGN' ? 'Préparer ma signature' : 'Enregistrer cette démarche')}</Button><Button type="button" variant="outline" disabled={busy} onClick={async () => { setBusy(true); try { await request(`/v2/wa-drafts/${d.id}/dismiss`, { method: 'POST', body: JSON.stringify({ confirmed: true }) }); setDrafts([]); } catch (e) { setError(e instanceof Error ? e.message : L('Action impossible.')); } finally { setBusy(false); } }}>{L('Fermer cette saisie')}</Button></div>
     </div>)}
+    {quoteFor && <QuoteCard businessId={quoteFor.businessId} country={quoteFor.country} />}
     <SignatureDialog {...(signature?.businessId ? { businessId: signature.businessId } : {})} document={signature?.document ?? null} defaultName={signature?.defaultName ?? ''} onClose={() => setSignature(null)} onSigned={() => { setSignature(null); setMessage(L('Document signé. La version signée est conservée dans le coffre.')); const d = drafts[0]; if (d) void request(`/v2/wa-drafts/${d.id}/dismiss`, { method: 'POST', body: JSON.stringify({ confirmed: true }) }).then(() => setDrafts([])).catch(e => setError(e instanceof Error ? e.message : L('Ferme cette saisie après avoir vérifié le document signé.'))); }} />
   </section>;
 }

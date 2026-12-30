@@ -178,6 +178,24 @@ export function waCensusAnswer(c: WaCensus, input: string): { census: WaCensus |
   return { census: null, done: input2, reply: `Ton activité est recensée ✅ (auto-déclaration, ce n’est pas une immatriculation).\nChemin proposé : ${o.labels[0]}.\n${o.note}${o.toClarify ? `\n${UNKNOWN_NOTE}${input2.consentShare ? '' : `\n${CALLBACK_SHARE_HINT}`}` : ''}\n\nSUIVANT pour continuer le parcours.` };
 }
 
+/** Reçu remis à la personne recensée (cahier GUDE-PME, UX-02) : jamais de numéro, de revenu ni de statut officiel. */
+export const RECEIPT_NOTICE = 'Ce reçu confirme ton auto-déclaration. Ce n’est ni une immatriculation, ni une carte professionnelle, ni un document officiel.';
+export function censusReceipt(saved: { answers: Record<string, unknown>; commune: string; orientation: { labels?: string[] }; updatedAt: string }, tr: (text: string) => string = t => t): string {
+  const line = (label: string, value: unknown) => `${tr(label)} : ${String(value ?? '').trim() || '—'}`;
+  return [
+    `SANKOFA ONE — ${tr('Reçu de recensement')}`,
+    '',
+    line('Date', new Date(saved.updatedAt).toLocaleDateString('fr-FR', { timeZone: 'UTC' })),
+    line('Mon prénom', saved.answers['firstName']),
+    line('Mon activité', saved.answers['activity']),
+    line('Ma commune', saved.commune),
+    line('Chemin proposé', tr(saved.orientation.labels?.[0] ?? '')),
+    '',
+    tr(RECEIPT_NOTICE),
+    '',
+  ].join('\n');
+}
+
 /** Tâche de rappel du guichet : une fiche partagée avec au moins une réponse « Je ne sais pas », tant qu’aucun conseiller n’a noté le rappel. */
 export const CALLBACK_QUESTIONS = { since: 'Depuis quand', income: 'Ce que la personne gagne', helpers: 'Personnes qui l’aident', hasIdCard: 'Carte d’identité' } as const;
 export const CALLBACK_SHARE_HINT = 'Pour qu’un conseiller te rappelle, accepte que le guichet voie ta fiche.';

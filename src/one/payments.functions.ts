@@ -81,7 +81,7 @@ export const startEfPayment = createServerFn({ method: 'POST' })
     const { secondStepMissing } = await import('./authOtp.server');
     const sessionId = (context.claims as { session_id?: string } | undefined)?.session_id;
     if (await secondStepMissing(supabaseAdmin, context.userId, sessionId)) return { ok: false as const, message: 'Confirme d’abord ton code de connexion.' };
-    const { checkoutReadiness, anyProvider, openCheckout, NO_PROVIDER_MESSAGE } = await import('./checkout.server');
+    const { checkoutReadiness, anyProvider, openCheckout, reopenCheckout, NO_PROVIDER_MESSAGE } = await import('./checkout.server');
     const ready = await checkoutReadiness(supabaseAdmin as never, context.supabase as never, context.userId);
     if (!anyProvider(ready)) return { ok: false as const, message: NO_PROVIDER_MESSAGE };
     const base = paymentBaseUrl();
@@ -95,11 +95,10 @@ export const startEfPayment = createServerFn({ method: 'POST' })
     try { r = await createEngine(supabaseAdmin, actor).handle('POST', `/v2/businesses/${data.businessId}/financial-statements/${data.caseId}/payment`, { transactionId }) as typeof r; }
     catch (e) { return { ok: false as const, message: e instanceof ApiError ? e.message : 'Paiement impossible pour le moment.' }; }
     if (r.existing) {
-      const { REPLAY_MESSAGE, replayDecision } = await import('./paymentRequest');
-      const { data: row, error: rowErr } = await supabaseAdmin.from('payments').select('status, provider_payload').eq('transaction_id', String(r.transaction)).eq('user_id', context.userId).maybeSingle();
-      // Panne de lecture : on ne prépare pas un second paiement, le client réessaie.
-      const d = rowErr ? { kind: 'pending' as const } : replayDecision(row as never);
-      return d.kind === 'link' ? { ok: true as const, url: d.url } : { ok: false as const, message: REPLAY_MESSAGE[d.kind === 'new' ? 'pending' : d.kind] };
+      // Un paiement resté sans lien est rouvert sur la MÊME transaction, seulement s'il appartient à ce client.
+      const { data: mine, error: mineErr } = await supabaseAdmin.from('payments').select('transaction_id').eq('transaction_id', String(r.transaction)).eq('user_id', context.userId).maybeSingle();
+      if (mineErr || !mine) return { ok: false as const, message: (await import('./paymentRequest')).REPLAY_MESSAGE.pending };
+      return reopenCheckout(supabaseAdmin as never, ready, { transactionId: String(r.transaction), label: String(r.label ?? 'États financiers'), base, hash: '' });
     }
     const { EF_PRICES } = await import('./financialStatements');
     const amount = Number(r.amount);

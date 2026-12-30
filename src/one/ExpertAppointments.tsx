@@ -13,7 +13,7 @@ export type Appointment = { id: string; businessName: string | null; businessCit
 const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
 
 /** Côté client : demander et suivre un rendez-vous avec un expert partenaire. */
-export function ExpertAppointments({ businessId, isOwner, subscribed = true, onSubscribe }: { businessId: string; isOwner: boolean; subscribed?: boolean; onSubscribe?: () => void }) {
+export function ExpertAppointments({ businessId, isOwner, subscribed = true, onSubscribe, country }: { businessId: string; isOwner: boolean; subscribed?: boolean; onSubscribe?: () => void; country?: string | undefined }) {
   const [items, setItems] = useState<Appointment[] | null>(null);
   const [form, setForm] = useState({ profession: 'avocat', mode: 'visio', topic: '', slots: ['', '', ''] });
   const [busy, setBusy] = useState(false);
@@ -43,7 +43,7 @@ export function ExpertAppointments({ businessId, isOwner, subscribed = true, onS
       <strong>{PROFESSION_LABELS[a.profession]} · {APPOINTMENT_MODES[a.mode]}</strong> — <em>{APPOINTMENT_STATUS[a.status]}</em>
       <p style={{ margin: '4px 0' }}>{a.topic}</p>
       {a.scheduledAt ? <p><CheckCircle2 size={14} /> {when(a.scheduledAt)}{a.fee !== null && ` · Honoraires annoncés : ${fcfa(a.fee)}`}</p> : <p><small>Créneaux proposés : {a.slots.map(when).join(' · ')}</small></p>}
-      {isOwner && a.status === 'CONFIRMED' && a.bookingFee && !a.bookingPaidAt && <PayBookingButton kind="APPOINTMENT" targetId={a.id} amount={a.bookingFee} />}
+      {isOwner && a.status === 'CONFIRMED' && a.bookingFee && !a.bookingPaidAt && <PayBookingButton kind="APPOINTMENT" targetId={a.id} amount={a.bookingFee} country={country} />}
       {a.bookingPaidAt && <p><small>Frais de réservation payés.</small></p>}
       {a.partnerNote && <p><small>Message de l’expert : {a.partnerNote}</small></p>}
       {isOwner && (a.status === 'REQUESTED' || a.status === 'CONFIRMED') && <Button size="sm" variant="outline" onClick={() => void cancel(a.id)}><XCircle size={14} />Annuler</Button>}

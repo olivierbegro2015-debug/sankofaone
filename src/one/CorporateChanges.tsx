@@ -4,9 +4,8 @@ import { useServerFn } from '@tanstack/react-start';
 import { PenLine } from 'lucide-react';
 import { request } from './api';
 import { L, appLang, appLocale } from './appI18n';
-import { countryPack } from './countries';
-import { FIXED_PEGS_PER_EUR, RATES_UNAVAILABLE, payableTariff, chargeNotice, type Rates } from './countryPresentation';
-import { getRates } from './exchange.functions';
+import { chargeNotice } from './countryPresentation';
+import { usePriceFmt } from './usePriceFmt';
 import { startChangePayment } from './payments.functions';
 import { isComplexChange, requestFee, CLOSING_OUTCOMES, DEBTS_REASON, OPPOSITIONS, closingLastStep, stageAllows, type ClosingOutcome, type DissolutionFacts, type LifeStage, type Oppositions, DISSOLUTION_REASONS, SOLE_OWNER_KIND, dissolutionLastStep, type DissolutionReason, type SoleOwnerKind, OHADA_SARL_MIN_CAPITAL, REDUCTION_CAUSES, REDUCTION_METHODS, type ReductionCause, type ReductionMethod, ACTIVITY_MODES, BUYER_KIND, CAPITAL_MODES, NAME_CHECK, REGULATED_HINT, REGULATED_LABEL, type ActivityMode, type NameCheck, type Regulated, CLAUSE_LABEL, PAYMENT_TERMS, cessionNeedsApproval, CHANGE_LABEL, CHANGE_TYPES, DEPARTURE_LABEL, FIELD_LABEL, ID_TYPES, IN_KIND_AUDITOR_THRESHOLD, MANAGER_MODES, MAX_SUBSCRIBERS, openTypesFor, changeCountryName, PREMISES_LABEL, RESERVE_SOURCES, REVOCATION_WARNING, STATUTES_LABEL, answersFor, diagnose, documentsFor, fcfa, quote, summaryLines, type CapitalMode, type ChangeType, type Departure, type IdType, type InStatutes, type ManagerMode, type QuoteLine, type ReserveSource, type BuyerKind, type ClauseAnswer, type PaymentTerms } from './corporateChange';
 import { CountrySearchSelect } from './CountrySearchSelect';
@@ -23,13 +22,6 @@ type Data = { enabled: boolean; fee: number; closing?: { stage: LifeStage; disso
 type Fmt = (n: number) => string;
 const cfaFmt: Fmt = n => `${n.toLocaleString('fr-FR')} FCFA`;
 const money = (n: number | null, f: Fmt = cfaFmt) => n === null ? L('Connus avec l’ordre de recette du tribunal') : f(n);
-/** Prices in the business country's currency (never FCFA outside the CFA zones). */
-function usePriceFmt(country: string): Fmt {
-  const [rates, setRates] = useState<Rates | null>(null);
-  const currency = countryPack(country)?.currency ?? 'XOF';
-  useEffect(() => { if (currency !== 'XOF' && currency !== 'XAF' && !FIXED_PEGS_PER_EUR[currency]) void getRates().then(r => setRates(r ?? RATES_UNAVAILABLE)).catch(() => setRates(RATES_UNAVAILABLE)); }, [currency]);
-  return n => payableTariff(country, n, appLang(), rates);
-}
 const day = (d: string) => new Date(d).toLocaleDateString(appLocale());
 /** Valeur d'un résumé : date lisible, sinon libellé traduit si c'est un libellé fixe. */
 export const shown = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00Z`).toLocaleDateString(appLocale()) : L(v);
@@ -39,7 +31,7 @@ export function QuoteLines({ lines, fmt }: { lines: QuoteLine[]; fmt?: Fmt }) {
 }
 
 export function CorporateChanges({ business, isAdmin }: { business: { id: string; name: string; country: string; legalForm: string; activity?: string; role?: string }; isAdmin: boolean }) {
-  const priceFmt = usePriceFmt(business.country);
+  const { fmt: priceFmt, rates } = usePriceFmt(business.country);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -88,7 +80,7 @@ export function CorporateChanges({ business, isAdmin }: { business: { id: string
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const payNow = async (c: Change) => {
-    const notice = chargeNotice(business.country, c.quote.sankofaTotal, appLang(), null);
+    const notice = chargeNotice(business.country, c.quote.sankofaTotal, appLang(), rates);
     if (notice && !window.confirm(notice)) return;
     setBusy(true); setError('');
     try { const r = await pay({ data: { changeId: c.id } }); if (r.ok) location.assign(r.url); else setError(L(r.message)); }

@@ -7,15 +7,21 @@ import { ORDER_STATUS } from './marketplace';
 import { PROFESSION_LABELS } from './PartnerView';
 import { Button } from '@/components/ui/button';
 import { fcfa } from './money';
+import { currentAppLang } from './appI18n';
+import { chargeNotice } from './countryPresentation';
+import { usePriceFmt } from './usePriceFmt';
 
 type Service = { id: string; title: string; description: string; price: number; bookingFee: number; delayDays: number; profession: string; active: boolean; organization?: string };
 type Order = { id: string; businessName: string | null; businessCity: string | null; title: string; price: number; bookingFee: number; note: string | null; status: keyof typeof ORDER_STATUS };
 type Product = { id: string; name: string; description: string; price: number | null };
 
-export function PayBookingButton({ kind, targetId, amount }: { kind: 'APPOINTMENT' | 'SERVICE'; targetId: string; amount: number }) {
+export function PayBookingButton({ kind, targetId, amount, country = 'CI' }: { kind: 'APPOINTMENT' | 'SERVICE'; targetId: string; amount: number; country?: string | undefined }) {
+  const { rates } = usePriceFmt(country);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   async function pay() {
+    const notice = chargeNotice(country, amount, currentAppLang(), rates);
+    if (notice && !window.confirm(notice)) return;
     setBusy(true); setMsg('');
     try { const r = await startBookingPayment({ data: { kind, targetId } }); if (r.ok) window.location.assign(r.url); else setMsg(r.message); }
     catch { setMsg('Paiement impossible pour le moment.'); } finally { setBusy(false); }
@@ -27,7 +33,7 @@ export function PayBookingButton({ kind, targetId, amount }: { kind: 'APPOINTMEN
 }
 
 /** Côté client : prestations des experts partenaires de son pays et ses commandes. */
-export function Marketplace({ businessId, isOwner }: { businessId: string; isOwner: boolean }) {
+export function Marketplace({ businessId, isOwner, country }: { businessId: string; isOwner: boolean; country?: string | undefined }) {
   const [services, setServices] = useState<Service[] | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [error, setError] = useState('');
@@ -49,7 +55,7 @@ export function Marketplace({ businessId, isOwner }: { businessId: string; isOwn
     {error && <p role="alert" className="pv-error">{error}</p>}
     {orders.length > 0 && <><h4>Mes commandes</h4><ul style={{ display: 'grid', gap: 8, marginBottom: 14 }}>{orders.map(o => <li key={o.id} className="one-panel" style={{ padding: 10 }}>
       <strong>{o.title}</strong> · {fcfa(o.price)} — <em>{ORDER_STATUS[o.status]}</em>
-      {isOwner && o.status === 'AWAITING_PAYMENT' && <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}><PayBookingButton kind="SERVICE" targetId={o.id} amount={o.bookingFee} /><Button size="sm" variant="outline" onClick={() => void cancel(o.id)}>Annuler</Button></div>}
+      {isOwner && o.status === 'AWAITING_PAYMENT' && <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}><PayBookingButton kind="SERVICE" targetId={o.id} amount={o.bookingFee} country={country} /><Button size="sm" variant="outline" onClick={() => void cancel(o.id)}>Annuler</Button></div>}
     </li>)}</ul></>}
     {services === null ? <p>Chargement…</p> : !services.length ? <p>Aucune prestation publiée dans ton pays pour le moment.</p> :
       <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>{services.map(s => <article key={s.id} className="one-panel" style={{ padding: 12 }}>

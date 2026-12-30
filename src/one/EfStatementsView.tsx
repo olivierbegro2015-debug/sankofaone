@@ -10,6 +10,7 @@ import { userErrorText } from './userError';
 import type { Amount, Statements } from './efStatements';
 import { certificationError, NOT_CERTIFIED_MESSAGE } from './efCertification';
 import './efLot3Terms';
+import './quoteTerms';
 
 export type EfPayment = { amount: number; correctionsIncluded: number; paidAt: string | null; pending: boolean; open: boolean; blocker: string };
 export type EfVersion = { id: string; version: number; regime: string; generatorVersion: string; createdAt: string; certification?: { expertName: string; orderNumber: string; certifiedOn: string } | null };
@@ -29,7 +30,11 @@ export function EfPaymentCard({ businessId, caseId, payment, isOwner }: { busine
     <h4 id="ef-payment-title"><CreditCard size={16} /> {L('Paiement du dossier')}</h4>
     <p className="c5-note">{fcfa(payment.amount)} · {L('paiement unique, sans abonnement')} · {payment.correctionsIncluded} {L(payment.correctionsIncluded > 1 ? 'séries de corrections comprises' : 'série de corrections comprise')} ; {L('au-delà, sur devis.')}</p>
     {payment.paidAt ? <p className="c5-note" role="status">{L('Payé le')} {new Date(payment.paidAt).toLocaleDateString('fr-FR')} · {L('prêt pour la revue d’un professionnel. Rien n’est validé ni déposé à ce stade.')}</p>
-      : payment.pending ? <p className="c5-note" role="status">{L('Paiement en cours de confirmation. Le dossier passera « prêt pour la revue » dès que le paiement est confirmé.')}</p>
+      : payment.pending ? <>
+        <p className="c5-note" role="status">{L('Paiement en cours de confirmation. Le dossier passera « prêt pour la revue » dès que le paiement est confirmé.')}</p>
+        {/* Paiement réservé mais page non ouverte : la même transaction est rouverte, jamais un second paiement. */}
+        {isOwner && <div className="c5-actions"><button type="button" className="c5-btn secondary small" disabled={busy || !!payment.blocker} onClick={() => void pay()}>{L('Reprendre mon paiement')}</button></div>}
+      </>
       : isOwner && <>
         <div className="c5-actions"><button type="button" className="c5-btn" disabled={busy || !!payment.blocker} onClick={() => void pay()}>{busy ? <LoaderCircle size={16} className="animate-spin" /> : null}{L('Payer et envoyer en revue')}</button></div>
         {payment.blocker && <p className="c5-note">{L(payment.blocker)}</p>}

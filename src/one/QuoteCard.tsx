@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { Loader2 } from 'lucide-react';
 import { L, appLocale, currentAppLang } from './appI18n';
+import { usePriceFmt } from './usePriceFmt';
 import { chargeNotice } from './countryPresentation';
 import { getBusinessQuotes, payQuote, requestBusinessQuote } from './quotes.functions';
 import './quoteTerms';
@@ -18,12 +19,13 @@ export function QuoteCard({ businessId, country }: { businessId: string; country
   const [busy, setBusy] = useState(false);
   const [category, setCategory] = useState('');
   const [note, setNote] = useState('');
+  // Hors zone FCFA, le montant est montré dans la monnaie du pays ; la confirmation dit le montant demandé en FCFA.
+  const { fmt: money, rates } = usePriceFmt(country);
   const requestId = useRef<string>('');
   const refresh = useCallback(() => load({ data: { businessId } }).then(d => setData(d)).catch(e => setError((e as Error).message)), [load, businessId]);
   useEffect(() => { void refresh(); }, [refresh]);
   if (!data) return error ? <p className="one-r-error" role="alert">{L(error)}</p> : null;
   if (!data.required && !data.quotes.length) return null;
-  const money = (n: number) => `${n.toLocaleString(appLocale())} FCFA`;
   const day = (d: string) => new Date(d).toLocaleDateString(appLocale());
   const open = data.quotes.find(q => q.status === 'REQUESTED' || q.status === 'QUOTED' && !q.expired);
   const selected = data.categories.find(c => c.value === category) ?? data.categories[0];
@@ -37,7 +39,7 @@ export function QuoteCard({ businessId, country }: { businessId: string; country
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const accept = async (quoteId: string, version: number, amount: number) => {
-    const notice = chargeNotice(country, amount, currentAppLang(), null);
+    const notice = chargeNotice(country, amount, currentAppLang(), rates);
     if (notice && !window.confirm(notice)) return;
     setBusy(true); setError('');
     try { const r = await pay({ data: { quoteId, version } }); if (r.ok) window.location.assign(r.url); else { setError(r.message); await refresh(); } }

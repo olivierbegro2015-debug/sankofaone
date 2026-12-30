@@ -1,4 +1,12 @@
 ## 29 décembre — Alerte WhatsApp des paiements et essai Wave (17:24 UTC)
+
+## 30 décembre — Pays Wave, devis et reprise des cahiers (demande de 11:29)
+- [x] Wave : 12 pays ouverts, prix en monnaie locale, encaissement en FCFA, confirmation dans la langue du lecteur ; erreur d'affichage en Sierra Leone corrigée. Vérifié sur une copie (12 pages pays et « Nos offres »).
+- [x] Devis : essai de bout en bout sur base isolée (demande, sous le minimum refusé, chiffrage, paiement simulé, reprise, confirmation signée, rejeu, devis Institution sans compte). Aucune donnée réelle.
+- [x] Cahiers sans changement de base : montants masqués (factures, tableaux de bord), devis depuis la confirmation WhatsApp, reçu de recensement, reprise d'un paiement d'états financiers.
+- [ ] Premier vrai paiement Wave depuis un autre pays que la Côte d'Ivoire : à observer après publication.
+- [ ] Le reste des cahiers 17 et 19 déc., PNRI et WhatsApp (nouvelles tables après l'essai de restauration).
+
 - [x] Meta : message « sankofa_paiement_equipe_v1 » en cours d'examen (PENDING, aucun refus) ; compte approuvé, entreprise vérifiée.
 - [x] Envoi corrigé : attend l'accord de Meta, garde les paiements 7 jours, lots de 10, les envois faits ne bloquent plus les suivants. Essais sans message réel.
 - [x] Confirmation Wave testée sur sankofaone.com : signées acceptées, fausses/anciennes refusées, rejeu du paiement réel sans changement.

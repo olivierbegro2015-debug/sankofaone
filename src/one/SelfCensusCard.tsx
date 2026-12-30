@@ -2,11 +2,11 @@ import './lotBTerms';
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { ClipboardCheck } from 'lucide-react';
+import { ClipboardCheck, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { L } from './appI18n';
 import './censusTerms';
-import { AGE_BANDS, DEMOGRAPHICS_CONSENT_TEXT, SEX_CHOICES, INCOME_BANDS, SINCE_CHOICES, UNKNOWN_ANSWER, UNKNOWN_NOTE, CALLBACK_SHARE_HINT, CALLBACK_CONSENT_TEXT, CALLBACK_PHONE_ERROR, normalizeSelfCensus, orientSelfCensus, selfCensusError } from './selfCensus';
+import { AGE_BANDS, DEMOGRAPHICS_CONSENT_TEXT, SEX_CHOICES, INCOME_BANDS, SINCE_CHOICES, UNKNOWN_ANSWER, UNKNOWN_NOTE, CALLBACK_SHARE_HINT, CALLBACK_CONSENT_TEXT, CALLBACK_PHONE_ERROR, normalizeSelfCensus, orientSelfCensus, selfCensusError, censusReceipt } from './selfCensus';
 import { loadSelfCensus, submitSelfCensus, type SelfCensusView } from './selfCensus.functions';
 
 /** PNRI step 1 « Secteur informel » : the entrepreneur censuses their own activity (CI only). */
@@ -41,9 +41,16 @@ export function SelfCensusCard({ demo }: { demo?: boolean } = {}) {
   </div>;
   const label = (list: readonly { id: string; label: string }[], id: unknown) => L(list.find(c => c.id === id)?.label ?? '—');
   const helpers = Number(f['helpers']) || 0;
+  const receipt = () => {
+    if (!saved) return;
+    const url = URL.createObjectURL(new Blob(['\ufeff', censusReceipt(saved, t => L(t))], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'recu-recensement-sankofa-one.txt'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   return <section className="pnri-census" aria-labelledby="pnri-census-title" data-testid="self-census">
     <h3 id="pnri-census-title"><ClipboardCheck size={20} aria-hidden /> {L('Je recense mon activité informelle')}</h3>
     {saved && <p className="pnri-census-done">✓ {L('Déjà recensée le')} {new Date(saved.updatedAt).toLocaleDateString('fr-FR')} · {L(saved.orientation.labels?.[0] ?? '')}</p>}
+    {saved && <Button type="button" variant="outline" className="h-auto max-w-full whitespace-normal" onClick={receipt}><Download size={16} aria-hidden /> {L('Télécharger mon reçu de recensement')}</Button>}
     {signedOut ? <p><Link to="/">{L('Je me connecte')}</Link> {L('pour recenser mon activité, ou écris RECENSER sur WhatsApp.')}</p> : <>
       <ol className="pnri-steps" aria-label={L('Étapes')}>
         {steps.map((t, i) => <li key={t} aria-current={i === step ? 'step' : undefined} data-done={i < step || undefined}>

@@ -49,9 +49,16 @@ export function localThreshold(code: string, xofAmount: number, lang: UiLang, ra
   return c ? `${c.fixed ? '' : '≈ '}${num(roundNice(c.amount), lang)} ${currency}` : null;
 }
 
+// Monnaies récentes que certains navigateurs ne nomment pas : sans ces noms fixes, la page change entre serveur et navigateur.
+const RECENT_CURRENCY_NAMES: Record<string, Record<UiLang, string>> = {
+  SLE: { fr: 'leone sierra-léonais', en: 'Sierra Leonean Leone', pt: 'leone de Serra Leoa', es: 'leona sierraleonesa', ar: 'ليون سيراليوني' },
+  ZWG: { fr: 'or du Zimbabwe', en: 'Zimbabwean Gold', pt: 'ouro zimbabuense', es: 'oro zimbabuense', ar: 'ذهب زيمبابوي' },
+};
 /** Currency name in the reader's language (« cedi ghanéen »), FCFA for the CFA franc zones. */
 export function currencyName(iso: string, lang: UiLang): string {
   if (isCfa(iso)) return 'FCFA';
+  const recent = RECENT_CURRENCY_NAMES[iso]?.[lang];
+  if (recent) return recent;
   try { return new Intl.DisplayNames([lang === 'ar' ? 'ar' : NUM_LOCALE[lang] ?? 'fr-FR'], { type: 'currency' }).of(iso) ?? iso; } catch { return iso; }
 }
 export const canUseIvorianFees = (code: string) => code === 'CI';
@@ -61,15 +68,39 @@ export function payableTariff(code: string, xofAmount: number, lang: UiLang, rat
   return localTariff(code, xofAmount, lang, rates);
 }
 
+/** The confirmation shown before checkout, in the reader's language. The figure is the base price: tax and discounts are applied by the server. */
+const CHARGE_WORDS: Record<UiLang, { web: (xof: string, local: string | null) => string; local: (amount: string | null, currency: string) => string }> = {
+  fr: {
+    web: (xof, local) => `Montant demandé au paiement, avant taxe et remise éventuelles : ${xof} XOF (franc CFA, FCFA)${local ? ` — environ ${local} au taux indicatif` : ''}. Ta banque ou ton opérateur Mobile Money peut appliquer son propre taux de change et des frais. Continuer ?`,
+    local: (amount, currency) => `Montant à payer, avant taxe et remise éventuelles : ${amount ?? `en ${currency} (taux du jour indisponible)`}. Le montant exact dans ta monnaie peut varier selon le taux et les frais de ta banque ou de ton opérateur Mobile Money. Continuer ?`,
+  },
+  en: {
+    web: (xof, local) => `Amount requested at checkout, before any tax or discount: ${xof} XOF (CFA franc, FCFA)${local ? ` — about ${local} at the indicative rate` : ''}. Your bank or Mobile Money operator may apply its own exchange rate and fees. Continue?`,
+    local: (amount, currency) => `Amount to pay, before any tax or discount: ${amount ?? `in ${currency} (today’s rate unavailable)`}. The exact amount in your currency may vary with the rate and fees of your bank or Mobile Money operator. Continue?`,
+  },
+  pt: {
+    web: (xof, local) => `Montante pedido no pagamento, antes de imposto ou desconto: ${xof} XOF (franco CFA, FCFA)${local ? ` — cerca de ${local} à taxa indicativa` : ''}. O seu banco ou operador Mobile Money pode aplicar a sua própria taxa de câmbio e comissões. Continuar?`,
+    local: (amount, currency) => `Montante a pagar, antes de imposto ou desconto: ${amount ?? `em ${currency} (taxa do dia indisponível)`}. O montante exato na sua moeda pode variar conforme a taxa e as comissões do seu banco ou operador Mobile Money. Continuar?`,
+  },
+  es: {
+    web: (xof, local) => `Importe solicitado al pagar, antes de impuestos o descuentos: ${xof} XOF (franco CFA, FCFA)${local ? ` — unos ${local} al tipo indicativo` : ''}. Tu banco u operador Mobile Money puede aplicar su propio tipo de cambio y comisiones. ¿Continuar?`,
+    local: (amount, currency) => `Importe a pagar, antes de impuestos o descuentos: ${amount ?? `en ${currency} (tipo del día no disponible)`}. El importe exacto en tu moneda puede variar según el tipo y las comisiones de tu banco u operador Mobile Money. ¿Continuar?`,
+  },
+  ar: {
+    web: (xof, local) => `المبلغ المطلوب عند الدفع، قبل أي ضريبة أو خصم: ${xof} XOF (الفرنك الأفريقي، FCFA)${local ? ` — حوالي ${local} بسعر استرشادي` : ''}. قد يطبّق مصرفك أو مشغّل المال عبر الهاتف سعر صرف ورسومًا خاصة. هل تتابع؟`,
+    local: (amount, currency) => `المبلغ الواجب دفعه، قبل أي ضريبة أو خصم: ${amount ?? `بعملة ${currency} (سعر اليوم غير متاح)`}. قد يختلف المبلغ الدقيق بعملتك حسب السعر ورسوم مصرفك أو مشغّل المال عبر الهاتف. هل تتابع؟`,
+  },
+};
+
 /**
  * Outside the CFA zones the displayed price is a local-currency estimate while the checkout charges FCFA:
- * the exact charged amount and currency must be shown before the payer is sent to checkout. Null in CFA zones.
+ * the charged currency must be shown before the payer is sent to checkout. Null in CFA zones.
  */
 export function chargeNotice(code: string, xofAmount: number, lang: UiLang, rates?: Rates | null): string | null {
   const currency = countryPack(code)?.currency;
   if (!currency || isCfa(currency)) return null;
   const local = localTariff(code, xofAmount, lang, rates);
-  return `Montant réellement demandé au paiement : ${num(xofAmount, lang)} XOF (franc CFA, FCFA)${local.startsWith('…') ? '' : ` — environ ${local.replace(/^≈ /, '')} au taux indicatif`}. Ta banque ou ton opérateur Mobile Money peut appliquer son propre taux de change et des frais. Continuer ?`;
+  return (CHARGE_WORDS[lang] ?? CHARGE_WORDS.fr).web(num(xofAmount, lang), local.startsWith('…') ? null : local.replace(/^≈ /, ''));
 }
 
 /** WhatsApp variant (owner decision, 6 Dec 2026): outside the CFA zones only the national currency is named. */
@@ -77,5 +108,5 @@ export function chargeNoticeLocalOnly(code: string, xofAmount: number, lang: UiL
   const currency = countryPack(code)?.currency;
   if (!currency || isCfa(currency)) return null;
   const local = localTariff(code, xofAmount, lang, rates);
-  return `Montant à payer : ${local.startsWith('…') ? `en ${currencyName(currency, lang)} (taux du jour indisponible)` : local}. Le montant exact dans ta monnaie peut varier selon le taux et les frais de ta banque ou de ton opérateur Mobile Money. Continuer ?`;
+  return (CHARGE_WORDS[lang] ?? CHARGE_WORDS.fr).local(local.startsWith('…') ? null : local, currencyName(currency, lang));
 }

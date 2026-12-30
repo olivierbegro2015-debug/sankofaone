@@ -4,6 +4,7 @@ addTranslations(CALLBACK_TRANSLATIONS);
 
 // Lot B du cahier de simplification et cahier du 17 décembre (19 déc. 2026). [en, pt, es, ar]. Traduction automatique à faire relire.
 addTranslations({
+  'Ce module demande un abonnement. Les prix sont dans « Mon abonnement ».': ['This module needs a subscription. Prices are in “My subscription”.', 'Este módulo exige uma assinatura. Os preços estão em « A minha assinatura ».', 'Este módulo requiere una suscripción. Los precios están en « Mi suscripción ».', 'تتطلب هذه الوحدة اشتراكًا. الأسعار في «اشتراكي».'],
   'Afficher les montants': ['Show amounts', 'Mostrar os montantes', 'Mostrar los importes', 'إظهار المبالغ'],
   'Masquer les montants': ['Hide amounts', 'Ocultar os montantes', 'Ocultar los importes', 'إخفاء المبالغ'],
   'Montants masqués sur ce téléphone. Rien n’est effacé.': ['Amounts hidden on this phone. Nothing is deleted.', 'Montantes ocultos neste telefone. Nada é apagado.', 'Importes ocultos en este teléfono. No se borra nada.', 'المبالغ مخفية على هذا الهاتف. لم يُحذف شيء.'],
