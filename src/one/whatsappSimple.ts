@@ -1,5 +1,6 @@
 // Presentation only: the same numeric answer reaches the same deterministic rules and PIN gates.
-const COMMANDS = /\b(?:MENU|RETOUR|BACK|VOLTAR|VOLVER|ANNULER|CANCEL|CANCELAR|CONTINUER|CONTINUE|CONTINUAR|REPRENDRE|RESUME|LANGUE|LANGUAGE|IDIOMA|PAYS|COUNTRY|PAIS|CARNET|DEVIS|FACTURE|FACTURES|QUOTE|INVOICE|FONCTIONS|FEATURES|FUNCOES|FUNCIONES|RECHERCHE|SEARCH|PESQUISA|BUSCAR|OUVRIR|OPEN|ABRIR|COMPTE|ACCOUNT|CONTA|CUENTA|DJELI|STOP|START|LIER|LINK)\b/g;
+import { keyedChoiceId, waScreenKey } from './whatsappPremium';
+const COMMANDS = /\b(?:CAISSE|BILAN|SOS|OFFRES|PROMO|VENTE|MENU|RETOUR|BACK|VOLTAR|VOLVER|ANNULER|CANCEL|CANCELAR|CONTINUER|CONTINUE|CONTINUAR|REPRENDRE|RESUME|LANGUE|LANGUAGE|IDIOMA|PAYS|COUNTRY|PAIS|CARNET|DEVIS|FACTURE|FACTURES|QUOTE|INVOICE|FONCTIONS|FEATURES|FUNCOES|FUNCIONES|RECHERCHE|SEARCH|PESQUISA|BUSCAR|OUVRIR|OPEN|ABRIR|COMPTE|ACCOUNT|CONTA|CUENTA|DJELI|STOP|START|LIER|LINK)\b/g;
 /** Do not rewrite links, identifiers, the brand, currency codes or legal acronyms. */
 export function simpleWaText(body: string): string {
   return body.split(/(https?:\/\/[^\s]+)/).map((part,i) => i%2 ? part : part.replace(COMMANDS, word => word.toLowerCase())).join('');
@@ -38,16 +39,21 @@ function choicesOf(body: string): Choice[] {
     return [{ id: m[1]!, label: m[1] === '0' ? label.split(' · ')[0]! : label }];
   });
 }
-/** Only an unambiguous, unique numbered list becomes a picker. Typed answers keep working too. */
-export function waReplyPayload(to: string, text: string) {
-  const body = simpleWaText(text).slice(0, 4000);
+/** The text as it leaves: the key carried by its buttons is computed on exactly this. */
+export const waSentText = (text: string) => simpleWaText(text).slice(0, 4000);
+/** Only an unambiguous, unique numbered list becomes a picker. Typed answers keep working too.
+ *  `keyed`: each numbered button carries the message's key, so a tap on an older screen is recognised. */
+export function waReplyPayload(to: string, text: string, keyed = false) {
+  const body = waSentText(text);
+  const key = keyed ? waScreenKey(body) : '';
+  const id = (c: string) => (keyed ? keyedChoiceId(key, c) : c);
   const choices = choicesOf(body);
   // Duplicate numbers mean multiple menus in one answer: keep text rather than send a misleading button.
   if (!choices.length || choices.length > ROWS || new Set(choices.map(c => c.id)).size !== choices.length || body.length > 1024) return { messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { preview_url: false, body } };
   // Buttons only when every choice can be read in full; otherwise a list, which shows the whole label.
-  if (choices.length <= 3 && choices.every(c => c.label.length <= BUTTON) && new Set(choices.map(c => c.label)).size === choices.length) return { messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'interactive', interactive: { type: 'button', body: { text: body }, action: { buttons: choices.map(c => ({ type: 'reply', reply: { id: c.id, title: c.label } })) } } };
+  if (choices.length <= 3 && choices.every(c => c.label.length <= BUTTON) && new Set(choices.map(c => c.label)).size === choices.length) return { messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'interactive', interactive: { type: 'button', body: { text: body }, action: { buttons: choices.map(c => ({ type: 'reply', reply: { id: id(c.id), title: c.label } })) } } };
   const short = choices.map(c => waChoiceTitle(c.label, ROW));
   // Titles that read the same once shortened keep their number, the one written in the message.
-  const rows = choices.map((c, i) => { const twin = short.filter(t => t === short[i]).length > 1; const title = twin ? `${c.id} · ${waChoiceTitle(c.label, ROW - c.id.length - 3)}` : short[i]!; return { id: c.id, title, ...(title === c.label ? {} : { description: waChoiceTitle(c.label, DESC) }) }; });
+  const rows = choices.map((c, i) => { const twin = short.filter(t => t === short[i]).length > 1; const title = twin ? `${c.id} · ${waChoiceTitle(c.label, ROW - c.id.length - 3)}` : short[i]!; return { id: id(c.id), title, ...(title === c.label ? {} : { description: waChoiceTitle(c.label, DESC) }) }; });
   return { messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'interactive', interactive: { type: 'list', body: { text: body }, action: { button: (body.match(/[\u0600-\u06FF]/g)?.length ?? 0) > (body.match(/[a-z]/gi)?.length ?? 0) ? '👇 اختر' : '👇 Options', sections: [{ rows }] } } };
 }

@@ -176,6 +176,24 @@ describe('POST notifications', () => {
     expect(transcribe).not.toHaveBeenCalled();
     expect(rowsOf('whatsapp_reply_outbox')).toHaveLength(25);
   });
+  it('cahier WhatsApp : un ancien bouton ne change rien, un bouton courant agit, les offres répondent dans la conversation', async () => {
+    rowsOf('whatsapp_contacts').push({ wa_id: '2250700000000', user_id: null, step: 'menu', country: 'CI', answers: {} });
+    const tap = (id: string, button: string) => JSON.stringify({ object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: PHONE_ID }, messages: [{ id, from: '2250700000000', timestamp: String(Math.floor(Date.now() / 1000)), type: 'interactive', interactive: { list_reply: { id: button, title: 'x' } } }] } }] }] });
+    const send = async (body: string) => { expect((await post(body, sign(body))).status).toBe(200); };
+    await send(inbound('wamid.p.1', 'MENU'));
+    const menu = graphCalls.filter(c => c.body['type'] === 'interactive').at(-1)!;
+    const rows = (menu.body['interactive'] as { action: { sections: { rows: { id: string }[] }[] } }).action.sections[0]!.rows;
+    await send(tap('wamid.p.2', 'k00000000:4'));
+    const contact = rowsOf('whatsapp_contacts')[0]!;
+    expect(JSON.parse(contact['answers']['_tx']).section).toBeNull();
+    expect(replyBody(graphCalls.filter(c => ['text', 'interactive'].includes(c.body['type'] as string)).at(-1)!.body)).toContain('ancien message');
+    await send(tap('wamid.p.3', rows[3]!.id));
+    expect(JSON.parse(contact['answers']['_tx']).section).toBe('business');
+    await send(inbound('wamid.p.4', 'OFFRES'));
+    await send(inbound('wamid.p.5', '2'));
+    expect(replyBody(graphCalls.filter(c => ['text', 'interactive'].includes(c.body['type'] as string)).at(-1)!.body)).toContain('360 jours');
+    expect(djeliAnswer).not.toHaveBeenCalled();
+  });
   it('uses an interactive technical ID and never guesses from a translated title', async () => {
     const { messageText } = await import('@/one/whatsapp.server');
     expect(messageText({ type: 'interactive', interactive: { list_reply: { id: 'wa:module:tax', title: 'Anything' } } })).toBe('wa:module:tax');

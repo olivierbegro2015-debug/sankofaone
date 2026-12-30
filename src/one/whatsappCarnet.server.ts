@@ -6,9 +6,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { COUNTRIES } from './countries';
 import type { BotState, BotTurn } from './whatsappBot';
 import {
-  ACCOUNT_WORDS, CARNET_SAID, KIND_WORDS, WA_CARNET_KEY, accountsFor, carnetAnswer, carnetHome, carnetInput, menuText, money, prompt, startCarnetData, t,
+  ACCOUNT_WORDS, CARNET_SAID, KIND_WORDS, WA_CARNET_KEY, accountsFor, applyStart, carnetAnswer, carnetHome, carnetInput, carnetPhotoAnswer, menuText, money, prompt, startCarnetData, t,
   type WaCarnet, type WaCarnetBusiness,
 } from './whatsappCarnet';
+import { daySummary } from './carnet';
+import { MAX_PHOTO_BYTES } from './carnetPhoto';
+import type { CarnetStart } from './whatsappBot';
+import type { InboundMediaRef } from './whatsappMedia';
 import type { WaLang } from './whatsappTransactionCatalog';
 import type { CarnetView } from './carnetOffline';
 import type { CarnetOp } from './carnet';
@@ -63,20 +67,21 @@ async function openBusiness(db: Db, userId: string, data: WaCarnet): Promise<str
   catch (e) { const why = refusal(e); if (why === null) throw e; return why; }
 }
 
-export async function beginWaCarnet(db: Db, userId: string | null, state: BotState, lang: WaLang, now = Date.now()): Promise<BotTurn> {
+export async function beginWaCarnet(db: Db, userId: string | null, state: BotState, lang: WaLang, now = Date.now(), start?: CarnetStart): Promise<BotTurn> {
   const { waNativeMessage } = await import('./whatsappNative');
   if (!userId) return turnOf(state, null, waNativeMessage('link', lang));
   const businesses = await waCarnetBusinesses(db, userId, state.country);
   if (!businesses.length) return turnOf(state, null, waNativeMessage('none', lang));
   const { pinConfigured } = await import('./whatsappPin.server');
   if (!(await pinConfigured(db, userId))) return turnOf(state, null, SETUP[lang]);
-  const data = startCarnetData(userId, crypto.randomUUID(), today(), now, businesses);
+  const data = applyStart(startCarnetData(userId, crypto.randomUUID(), today(), now, businesses), start);
   if (data.businessId) { const why = await openBusiness(db, userId, data); if (why !== null) return turnOf(state, null, `📒 ${data.name}\n${why}\nMENU`); }
   return turnOf(state, data, prompt(data, lang, businesses));
 }
 
-export async function continueWaCarnet(db: Db, userId: string, state: BotState, current: WaCarnet, input: string | null, lang: WaLang, messageId: string, now = Date.now()): Promise<BotTurn> {
+export async function continueWaCarnet(db: Db, userId: string, state: BotState, current: WaCarnet, input: string | null, lang: WaLang, messageId: string, now = Date.now(), media: InboundMediaRef | null = null): Promise<BotTurn> {
   const businesses = current.step === 'business' ? await waCarnetBusinesses(db, userId, state.country) : [];
+  if (input === null && media?.kind === 'image') { const r = carnetPhotoAnswer(current, media, lang, now); return turnOf(state, r.data, r.reply); }
   if (input === null) return turnOf(state, current, `${t(lang, ['Réponds avec un chiffre : je ne lis pas les vocaux ni les images ici.', 'Reply with a number: voice and pictures are not read here.', 'Responde com um número: aqui não leio áudios nem imagens.', 'Responde con un número: aquí no leo audios ni imágenes.', 'أجب برقم: لا أقرأ الرسائل الصوتية أو الصور هنا.'])}\n${prompt(current, lang, businesses)}`);
   // Six digits where no amount is expected may be the secret code (even sent twice): masked in the stored conversation first.
   if (/^\s*\d{6}\s*$/.test(input) && !['amount', 'cash', 'mobile'].includes(current.step)) {
@@ -113,6 +118,7 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaCarn
   try {
     if (data.action === 'VIEW') {
       const v = await engine.handle('GET', path, {}) as CarnetView;
+      if (data.bilan) return turnOf(state, home, [bilanText(data, v, lang), '', forget, menuText(home, lang)].join('\n'));
       const debtors = v.state.receivables.filter(r => r.due > 0).sort((a, b) => b.due - a.due);
       const reply = [
         `👀 ${data.name}`, ...balances(v), '',
@@ -142,8 +148,10 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaCarn
     }
     const res = await engine.handle('POST', path, carnetInput(data)) as CarnetView & { op?: CarnetOp };
     const gap = data.action === 'CLOSE' && res.op ? res.op.amount - (res.op.expected ?? 0) : 0;
+    const receipt = data.receipt && res.op ? await attachReceipt(engine, path, data, res.op.id, lang) : null;
     const reply = [
       `✅ ${t(lang, CARNET_SAID.saved)}`,
+      ...(receipt ? [receipt] : []),
       ...(res.op?.stockWarning ? [stockText('warning',lang)] : res.op?.stockBefore != null ? [stockText('updated',lang)] : []),
       ...(data.action === 'CLOSE' && res.op ? [`${t(lang, ['Attendu', 'Expected', 'Esperado', 'Esperado', 'المتوقع'])} : ${money(res.op.expected ?? 0, cur)}`, gap === 0 ? t(lang, CARNET_SAID.good) : `⚠️ ${gap < 0 ? t(lang, ['Il manque', 'Missing', 'Faltam', 'Faltan', 'ينقص']) : t(lang, ['Il y a en plus', 'Extra', 'A mais', 'Sobran', 'يزيد'])} ${money(Math.abs(gap), cur)}`] : []),
       ...balances(res),
@@ -156,5 +164,37 @@ async function runWithCode(db: Db, userId: string, state: BotState, data: WaCarn
     // Result unknown: the same reference is kept, so sending the code again never writes twice.
     console.error('whatsapp carnet', e instanceof Error ? e.message : 'error');
     return turnOf(state, data, t(lang, CARNET_SAID.unsure));
+  }
+}
+
+/** Hier et aujourd'hui en trois chiffres ; la différence n'est ni un bénéfice ni le solde de la caisse (cahier, page 10). */
+export function bilanText(data: WaCarnet, v: Pick<CarnetView, 'ops'>, lang: WaLang): string {
+  const yesterday = new Date(Date.parse(`${data.today}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const block = (day: string, label: string) => {
+    const s = daySummary(v.ops, day);
+    const title = `📅 ${label} (${day.slice(8, 10)}/${day.slice(5, 7)})`;
+    if (!s.count) return `${title}\n${t(lang, ['Aucune opération enregistrée.', 'No entry recorded.', 'Nenhuma operação registada.', 'No hay operaciones registradas.', 'لا توجد عمليات مسجلة.'])}`;
+    return [title,
+      `${t(lang, ['Reçu', 'Received', 'Recebido', 'Recibido', 'المقبوض'])} : ${money(s.received, data.currency)}`,
+      `${t(lang, ['Versé', 'Paid out', 'Pago', 'Pagado', 'المدفوع'])} : ${money(s.spent, data.currency)}`,
+      `${t(lang, ['Différence', 'Difference', 'Diferença', 'Diferencia', 'الفرق'])} : ${s.net > 0 ? '+' : ''}${money(s.net, data.currency)}`,
+      ...(s.credit ? [`${t(lang, ['Vendu à crédit', 'Sold on credit', 'Vendido fiado', 'Vendido fiado', 'بيع بالدين'])} : ${money(s.credit, data.currency)}`] : [])].join('\n');
+  };
+  return [`📊 ${data.name}`, block(yesterday, t(lang, ['Hier', 'Yesterday', 'Ontem', 'Ayer', 'أمس'])), block(data.today, t(lang, ['Aujourd’hui', 'Today', 'Hoje', 'Hoy', 'اليوم'])),
+    t(lang, ['La différence n’est ni ton bénéfice ni le solde de ta caisse. Pour le détail : 4 · Voir ma caisse.', 'The difference is neither profit nor your balance. For details: 4 · See my money.', 'A diferença não é lucro nem o saldo. Detalhes: 4 · Ver a minha caixa.', 'La diferencia no es beneficio ni el saldo. Detalle: 4 · Ver mi caja.', 'الفرق ليس ربحك ولا رصيدك. للتفاصيل: 4 · عرض صندوقي.'])].join('\n');
+}
+
+/** La ligne est déjà écrite : une photo qui échoue ne la bloque jamais, la personne l'ajoute dans son compte. */
+async function attachReceipt(engine: { handle: (method: string, path: string, body: unknown) => Promise<unknown> }, path: string, data: WaCarnet, opId: string, lang: WaLang): Promise<string> {
+  try {
+    const { downloadWhatsAppMedia } = await import('./whatsappVoice.server');
+    const file = await downloadWhatsAppMedia(data.receipt!, MAX_PHOTO_BYTES);
+    if (!file || file === 'too_long') throw new Error('unavailable');
+    const contentBase64 = Buffer.from(file.bytes).toString('base64');
+    await engine.handle('POST', `${path}/photos`, { clientRef: `wp-${data.id}`, opId, docType: 'RECEIPT', mimeType: file.mime, contentBase64 });
+    return t(lang, ['📎 Photo du reçu jointe à la ligne.', '📎 Receipt photo attached to the line.', '📎 Foto do recibo junta à linha.', '📎 Foto del recibo adjunta a la línea.', '📎 أُرفقت صورة الإيصال بالسطر.']);
+  } catch (e) {
+    console.error('whatsapp receipt', e instanceof Error ? e.message : 'error');
+    return t(lang, ['⚠️ La photo n’a pas pu être jointe : ajoute-la dans ton compte → Carnet.', '⚠️ The photo could not be attached: add it in your account → Cash book.', '⚠️ A foto não foi junta: adiciona-a na conta → Carnet.', '⚠️ No se pudo adjuntar la foto: añádela en tu cuenta → Carnet.', '⚠️ تعذر إرفاق الصورة: أضفها من حسابك ← الدفتر.']);
   }
 }

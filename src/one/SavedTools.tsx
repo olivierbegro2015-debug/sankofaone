@@ -1,6 +1,7 @@
 // Saved registers on /outils-gestion: bank reconciliation, payslips (CI), stock, purchases, leave, client follow-ups.
 import { useState, type ReactNode } from 'react';
 import { L } from './appI18n';
+import './stockReturnTerms';
 import { useManagementSave } from './useManagementSave';
 import { applyStockMoves, followupsDue, leaveBalance, payslip, purchaseStatus, type Item, type StockMove } from './managementTools';
 
@@ -76,9 +77,10 @@ export function StockMoves() {
   const add = (v: Item) => { const next = [...moves, { item: String(v['item']).trim(), kind: String(v['kind']) as StockMove['kind'], qty: Number(v['qty']), date: String(v['date']) }];
     if (applyStockMoves(next).refused.length > res.refused.length) { setErr(L('Sortie refusée : il n’y a pas assez de stock.')); return; } setErr(''); void s.persist([...s.items, v]); };
   return <Section title="Stock : entrées, sorties et inventaires" msg={s.msg} ready={s.ready}>
-    <AddForm cta="Ajouter le mouvement" onAdd={add} fields={[{ key: 'item', label: 'Article' }, { key: 'kind', label: 'Mouvement', options: [['IN', 'Entrée'], ['OUT', 'Sortie'], ['COUNT', 'Inventaire (quantité comptée)']] }, { key: 'qty', label: 'Quantité', type: 'number' }, { key: 'date', label: 'Date', type: 'date' }]} />
+    <AddForm cta="Ajouter le mouvement" onAdd={add} fields={[{ key: 'item', label: 'Article' }, { key: 'kind', label: 'Mouvement', options: [['IN', 'Entrée'], ['OUT', 'Sortie'], ['RETURN', 'Retour client en bon état'], ['RETURN_DEFECT', 'Retour défectueux (non vendable)'], ['DISCARD', 'Retirer un article défectueux'], ['COUNT', 'Inventaire (quantité en bon état)']] }, { key: 'qty', label: 'Quantité', type: 'number' }, { key: 'date', label: 'Date', type: 'date' }]} />
     {err && <p role="alert" className="c5-note">{err}</p>}
-    <ul data-testid="stock-list">{Object.entries(res.stock).map(([k, q]) => <li key={k}>{k} : <strong>{fmt(q)}</strong></li>)}</ul>
+    <ul data-testid="stock-list">{Object.entries(res.stock).map(([k, q]) => { const bad = res.defective[k] ?? 0; return <li key={k}>{k} : <strong>{fmt(q)}</strong>{bad > 0 && <> <span>{L('disponible')}</span> · {fmt(bad)} <span>{L('défectueux')}</span> · {fmt(q + bad)} <span>{L('en magasin')}</span></>}</li>; })}</ul>
+    <p><small>{L('Un retour ne change pas ta facture : fais l’avoir dans les factures.')}</small></p>
     {res.gaps.length > 0 && <><h3>{L('Écarts d’inventaire')}</h3><ul>{res.gaps.map((g, i) => <li key={i}>{g.item} : {L('attendu')} {fmt(g.expected)}, {L('compté')} {fmt(g.counted)}</li>)}</ul></>}
   </Section>;
 }

@@ -1,6 +1,8 @@
 // Server-only WhatsApp Business Cloud API channel: Meta signature check, idempotent processing, replies.
 // Secrets are read inside functions (per-request env on Workers) and never logged or returned.
-import { simpleWaText, waReplyPayload } from './whatsappSimple';
+import { simpleWaText, waReplyPayload, waSentText } from './whatsappSimple';
+import { GREETING, SCREEN_KEY, bannerToSend, readChoiceId, staleButtonText, waScreenKey } from './whatsappPremium';
+import { normalizeWaCommand } from './whatsappIntent';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { botTurn, maskWa, normalizeState, trackingText, LINK_LOCK_MS, LINK_MAX_ATTEMPTS, type BotTurn } from './whatsappBot';
 import { publicBaseUrl } from './publicUrl';
@@ -52,7 +54,7 @@ async function sendWaMessage(to: string, body: string, interactive: boolean): Pr
   if (!waMode()) return { sent: false, code: 'NOT_CONFIGURED' };
   if (!/^[0-9]{6,20}$/.test(to)) return { sent: false, code: 'INVALID_RECIPIENT' };
   try {
-    const res = await waPostMessage(interactive ? waReplyPayload(to,body) : { messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { preview_url: false, body: body.slice(0, 4000) } });
+    const res = await waPostMessage(interactive ? waReplyPayload(to, body, true) : { messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { preview_url: false, body: body.slice(0, 4000) } });
     if (!res) return { sent: false, code: 'NOT_CONFIGURED' };
     const text = await res.text();
     if (!res.ok) {
@@ -261,6 +263,13 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     contact.country = countryFromWa(wa, await dialCodes());
   }
   let input = messageText(m);
+  // A numbered button carries the key of its message: a tap on an older screen changes nothing (cahier, test R02).
+  const tapped = input === null ? null : readChoiceId(input);
+  let stale = false;
+  if (tapped) {
+    if (tapped.key === normalizeState(contact).answers[SCREEN_KEY]) input = tapped.choice;
+    else stale = true;
+  }
   let turn: BotTurn;
   let heard = '';
   let voiceReply: string | null = null;
@@ -282,20 +291,25 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   }
   // Still inside the cash book or the quotes and invoices conversation: what is typed there may be a customer name or an
   // amount, so it is kept out of the back-office history (the conversation itself still reads it).
-  const inCarnet = Boolean(carnet) && (input === null || !leavesCarnet(input, carnet!));
-  const inSales = Boolean(sales) && (input === null || !leavesSales(input, sales!));
+  const inCarnet = Boolean(carnet) && (input === null || stale || !leavesCarnet(input, carnet!));
+  const inSales = Boolean(sales) && (input === null || stale || !leavesSales(input, sales!));
   {
     const { logWhatsAppMessage } = await import('./whatsappMessages.server');
     const { inboundMediaRef, mediaLabel } = await import('./whatsappMedia');
     const ref = inboundMediaRef(m as Record<string, unknown>);
-    await logWhatsAppMessage(db, { wa_id: wa, direction: 'in', author: 'client', kind: String(m.type ?? 'unknown').slice(0, 20), body: /^\s*\d{6}\s*$/.test(input ?? '') ? '[code secret masqué]' : inCarnet || inSales ? '[réponse privée]' : input ?? (ref ? (ref.caption ?? mediaLabel(ref.kind)) : `[${String(m.type ?? 'message').slice(0, 20)}]`), meta_message_id: id, ...(ref ? { media_id: ref.mediaId, mime: ref.mime, filename: ref.filename } : {}) });
+    await logWhatsAppMessage(db, { wa_id: wa, direction: 'in', author: 'client', kind: String(m.type ?? 'unknown').slice(0, 20), body: stale ? '[ancien bouton]' : /^\s*\d{6}\s*$/.test(input ?? '') ? '[code secret masqué]' : inCarnet || inSales ? '[réponse privée]' : input ?? (ref ? (ref.caption ?? mediaLabel(ref.kind)) : `[${String(m.type ?? 'message').slice(0, 20)}]`), meta_message_id: id, ...(ref ? { media_id: ref.mediaId, mime: ref.mime, filename: ref.filename } : {}) });
   }
   // Shown with the answer so the person can see what was understood.
   const heardPrefix = heard ? `🎙️ « ${heard.slice(0, 300)}${heard.length > 300 ? '…' : ''} »\n\n` : '';
-  if (inCarnet) {
+  if (stale) {
+    const state = normalizeState(contact);
+    turn = { state, replies: [staleButtonText(readTransaction(state).lang)], action: 'none' };
+  }
+  else if (inCarnet) {
     const state = normalizeState(contact);
     const { continueWaCarnet } = await import('./whatsappCarnet.server');
-    turn = await continueWaCarnet(db, contact.user_id!, state, carnet!, input, readTransaction(state).lang, id);
+    const { inboundMediaRef } = await import('./whatsappMedia');
+    turn = await continueWaCarnet(db, contact.user_id!, state, carnet!, input, readTransaction(state).lang, id, Date.now(), inboundMediaRef(m as Record<string, unknown>));
   }
   else if (inSales) {
     const state = normalizeState(contact);
@@ -321,10 +335,17 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     const before = normalizeState(contact);
     delete before.answers[WA_CARNET_KEY];
     delete before.answers[WA_SALES_KEY];
-    turn = transactionTurn(before, input, publicBaseUrl(), { workflowId: id, ...(native ? { native } : {}) });
+    // The first name is read only for a greeting, and only when the person turned private mode off.
+    let firstName: string | null = null;
+    if (contact.user_id && !contact.opted_out_at && GREETING.test(normalizeWaCommand(input)) && readTransaction(before).open) {
+      const { data: u } = await db.auth.admin.getUserById(contact.user_id);
+      const v = u?.user?.user_metadata?.['first_name'];
+      firstName = typeof v === 'string' && v.trim() ? v.trim().slice(0, 40) : null;
+    }
+    turn = transactionTurn(before, input, publicBaseUrl(), { workflowId: id, firstName, ...(native ? { native } : {}) });
     if (turn.action === 'carnet' && !contact.opted_out_at && !contact.handoff_at) {
       const { beginWaCarnet } = await import('./whatsappCarnet.server');
-      turn = await beginWaCarnet(db, contact.user_id, turn.state, readTransaction(turn.state).lang);
+      turn = await beginWaCarnet(db, contact.user_id, turn.state, readTransaction(turn.state).lang, Date.now(), turn.carnetStart);
     }
     if (turn.action === 'sales' && !contact.opted_out_at && !contact.handoff_at) {
       const { beginWaSales } = await import('./whatsappSales.server');
@@ -405,6 +426,10 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     if (v && !selfCensusError(v)) { const { saveSelfCensus } = await import('./selfCensus.server'); await saveSelfCensus(db, { userId: contact.user_id, waId: wa }, v, 'WHATSAPP'); }
   }
   if (turn.action === 'track') replies.push(await trackFor(db, contact.user_id));
+  if (turn.action === 'offers' || turn.action === 'promo' || turn.action === 'paystatus') {
+    const { waCatalogueReply } = await import('./whatsappCatalogue.server');
+    replies.push(...await waCatalogueReply(db, turn, contact.user_id, publicBaseUrl()));
+  }
   if (turn.action === 'handoff') {
     await notifyAdvisors(db, wa, Boolean(contact.user_id));
     patch['handoff_at'] = new Date().toISOString();
@@ -415,7 +440,6 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     const { WA_DRAFT_KEY } = await import('./whatsappNative');
     delete (patch['answers'] as Record<string, string>)[WA_DRAFT_KEY];
   }
-  await saveContact(db, wa, patch);
   // Fixed sentences in the official language chosen, then, when asked, the traditional language under each of them.
   const { lang, trad } = readTransaction({ ...turn.state, answers });
   const { toOfficial } = await import('./whatsappOfficial');
@@ -427,6 +451,12 @@ async function handleMessage(db: Db, m: IncomingMessage) {
     body = rows ? addTradLines(body, rows, lang) : `${body}\n\n${tradPreparing(lang)}`;
   }
   body = simpleWaText(body);
+  // Remember which message is on screen (its buttons stay valid) ; an old tap leaves the current one in place.
+  const kept = patch['answers'] as Record<string, string>;
+  if (!stale && body) kept[SCREEN_KEY] = waScreenKey(waSentText(turn.action === 'ai' ? heardPrefix + (turn.replies[0] ?? '') : body));
+  const banner = turn.banner && !stale && publicBaseUrl().startsWith('https://') ? bannerToSend(turn.banner, lang, readTransaction({ ...turn.state, answers }).light === true, kept['_banners'] ?? '') : null;
+  if (banner) kept['_banners'] = banner.seen;
+  await saveContact(db, wa, patch);
   // The reply is stored in the outbox before the turn is marked processed: a retry never re-applies the turn,
   // and a failed send is retried from the outbox instead of being lost.
   const { queueReply, sendQueuedReply } = await import('./whatsappReplies.server');
@@ -441,6 +471,8 @@ async function handleMessage(db: Db, m: IncomingMessage) {
   }
   await finishEvent(db, 'message', id, body ? 'reply_queued' : 'no_reply');
   if (!body) return;
+  // The banner is a bonus: its failure never delays or blocks the text answer.
+  if (banner) await waPostMessage({ messaging_product: 'whatsapp', recipient_type: 'individual', to: wa, type: 'image', image: { link: `${publicBaseUrl()}${banner.path}` } }).catch(() => null);
   const [status] = await Promise.all([sendQueuedReply(db, id, sendWhatsAppReply).catch(() => 'retry_later'), markWhatsAppRead(id)]);
   await finishEvent(db, 'message', id, status === 'SENT' ? 'replied' : 'reply_not_sent', status === 'SENT' ? null : status).catch(() => {});
 }

@@ -79,7 +79,7 @@ export const SWITCHES = {
   regional_deposit_sales: {
     label: 'Dépôt physique en région (Côte d’Ivoire) : devis envoyés aux clients et acceptation',
     off: 'Coupé : l’équipe prépare devis, correspondants et missions, mais aucun devis n’est envoyé ni accepté.',
-    default: false,
+    default: true,
   },
 } as const satisfies Record<string, { label: string; off: string; default: boolean }>;
 export type SwitchKey = keyof typeof SWITCHES;

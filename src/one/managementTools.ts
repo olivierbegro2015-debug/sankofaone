@@ -17,16 +17,20 @@ const DAY = 864e5;
 const dayOf = (s: unknown) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(s + 'T00:00:00Z') : NaN);
 
 /** F20 — applies stock movements in date order; an exit above the available quantity is refused, never stored as negative stock. */
-export type StockMove = { item: string; kind: 'IN' | 'OUT' | 'COUNT'; qty: number; date: string };
+// STO-02 (cahier du 17 décembre) : un retour défectueux est bien en magasin mais pas disponible à la vente ;
+// `stock` = disponible, `defective` = à part. La correction commerciale (avoir) reste dans les factures.
+export type StockMove = { item: string; kind: 'IN' | 'OUT' | 'COUNT' | 'RETURN' | 'RETURN_DEFECT' | 'DISCARD'; qty: number; date: string };
 export function applyStockMoves(moves: StockMove[]) {
-  const stock: Record<string, number> = {}; const refused: StockMove[] = []; const gaps: { item: string; expected: number; counted: number }[] = [];
+  const stock: Record<string, number> = {}; const defective: Record<string, number> = {}; const refused: StockMove[] = []; const gaps: { item: string; expected: number; counted: number }[] = [];
   for (const m of [...moves].sort((a, b) => a.date.localeCompare(b.date))) {
     const q = Math.max(0, Math.round(num(m.qty))); const have = stock[m.item] ?? 0;
-    if (m.kind === 'IN') stock[m.item] = have + q;
+    if (m.kind === 'IN' || m.kind === 'RETURN') stock[m.item] = have + q;
     else if (m.kind === 'OUT') { if (q > have) refused.push(m); else stock[m.item] = have - q; }
+    else if (m.kind === 'RETURN_DEFECT') { stock[m.item] = have; defective[m.item] = (defective[m.item] ?? 0) + q; }
+    else if (m.kind === 'DISCARD') { const bad = defective[m.item] ?? 0; if (q > bad) refused.push(m); else defective[m.item] = bad - q; }
     else { if (q !== have) gaps.push({ item: m.item, expected: have, counted: q }); stock[m.item] = q; }
   }
-  return { stock, refused, gaps };
+  return { stock, defective, refused, gaps };
 }
 
 /** F24 — purchase orders: ordered → received → paid; overdue when the payment date has passed and it is not paid. */

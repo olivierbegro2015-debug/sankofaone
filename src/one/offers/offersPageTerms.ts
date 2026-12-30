@@ -252,6 +252,6 @@ addTranslations({
   'Mission locale dédiée': ['Dedicated local mission', 'Missão local dedicada', 'Misión local dedicada', 'مهمة محلية مخصصة'],
   'À choisir dans ton dossier': ['Choose it in your file', 'Escolhe no teu dossier', 'Elígelo en tu expediente', 'يُختار في ملفك'],
   'Dans ton espace (abonnés)': ['In your space (subscribers)', 'No teu espaço (assinantes)', 'En tu espacio (suscriptores)', 'في فضائك (للمشتركين)'],
-  'Pas encore ouvert': ['Not open yet', 'Ainda não disponível', 'Aún no abierto', 'لم يُفتح بعد'],
+  'Sur devis, selon ta ville': ['Quote, depending on your town', 'Orçamento, conforme a cidade', 'Presupuesto, según tu ciudad', 'بعرض سعر حسب مدينتك'],
   'Inclus selon ton offre': ['Included depending on your plan', 'Incluído conforme a oferta', 'Incluido según tu oferta', 'مشمول حسب عرضك'],
 });

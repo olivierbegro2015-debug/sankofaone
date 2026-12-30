@@ -7,6 +7,15 @@ describe('registres de gestion', () => {
     const r = applyStockMoves([{ item: 'Pagne', kind: 'IN', qty: 10, date: '2026-01-01' }, { item: 'Pagne', kind: 'OUT', qty: 12, date: '2026-01-02' }, { item: 'Pagne', kind: 'OUT', qty: 4, date: '2026-01-03' }]);
     expect(r.stock['Pagne']).toBe(6); expect(r.refused).toHaveLength(1);
   });
+  it('STO-02 : une unité défectueuse retournée augmente le stock en magasin, pas le disponible', () => {
+    const r = applyStockMoves([
+      { item: 'Radio', kind: 'IN', qty: 10, date: '2026-01-01' }, { item: 'Radio', kind: 'OUT', qty: 3, date: '2026-01-02' },
+      { item: 'Radio', kind: 'RETURN_DEFECT', qty: 1, date: '2026-01-03' }, { item: 'Radio', kind: 'DISCARD', qty: 2, date: '2026-01-04' },
+    ]);
+    expect(r.stock['Radio']).toBe(7);
+    expect(r.defective['Radio']).toBe(1);
+    expect(r.refused).toHaveLength(1);
+  });
   it('F20 : l’inventaire signale un écart', () => {
     const r = applyStockMoves([{ item: 'Sac', kind: 'IN', qty: 5, date: '2026-01-01' }, { item: 'Sac', kind: 'COUNT', qty: 3, date: '2026-01-05' }]);
     expect(r.gaps[0]).toEqual({ item: 'Sac', expected: 5, counted: 3 }); expect(r.stock['Sac']).toBe(3);

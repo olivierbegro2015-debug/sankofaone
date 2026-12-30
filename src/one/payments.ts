@@ -51,7 +51,7 @@ export const REMINDER_OFFSETS = [7, 3, 1, 0, -3] as const;
 /** Formule « Informel Essentiel » : préparée seulement, jamais vendue sans décision écrite d'Olivier. */
 /**
  * Dépôt physique en région, Côte d'Ivoire (avenant V4.2, prix validés par Olivier le 23 nov. 2026) : un seul supplément par dossier,
- * en plus des honoraires de formalisation ; déplacement en plus seulement sur avenant accepté. Vente fermée (interrupteur regional_deposit_sales).
+ * en plus des honoraires de formalisation ; déplacement en plus seulement sur avenant accepté. Vente ouverte (interrupteur regional_deposit_sales pour la couper).
  */
 export const REGIONAL_PACKS = {
   P1: { label: 'Dépôt régional essentiel', supplement: 20_000, missions: 2, detail: '1 dépôt et 1 retrait' },

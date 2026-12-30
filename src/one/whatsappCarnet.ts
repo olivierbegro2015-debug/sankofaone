@@ -5,6 +5,7 @@ import { stockAnswer, stockPrompt, stockSummary, type WaStock } from './whatsapp
 import { ACCOUNTS, inputError, type Account, type OpInput, type OpKind } from './carnet';
 import { CASHIER_ACCOUNTS } from './cashier';
 import { normalizeWaCommand, resolveWaIntent, WA_GLOBAL_COMMAND } from './whatsappIntent';
+import type { CarnetStart } from './whatsappBot';
 import type { WaLang } from './whatsappTransactionCatalog';
 
 export const WA_CARNET_KEY = '_waCarnet';
@@ -16,6 +17,8 @@ export type WaCarnet = WaStock & {
   businessId: string | null; name: string; currency: string; cashier: boolean; today: string;
   amount: number; cash: number; mobile: number; bank: number; account: Account | null; to: Account | null;
   customer: string; dueDate: string; reason: string; cancelsId: string; picks: { id: string; text: string }[]; expiresAt: number;
+  /** Entrée demandée par un raccourci, gardée le temps de choisir le carnet ; libellé dicté ; photo de reçu jointe ; bilan demandé. */
+  start?: CarnetStart; label?: string; receipt?: string; bilan?: boolean;
 };
 export type WaCarnetBusiness = { id: string; name: string; currency: string; cashier: boolean };
 export type CarnetWaResult = { data: WaCarnet | null; reply: string; pin?: string };
@@ -90,6 +93,29 @@ export function carnetHome(d: WaCarnet, id: string, today: string, now: number):
 }
 export const pickBusiness = (d: WaCarnet, b: WaCarnetBusiness): WaCarnet => ({ ...d, step: 'menu', businessId: b.id, name: b.name, currency: b.currency, cashier: b.cashier });
 
+/** VENTE 85 000, DÉPENSE, CAISSE ou BILAN : ouvre directement la bonne question ; le code secret reste demandé avant d'écrire. */
+export function applyStart(d: WaCarnet, start: CarnetStart | undefined): WaCarnet {
+  if (!start) return d;
+  if (!d.businessId) return { ...d, start };
+  const base: WaCarnet = { ...d };
+  delete base.start;
+  if (start.label) base.label = start.label;
+  if (start.op === 'BILAN' || start.op === 'VIEW') return { ...base, action: 'VIEW', step: 'code', ...(start.op === 'BILAN' ? { bilan: true } : {}) };
+  const amount = start.amount ?? 0;
+  if (!amount) return { ...base, action: start.op, step: 'amount' };
+  return start.op === 'SALE' ? { ...base, action: 'SALE', amount, step: 'paid' } : { ...base, action: 'EXPENSE', amount, step: 'account' };
+}
+
+const RECEIPT_KINDS: readonly CarnetWaAction[] = ['SALE', 'EXPENSE', 'SETTLEMENT', 'OWNER_IN', 'OWNER_OUT', 'OPENING', 'TRANSFER'];
+/** Une photo reçue devant le code secret est gardée avec le brouillon ; elle n'est jointe qu'à l'enregistrement confirmé. */
+export function carnetPhotoAnswer(data: WaCarnet, media: { kind: string; mediaId: string; mime: string | null }, lang: WaLang, now: number): CarnetWaResult {
+  const d: WaCarnet = { ...data, expiresAt: now + WA_CARNET_TTL };
+  const ok = d.step === 'code' && d.action !== null && RECEIPT_KINDS.includes(d.action) && media.kind === 'image' && (media.mime === 'image/jpeg' || media.mime === 'image/png');
+  if (!ok) return { data: d, reply: `${t(lang, ['📎 La photo d’un reçu se joint au moment du code secret (image JPG ou PNG). Tu peux continuer sans photo.', '📎 A receipt photo is attached at the secret code step (JPG or PNG). You can continue without it.', '📎 A foto do recibo junta-se no momento do código (JPG ou PNG). Podes continuar sem foto.', '📎 La foto del recibo se adjunta al pedir el código (JPG o PNG). Puedes seguir sin foto.', '📎 تُرفق صورة الإيصال عند طلب الرمز (JPG أو PNG). يمكنك المتابعة دونها.'])}\n${prompt(d, lang)}` };
+  const next = { ...d, receipt: media.mediaId };
+  return { data: next, reply: `${t(lang, ['📎 Reçu ajouté au brouillon.', '📎 Receipt added to the draft.', '📎 Recibo juntado ao rascunho.', '📎 Recibo añadido al borrador.', '📎 أُضيف الإيصال إلى المسودة.'])}\n${prompt(next, lang)}` };
+}
+
 export function startCarnetData(userId: string, id: string, today: string, now: number, businesses: WaCarnetBusiness[]): WaCarnet {
   const d = fresh(userId, id, today, now);
   return businesses.length === 1 ? pickBusiness(d, businesses[0]!) : d;
@@ -156,7 +182,7 @@ function lines(d: WaCarnet, lang: WaLang): string[] {
   if (d.action === 'CANCEL') return [`↩️ ${t(lang, KIND_WORDS.CANCEL)} : ${d.picks.find(p => p.id === d.cancelsId)?.text ?? ''}`, `📝 ${d.reason}`];
   if (d.action === 'CLOSE') return [`🔒 ${t(lang, ['Argent compté dans la caisse', 'Money counted in the till', 'Dinheiro contado na caixa', 'Dinero contado en la caja', 'المال المعدود في الصندوق'])} : ${money(d.amount, cur)}`];
   if (d.action === 'TRANSFER') return [`🔁 ${t(lang, KIND_WORDS.TRANSFER)} : ${money(d.amount, cur)}`, `${t(lang, ACCOUNT_WORDS[d.account ?? 'CASH'])} → ${t(lang, ACCOUNT_WORDS[d.to ?? 'MOBILE'])}`];
-  if (d.action && d.action !== 'VIEW' && d.action !== 'LIST') return [`🧾 ${t(lang, KIND_WORDS[d.action])} : ${money(d.amount, cur)}`, ...(d.account ? [t(lang, ACCOUNT_WORDS[d.account])] : []), ...(d.customer ? [`👤 ${d.customer}`] : [])];
+  if (d.action && d.action !== 'VIEW' && d.action !== 'LIST') return [`🧾 ${t(lang, KIND_WORDS[d.action])} : ${money(d.amount, cur)}`, ...(d.account ? [t(lang, ACCOUNT_WORDS[d.account])] : []), ...(d.customer ? [`👤 ${d.customer}`] : []), ...(d.label ? [`📝 ${d.label}`] : [])];
   return [];
 }
 
@@ -174,7 +200,7 @@ export function prompt(d: WaCarnet, lang: WaLang, businesses: WaCarnetBusiness[]
     case 'amount': return join(d.action === 'CLOSE'
       ? t(lang, ['🔢 Compte l’argent de ta caisse. Combien ? (ex. 25000)', '🔢 Count the till. How much? (e.g. 25000)', '🔢 Conta a caixa. Quanto? (ex. 25000)', '🔢 Cuenta la caja. ¿Cuánto? (ej. 25000)', '🔢 عدّ الصندوق. كم؟ (مثال 25000)'])
       : t(lang, ['🔢 Quel montant ? (ex. 5000)', '🔢 How much? (e.g. 5000)', '🔢 Que montante? (ex. 5000)', '🔢 ¿Qué importe? (ej. 5000)', '🔢 كم المبلغ؟ (مثال 5000)']));
-    case 'paid': return join(t(lang, ['Combien as-tu reçu maintenant ?', 'How much did you receive now?', 'Quanto recebeste agora?', '¿Cuánto has recibido ahora?', 'كم قبضت الآن؟']), ...numbered(lang, d.cashier ? PAID.slice(0, 4) : PAID));
+    case 'paid': return join(`💰 ${t(lang, KIND_WORDS.SALE)} : ${money(d.amount, d.currency)}`, t(lang, ['Combien as-tu reçu maintenant ?', 'How much did you receive now?', 'Quanto recebeste agora?', '¿Cuánto has recibido ahora?', 'كم قبضت الآن؟']), ...numbered(lang, d.cashier ? PAID.slice(0, 4) : PAID));
     case 'cash': return join(t(lang, ['💵 Combien en espèces ? (0 si rien)', '💵 How much in cash? (0 if none)', '💵 Quanto em dinheiro? (0 se nada)', '💵 ¿Cuánto en efectivo? (0 si nada)', '💵 كم نقدا؟ (0 إن لا شيء)']));
     case 'mobile': return join(t(lang, ['📱 Combien par Mobile Money ? (0 si rien)', '📱 How much by Mobile Money? (0 if none)', '📱 Quanto por Mobile Money? (0 se nada)', '📱 ¿Cuánto por Mobile Money? (0 si nada)', '📱 كم عبر الهاتف؟ (0 إن لا شيء)']));
     case 'customer': return join(d.action === 'SETTLEMENT'
@@ -196,7 +222,10 @@ export function prompt(d: WaCarnet, lang: WaLang, businesses: WaCarnetBusiness[]
       const ask = d.action === 'VIEW' || d.action === 'LIST'
         ? t(lang, ['🔐 Envoie ton code secret WhatsApp (6 chiffres) pour voir. ANNULER pour arrêter.', '🔐 Send your WhatsApp secret code (6 digits) to view. CANCEL to stop.', '🔐 Envia o teu código secreto (6 dígitos) para ver. CANCELAR para parar.', '🔐 Envía tu código secreto (6 cifras) para ver. CANCELAR para parar.', '🔐 أرسل رمزك السري (6 أرقام) للعرض. ANNULER للإيقاف.'])
         : t(lang, ['🔐 Tout est bon ? Envoie ton code secret WhatsApp (6 chiffres) pour enregistrer. 0 pour recommencer, ANNULER pour arrêter.', '🔐 All good? Send your WhatsApp secret code (6 digits) to save. 0 to start again, CANCEL to stop.', '🔐 Tudo certo? Envia o teu código secreto (6 dígitos) para guardar. 0 para recomeçar, CANCELAR para parar.', '🔐 ¿Todo bien? Envía tu código secreto (6 cifras) para guardar. 0 para empezar de nuevo, CANCELAR para parar.', '🔐 كل شيء صحيح؟ أرسل رمزك السري (6 أرقام) للحفظ. 0 للبدء من جديد، ANNULER للإيقاف.']);
-      return [...head, ...(head.length ? [''] : []), ask].join('\n');
+      const photo = d.action && RECEIPT_KINDS.includes(d.action) ? [d.receipt
+        ? t(lang, ['📎 Photo du reçu jointe.', '📎 Receipt photo attached.', '📎 Foto do recibo junta.', '📎 Foto del recibo adjunta.', '📎 صورة الإيصال مرفقة.'])
+        : t(lang, ['📎 Facultatif : envoie d’abord la photo du reçu.', '📎 Optional: send the receipt photo first.', '📎 Opcional: envia primeiro a foto do recibo.', '📎 Opcional: envía antes la foto del recibo.', '📎 اختياري: أرسل صورة الإيصال أولا.'])] : [];
+      return [...head, ...(head.length ? [''] : []), ...photo, ask].join('\n');
     }
   }
 }
@@ -204,7 +233,7 @@ export function prompt(d: WaCarnet, lang: WaLang, businesses: WaCarnetBusiness[]
 /** L'opération envoyée au serveur : mêmes champs et mêmes contrôles que sur le site. */
 export function carnetInput(d: WaCarnet): OpInput {
   const kind = d.action as OpKind;
-  const head = { clientRef: `wa-${d.id}`, kind, opDate: d.today, amount: d.amount, label: '' };
+  const head = { clientRef: `wa-${d.id}`, kind, opDate: d.today, amount: d.amount, label: d.label ?? '' };
   if (kind === 'SALE') return { ...head, ...(d.stockId ? { stockId: d.stockId, stockQuantity: d.stockQuantity ?? 0 } : {}), received: { CASH: d.cash, MOBILE: d.mobile, BANK: d.bank }, customer: d.customer, ...(d.dueDate && d.amount > d.cash + d.mobile + d.bank ? { dueDate: d.dueDate } : {}) };
   if (kind === 'TRANSFER') return { ...head, account: d.account, toAccount: d.to };
   if (kind === 'SETTLEMENT') return { ...head, account: d.account, customer: d.customer };
@@ -227,7 +256,7 @@ export function carnetAnswer(data: WaCarnet, input: string, lang: WaLang, busine
   if (d.step === 'stock' || d.step === 'stockQuantity') { const next = stockAnswer(d, answer); return next ? say(next) : bad(); }
   if (d.step !== 'business' && d.step !== 'menu' && (answer === '0' || /^(RETOUR|BACK|VOLTAR|VOLVER)$/.test(word) || word === 'WA:BACK') && !((d.step === 'cash' || d.step === 'mobile') && answer === '0') && !(d.step === 'amount' && d.action === 'CLOSE' && answer === '0')) return say(carnetHome(d, newId, d.today, now));
 
-  if (d.step === 'business') { const b = choice(businesses, answer); return b ? say(pickBusiness(d, b)) : bad(); }
+  if (d.step === 'business') { const b = choice(businesses, answer); return b ? say(applyStart(pickBusiness(d, b), d.start)) : bad(); }
   if (d.step === 'menu') {
     const actions: CarnetWaAction[] = ['SALE', 'EXPENSE', 'SETTLEMENT', 'VIEW', 'CLOSE'];
     const action = choice(actions, answer) ?? (word === 'VENTE' ? 'SALE' : word === 'DEPENSE' ? 'EXPENSE' : word === 'SOLDE' ? 'VIEW' : undefined);

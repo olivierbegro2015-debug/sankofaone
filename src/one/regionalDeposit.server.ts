@@ -1,5 +1,6 @@
 // Lot 5 : dépôt physique en région (Côte d'Ivoire). Toujours appelé à travers le moteur (rôle, pays et dirigeant vérifiés).
-// Vente fermée par défaut (interrupteur regional_deposit_sales) : l'équipe prépare, rien n'est envoyé ni accepté.
+// Vente ouverte par défaut (Olivier, 30 déc. ; interrupteur regional_deposit_sales pour la couper). Un devis ne part
+// que si une voie de dépôt visée et un correspondant validé existent dans la ville.
 import { fail, object, now } from './engineBase.server';
 import type { Row } from './engineBase.server';
 import type { EngineContext } from './engineContext.server';

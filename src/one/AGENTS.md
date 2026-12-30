@@ -224,3 +224,4 @@
 - WhatsApp traditional languages (whatsappTrad*.ts) translate only fixed sentences, in the 5-minute job, shown under the official text which prevails; never during message reception. Why: no name or amount reaches the model, replies stay fast.
 
 - Explicit carnet stock selection is applied by the service-only carnet_stock_apply database trigger in the sale/cancellation insert transaction; replay uniqueness rolls back duplicate debits, shortage is clamped and cancellation restores only the actual debit. Why: one atomic rule for web, WhatsApp and manual offline sync.
+- WhatsApp numbered reply buttons carry the key of their message (waScreenKey in whatsappPremium.ts, last one kept in the contact's `_screen`); a tap on an older screen changes nothing. Why: an old button must never count as an amount or a confirmation.

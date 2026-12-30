@@ -5,6 +5,8 @@ import { INITIAL_STATE, type BotState } from './whatsappBot';
 import { readTransaction, transactionChoices, transactionTurn } from './whatsappTransaction';
 import { sectionFeatures, WA_MENU_PAGE_SIZE, waLabel, type WaLang } from './whatsappTransactionCatalog';
 import { defaultCompanyForm } from './countryForms';
+import { localTariff } from './countryPresentation';
+import { offersDetail } from './whatsappPremium';
 
 /** Local preview of the production state machine: no account, API, model, storage or send. */
 export function WhatsAppMenuPreview({ country, lang }: { country: string; lang: WaLang }) {
@@ -16,9 +18,13 @@ export function WhatsAppMenuPreview({ country, lang }: { country: string; lang: 
   const send = (command: string) => {
     const turn = transactionTurn(state, command, PRIMARY_PUBLIC_URL, fictitious ? { native: { userId: 'preview-fiction', draftId: crypto.randomUUID(), businesses: [{ id: 'preview-business', name: 'Boutique Démo (fictive)', country, legalForm: defaultCompanyForm(country), activity: 'Commerce fictif', city: 'Ville démo' }] } } : {});
     setState(turn.state);
+    const lang = readTransaction(turn.state).lang;
     setReply(turn.action === 'ai'
       ? 'Demande Djeli reconnue — cet aperçu ne génère aucune réponse IA et n’envoie aucun message.'
-      : turn.action === 'handoff' ? 'Demande de conseiller reconnue — aucun conseiller contacté dans cet aperçu.' : turn.replies.join('\n\n'));
+      : turn.action === 'handoff' ? 'Demande de conseiller reconnue — aucun conseiller contacté dans cet aperçu.'
+      : turn.action === 'offers' ? offersDetail(turn.offer ?? 1, lang, country, n => localTariff(country, n, lang, null))
+      : turn.action === 'carnet' || turn.action === 'sales' || turn.action === 'paystatus' || turn.action === 'promo' ? waLabel(['Cette demande répond avec ton compte dans WhatsApp : rien n’est lu ni écrit dans cet aperçu.', 'In WhatsApp this answers from your account: nothing is read or written in this preview.', 'No WhatsApp responde com a tua conta: nada é lido nem escrito nesta pré-visualização.', 'En WhatsApp responde con tu cuenta: en esta vista no se lee ni escribe nada.', 'في واتساب تأتي الإجابة من حسابك: لا يُقرأ أو يُكتب شيء في هذه المعاينة.'], lang)
+      : turn.replies.join('\n\n'));
     setInput('');
   };
   return <section className="c5-chat" aria-label="Essai local des menus WhatsApp" onPointerDown={e => { if (e.target instanceof Element && e.target.closest('button')) e.preventDefault(); }}>

@@ -9,8 +9,8 @@ describe('dépôt physique en région (Côte d’Ivoire)', () => {
     expect(REGIONAL_EXTRA_TRIP_FCFA).toBe(7_000);
     expect(amendmentTotal(2)).toBe(14_000);
   });
-  it('la vente est fermée par défaut', () => {
-    expect(SWITCHES.regional_deposit_sales.default).toBe(false);
+  it('la vente est ouverte par défaut', () => {
+    expect(SWITCHES.regional_deposit_sales.default).toBe(true); // ouverte à la demande d'Olivier (30 déc. 2026)
   });
   it('devis : base 20 000 + supplément ; débours et frais officiels à part', () => {
     const t = quoteTotals({ pack: 'P2', disbursements: [{ label: 'Transport Daloa', amount: 12_000 }], officialFees: [{ label: 'Frais du greffe', amount: null }] });

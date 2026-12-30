@@ -1,13 +1,13 @@
 // Services à la carte (cahier « Offres et Wave », pages 20-21). Les montants viennent des mêmes constantes que
-// les paiements ; un service pas encore ouvert n'affiche jamais de bouton d'achat.
+// les paiements. Le dépôt en région est ouvert (Olivier, 30 déc.) : sur devis, là où un correspondant est validé.
 import { DOMICILIATION_MONTHLY } from '../simulator';
 import { EXTENSIONS_2027, SERVICES_2027 } from '../pricing2027';
 import { BOOKING_FEE_RATE, REGIONAL_EXTRA_TRIP_FCFA, REGIONAL_PACKS } from '../payments';
 import { EF_PRICES } from '../financialStatements';
 
-export type ServiceStatus = 'IN_DOSSIER' | 'IN_ACCOUNT' | 'ON_REQUEST' | 'NOT_OPEN' | 'INCLUDED';
+export type ServiceStatus = 'IN_DOSSIER' | 'IN_ACCOUNT' | 'ON_REQUEST' | 'ON_CITY_QUOTE' | 'INCLUDED';
 export const SERVICE_STATUS_LABEL: Record<ServiceStatus, string> = {
-  IN_DOSSIER: 'À choisir dans ton dossier', IN_ACCOUNT: 'Dans ton espace (abonnés)', ON_REQUEST: 'Sur demande', NOT_OPEN: 'Pas encore ouvert', INCLUDED: 'Inclus selon ton offre',
+  IN_DOSSIER: 'À choisir dans ton dossier', IN_ACCOUNT: 'Dans ton espace (abonnés)', ON_REQUEST: 'Sur demande', ON_CITY_QUOTE: 'Sur devis, selon ta ville', INCLUDED: 'Inclus selon ton offre',
 };
 export type CatalogService = {
   id: string; label: string; status: ServiceStatus; ciOnly?: boolean; keywords: string;
@@ -24,10 +24,10 @@ export const SERVICE_CATALOG: CatalogService[] = [
   { id: 'efsn', label: 'États financiers SN (système normal)', status: 'ON_REQUEST', ciOnly: true, price: { amount: EF_PRICES.NORMAL.amount }, keywords: 'bilan comptabilité états financiers normal sn' },
   { id: 'modsimple', label: 'Modification simple', status: 'IN_ACCOUNT', price: { amount: SERVICES_2027.MOD_SIMPLE.amount }, keywords: 'changer adresse gérant nom activité modification' },
   { id: 'modcomplex', label: 'Modification complexe (fermeture, capital, vente de parts)', status: 'ON_REQUEST', price: { amount: SERVICES_2027.MOD_COMPLEX.amount, from: true }, keywords: 'fermeture dissolution capital augmentation réduction cession parts modification' },
-  { id: 'p1', label: REGIONAL_PACKS.P1.label, status: 'NOT_OPEN', ciOnly: true, price: { amount: REGIONAL_PACKS.P1.supplement, plus: true }, keywords: 'région dépôt retrait intérieur' },
-  { id: 'p2', label: REGIONAL_PACKS.P2.label, status: 'NOT_OPEN', ciOnly: true, price: { amount: REGIONAL_PACKS.P2.supplement, plus: true }, keywords: 'région dépôt missions intérieur' },
-  { id: 'p3', label: REGIONAL_PACKS.P3.label, status: 'NOT_OPEN', ciOnly: true, price: { amount: REGIONAL_PACKS.P3.supplement, plus: true }, keywords: 'région mission locale intérieur' },
-  { id: 'trip', label: 'Trajet supplémentaire accepté', status: 'NOT_OPEN', ciOnly: true, price: { amount: REGIONAL_EXTRA_TRIP_FCFA, plus: true }, keywords: 'trajet déplacement région' },
+  { id: 'p1', label: REGIONAL_PACKS.P1.label, status: 'ON_CITY_QUOTE', ciOnly: true, price: { amount: REGIONAL_PACKS.P1.supplement, plus: true }, keywords: 'région dépôt retrait intérieur' },
+  { id: 'p2', label: REGIONAL_PACKS.P2.label, status: 'ON_CITY_QUOTE', ciOnly: true, price: { amount: REGIONAL_PACKS.P2.supplement, plus: true }, keywords: 'région dépôt missions intérieur' },
+  { id: 'p3', label: REGIONAL_PACKS.P3.label, status: 'ON_CITY_QUOTE', ciOnly: true, price: { amount: REGIONAL_PACKS.P3.supplement, plus: true }, keywords: 'région mission locale intérieur' },
+  { id: 'trip', label: 'Trajet supplémentaire accepté', status: 'ON_CITY_QUOTE', ciOnly: true, price: { amount: REGIONAL_EXTRA_TRIP_FCFA, plus: true }, keywords: 'trajet déplacement région' },
   { id: 'expert', label: 'Rendez-vous expert (réservation)', status: 'IN_ACCOUNT', price: { percent: BOOKING_FEE_RATE * 100 }, keywords: 'expert avocat comptable conseil rendez-vous notaire' },
   { id: 'partner', label: 'Prestation partenaire (réservation)', status: 'IN_ACCOUNT', price: { percent: BOOKING_FEE_RATE * 100 }, keywords: 'partenaire prestation service place de marché' },
   { id: 'user', label: 'Utilisateur en plus', status: 'ON_REQUEST', price: { amount: EXTENSIONS_2027.EXTRA_USER }, keywords: 'utilisateur accès siège équipe' },

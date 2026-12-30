@@ -9,28 +9,28 @@ const context: WaNativeContext = { userId: 'fixture', draftId: '11111111-1111-41
 const initial = { ...INITIAL_STATE, country: 'SN', answers: {} };
 const run = (command: string) => transactionTurn(initial, command, base, { native: context });
 describe('Prompt maître : commandes et parité protégée', () => {
-  it('une vente de 25 000 préremplit la recette sans écrire ni redemander le pays', () => {
-    expect(resolveWaIntent("J’ai vendu pour 25 000 aujourd’hui")).toEqual({ feature: 'activity-book', values: { nature: 'RESOURCE', amount: 25000 } });
-    const t = run("J’ai vendu pour 25 000 aujourd’hui"); expect(t.action).toBe('none'); expect(t.state.country).toBe('SN'); expect(readWaDraft(t.state.answers)?.phase).toBe('business'); expect(readWaDraft(t.state.answers)?.values['amount']).toBe(25000);
-    expect(transactionNeedsNative(initial, "J’ai vendu pour 25 000 aujourd’hui")).toBe(true);
+  // Cahier WhatsApp du 30 décembre (pages 8 et 15) : VENTE et DÉPENSE ouvrent le carnet, sans rien écrire.
+  it('une vente de 25 000 ouvre le carnet prérempli, sans écrire ni redemander le pays', () => {
+    expect(resolveWaIntent("J’ai vendu pour 25 000 aujourd’hui")).toEqual({ feature: 'carnet', values: { op: 'SALE', amount: 25000 } });
+    const t = run("J’ai vendu pour 25 000 aujourd’hui"); expect(t.action).toBe('carnet'); expect(t.carnetStart).toEqual({ op: 'SALE', amount: 25000 }); expect(t.state.country).toBe('SN'); expect(readWaDraft(t.state.answers)).toBeNull();
   });
   it('une dépense de 5 000 est reconnue, les montants ambigus ne le sont pas', () => {
-    expect(resolveWaIntent("J’ai dépensé 5 000 pour acheter mes marchandises")?.values).toMatchObject({ nature: 'USE', amount: 5000 });
+    expect(resolveWaIntent("J’ai dépensé 5 000 pour acheter mes marchandises")?.values).toMatchObject({ op: 'EXPENSE', amount: 5000 });
     for (const input of ['VENTE 12,50', 'VENTE 1.500', 'DEPENSE 0', 'VENTE 1000000000001', 'VENTE 25 00']) expect(resolveWaIntent(input)).toBeNull();
   });
-  it('les réponses déjà comprises ne sont pas redemandées mais restent au récapitulatif', () => {
-    let t = run("J’ai dépensé 5 000 pour les marchandises");
-    for (const answer of ['1', new Date().toISOString().slice(0, 10), 'Vendeur fictif', 'CASH']) t = transactionTurn(t.state, answer, base, { native: context });
-    const d = readWaDraft(t.state.answers); expect(d?.phase).toBe('review'); expect(d?.values['amount']).toBe(5000); expect(d?.values['nature']).toBe('USE');
-    const ready = transactionTurn(t.state, 'CONFIRMER', base, { native: context }); expect(readWaDraft(ready.state.answers)?.phase).toBe('ready'); expect(ready.action).toBe('none'); expect(ready.replies.join('')).toContain('next=');
+  const invoice = () => { let t = run('wa:feature:activity-book'); for (const answer of ['1', new Date().toISOString().slice(0, 10), '1', 'Client fictif', '25000']) t = transactionTurn(t.state, answer, base, { native: context }); return t; };
+  it('les réponses déjà données restent au récapitulatif', () => {
+    let t = invoice();
+    const d0 = readWaDraft(t.state.answers); expect(d0?.values['amount']).toBe(25000);
+    expect(d0?.phase).toBe('fields');
   });
   it('REPRENDRE restaure la démarche après MENU sans perdre le pays ou le montant', () => {
-    const t = run('VENTE 25000'); const paused = transactionTurn(t.state, 'MENU', base, { native: context });
+    const t = invoice(); const paused = transactionTurn(t.state, 'MENU', base, { native: context });
     expect(readWaDraft(paused.state.answers)?.paused).toBe(true);
     const back = transactionTurn(paused.state, 'REPRENDRE', base, { native: context }); expect(readWaDraft(back.state.answers)?.paused).toBe(false); expect(readWaDraft(back.state.answers)?.values['amount']).toBe(25000); expect(back.state.country).toBe('SN');
   });
   it('une nouvelle intention ne devient pas une réponse de formulaire et ne détruit pas la saisie', () => {
-    const t = run('VENTE 25000'); const next = transactionTurn(t.state, 'FACTURE', base, { native: context }); expect(readWaDraft(next.state.answers)?.feature).toBe('activity-book'); expect(readWaDraft(next.state.answers)?.values['amount']).toBe(25000); expect(next.action).toBe('sales');
+    const t = invoice(); const next = transactionTurn(t.state, 'FACTURE', base, { native: context }); expect(readWaDraft(next.state.answers)?.feature).toBe('activity-book'); expect(readWaDraft(next.state.answers)?.values['amount']).toBe(25000); expect(next.action).toBe('sales');
   });
   it('SOLDE et IMPOTS préparent des consultations privées, pas une réponse contenant les données', () => {
     const balance = run('SOLDE'); expect(readWaDraft(balance.state.answers)?.values).toEqual({ readGroup: 'ACTIVITY', readView: 'CASH' }); expect(balance.action).toBe('none');

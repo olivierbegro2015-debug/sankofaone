@@ -1,4 +1,4 @@
-// Services à la carte : recherche sans accents avec synonymes ; un service non ouvert n'a pas de bouton d'achat.
+// Services à la carte : recherche sans accents avec synonymes.
 import { useState } from 'react';
 import { L } from '../appI18n';
 import { SERVICE_STATUS_LABEL, searchServices, type CatalogService } from './servicesCatalog';

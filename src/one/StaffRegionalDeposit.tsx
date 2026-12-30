@@ -1,5 +1,5 @@
 // Lot 5 : back-office › dossier › Dépôt en région. Devis en 4 parties, missions plafonnées, garde des originaux et journal.
-// Vente fermée : le devis reste un brouillon interne tant que l'interrupteur regional_deposit_sales est coupé.
+// Interrupteur regional_deposit_sales coupé : le devis reste un brouillon interne.
 import { useEffect, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { request } from './api';

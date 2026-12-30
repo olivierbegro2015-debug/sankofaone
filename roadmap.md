@@ -1,5 +1,14 @@
 ## 29 décembre — Alerte WhatsApp des paiements et essai Wave (17:24 UTC)
 
+## 30 décembre — Cahier WhatsApp Premium, offres et cahiers (demande de 11:57)
+- [x] « Pas encore ouvert » : dépôt en région ouvert (sur devis selon la ville).
+- [x] Cahier WhatsApp : accueil court, reprise, mode privé et léger, anciens boutons neutralisés, vente/dépense/caisse/bilan, photo de reçu, offres, promo, suivi Wave, bannières. Essais simulés seulement. Détail dans les Fichiers (cahier-whatsapp).
+- [x] Cahier du 17 déc. : STO-02 (retours et articles défectueux) ; matrice v13.
+- [ ] Publier, puis essayer sur un vrai téléphone (Olivier).
+- [ ] Dépôt en région : aucun correspondant validé dans aucune ville ; aucun devis ne peut partir avant (équipe).
+- [ ] WhatsApp : audio et langues parlées (enregistrements validés), bilan quotidien/rappels/badges (modèles Meta et accords), codes créateurs (campagne à valider), pilote 20 personnes.
+- [ ] Cahiers 17 et 19 déc. et PNRI : le reste demande de nouvelles tables (après l'essai de restauration) ou des décisions et partenaires.
+
 ## 30 décembre — Pays Wave, devis et reprise des cahiers (demande de 11:29)
 - [x] Wave : 12 pays ouverts, prix en monnaie locale, encaissement en FCFA, confirmation dans la langue du lecteur ; erreur d'affichage en Sierra Leone corrigée. Vérifié sur une copie (12 pages pays et « Nos offres »).
 - [x] Devis : essai de bout en bout sur base isolée (demande, sous le minimum refusé, chiffrage, paiement simulé, reprise, confirmation signée, rejeu, devis Institution sans compte). Aucune donnée réelle.
